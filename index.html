@@ -222,6 +222,7 @@ tbody tr:not(.detail-row):hover td:last-child{background:var(--surface-hover)}
 .pill-waiting{background:var(--purple-bg);color:var(--purple)}
 .pill-private{background:#e0f0ff;color:#2b6cb0}
 .pill-collapsed{background:#e8e8e8;color:#555}
+.pill-capped{background:#c6f6d5;color:#276749}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.6}}
 
 .cd{font-weight:600;font-size:14px;white-space:nowrap}
@@ -237,6 +238,7 @@ select.pill.pill-full{background:var(--red-bg);color:var(--red)}
 select.pill.pill-waiting{background:var(--purple-bg);color:var(--purple)}
 select.pill.pill-private{background:#e0f0ff;color:#2b6cb0}
 select.pill.pill-collapsed{background:#e8e8e8;color:#555}
+select.pill.pill-capped{background:#c6f6d5;color:#276749}
 select.pill.pill-done{background:var(--surface-alt);color:var(--text-muted)}
 
 .acts{display:flex;gap:4px}
@@ -1205,8 +1207,9 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
         </div>
         <div class="f-pair">
           <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
-          <div class="f-row"><label for="f-cap">滿團人數</label><input id="f-cap" type="number" min="1" required placeholder="例：16"></div>
+          <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
         </div>
+        <div class="f-row"><label for="f-participants">參加者名單（選填）</label><textarea id="f-participants" rows="2" placeholder="以頓號分隔，例：王小明、李小花、張大壯" style="font-size:13px"></textarea></div>
         <div class="f-pair">
           <div class="f-row"><label for="f-guide">嚮導（選填）</label><input id="f-guide" type="text" placeholder="例：王小明"></div>
           <div class="f-row"><label for="f-excel">Excel 名單連結（選填）</label><input id="f-excel" type="url" placeholder="https://..."></div>
@@ -1221,8 +1224,10 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
           <option value="reg">報名中</option>
           <option value="apply">申請中</option>
           <option value="private">包團</option>
+          <option value="full">已滿團</option>
           <option value="notFormed">未成團</option>
           <option value="waiting">等待出團</option>
+          <option value="collapsed">倒團</option>
           <option value="done">已結束</option>
         </select></div>
         <div class="f-row"><label for="f-folder-link">團務資料夾連結（選填）</label><input id="f-folder-link" type="url" placeholder="https://..."></div>
@@ -1574,6 +1579,7 @@ const STATUS_OPTS=[
   {key:'reg',label:'報名中',cls:'pill-open'},
   {key:'apply',label:'申請中',cls:'pill-apply'},
   {key:'private',label:'包團',cls:'pill-private'},
+  {key:'full',label:'已滿團',cls:'pill-capped'},
   {key:'notFormed',label:'未成團',cls:'pill-full'},
   {key:'waiting',label:'等待出團',cls:'pill-waiting'},
   {key:'collapsed',label:'倒團',cls:'pill-collapsed'},
@@ -1801,6 +1807,7 @@ function tryAutoFill(){
     if(ar.months<0){applyHintEl.textContent='此路線免申請';applyHintEl.classList.add('show')}
     else{const ad=calcDateBefore(tripDate,ar.months,ar.days);applyHintEl.textContent='申請截止：'+fmtDate(dateStr(ad))+'（'+applyLabel(ar)+'）';applyHintEl.classList.add('show')}
   }else{applyHintEl.classList.remove('show')}
+  if(!editId){const fa=document.getElementById('f-full-alert');if(fa)fa.checked=/富士山/.test(name)}
 }
 
 // ── Marketing priorities ──
@@ -4082,6 +4089,7 @@ function render(){
       const ptCollapseId='pt-collapse-'+t.id;
 
       let notesH=t.notes?`<div style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-wrap;word-break:break-word" class="notes-content">${t.notesHtml||escNl(t.notes)}</div>`:'<span style="color:var(--text-muted);font-size:12px">無備註</span>';
+      const participantsH=(t.participants&&t.participants.length)?`<div style="font-size:12px;color:var(--text-2);margin-top:4px">${esc(t.participants.join('、'))}</div>`:'<span style="color:var(--text-muted);font-size:12px">未設定</span>';
 
       const expenses=(lodgeTotalCost)+(t.mealCost||mealCalcTotal)+(t.charterCost||0)+(t.shuttleCost||0)+(t.insuranceCost||0)+(t.guideFee||0);
       const tripFeeTotal=(t.tripFees&&t.tripFees.length)?t.tripFees.reduce((s,f)=>s+(f.fee||0)*(f.count||0),0):(t.tripFee||0)*reg;
@@ -4106,7 +4114,7 @@ function render(){
         +`<div class="detail-grid-bottom">`
         +`<div class="dcol"><div class="detail-item"><b>裝備租借統計</b><div style="font-size:12px;margin-top:4px">所有租借項目｜${eqItemSummary}</div><div style="font-size:12px;margin-top:4px">所有租借收入｜<span class="eq-collapse-toggle${eqRenterH?' ':' '}" onclick="toggleCollapse2('${eqCollapseId}',this)"><span style="color:#e28929;font-weight:700">SUM（${eqTotalInc.toLocaleString()}）</span>${eqRenterH?'<span class="arr">▶</span>':''}</span></div>${eqRenterH?`<div class="eq-collapse-body" id="${eqCollapseId}" hidden>${eqRenterH}</div>`:''}</div></div>`
         +`<div class="dcol"><div class="detail-item"><b>代揹服務</b><div style="font-size:12px;margin-top:4px">代揹總重量｜${ptTotalWeight} kg</div><div style="font-size:12px;margin-top:4px">所有代揹收入｜<span class="eq-collapse-toggle" onclick="toggleCollapse2('${ptCollapseId}',this)"><span style="color:#e28929;font-weight:700">SUM（${ptTotalInc.toLocaleString()}）</span>${ptBuyerH?'<span class="arr">▶</span>':''}</span></div>${ptBuyerH?`<div class="eq-collapse-body" id="${ptCollapseId}" hidden>${ptBuyerH}</div>`:''}</div></div>`
-        +`<div class="dcol"><div class="detail-item notes-overview"><b>備註總覽</b>${notesH}</div><div class="detail-item" style="margin-top:14px"><b>收支統計</b><div class="fin-summary-val ${netCls}" style="margin-top:4px">${netSign}$${Math.abs(net).toLocaleString()}</div></div></div>`
+        +`<div class="dcol"><div class="detail-item"><b>參加者名單</b>${participantsH}</div><div class="detail-item notes-overview" style="margin-top:14px"><b>備註總覽</b>${notesH}</div><div class="detail-item" style="margin-top:14px"><b>收支統計</b><div class="fin-summary-val ${netCls}" style="margin-top:4px">${netSign}$${Math.abs(net).toLocaleString()}</div></div></div>`
         +`</div>`
         +`</td></tr>`;
     }
@@ -4126,6 +4134,9 @@ async function adjReg(id,delta){
   if(t.capacity>0&&next>t.capacity)return;
   const patch={registered:next};
   if((t.applied||0)>next)patch.applied=next;
+  const fa=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
+  if(fa&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(fa&&t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function editReg(id){
@@ -4134,6 +4145,9 @@ async function editReg(id){
   const n=parseInt(v,10);if(isNaN(n)||n<0)return;
   const next=t.capacity>0?Math.min(n,t.capacity):n;
   const patch={registered:next};if((t.applied||0)>next)patch.applied=next;
+  const fa2=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
+  if(fa2&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(fa2&&t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function adjApplied(id,delta){if(!await ensureEditor())return;const t=trips.find(x=>x.id===id);if(!t)return;const max=t.registered||0;const next=Math.max(0,Math.min(max,(t.applied||0)+delta));store.upd(id,{applied:next})}
@@ -4160,10 +4174,33 @@ function dayDiff(a,b){return Math.round((parseD(b)-parseD(a))/864e5)}
 function renderStartPoints(t){
   const el=document.getElementById('f-startpoints');if(!el)return;
   const sp=t.startPoints||[];
-  if(!sp.length){el.innerHTML='';return}
+  if(!sp.length){el.innerHTML='<div style="margin-top:8px"><button type="button" class="btn btn-s" onclick="addStartPointGroup()">＋ 新增出發地點群組</button></div>';return}
   el.innerHTML=`<div style="margin-top:10px;padding:10px 12px;background:var(--bg);border:1px solid var(--border-sub);border-radius:var(--r);font-size:12px;color:var(--text-2)">`
-    +`<div style="font-weight:600;color:var(--text-muted);margin-bottom:6px">報名表出發地點（自動同步，共 ${sp.reduce((s,p)=>s+p.count,0)} 人）</div>`
-    +sp.map(p=>`<div style="margin-top:4px"><b>${esc(p.place)}｜${p.count} 人</b><div>${esc(p.names.join('、'))}</div></div>`).join('')+`</div>`;
+    +`<div style="font-weight:600;color:var(--text-muted);margin-bottom:6px">出發地點（共 ${sp.reduce((s,p)=>s+p.count,0)} 人）</div>`
+    +sp.map((p,i)=>`<div class="sp-group" style="margin-top:8px;padding:8px;background:var(--surface);border:1px solid var(--border-sub);border-radius:6px"><div style="display:flex;align-items:center;gap:6px;margin-bottom:4px"><input type="text" class="sp-place" data-idx="${i}" value="${esc(p.place)}" placeholder="出發地點" style="flex:1;font-size:12px;font-weight:600"><span style="font-size:11px;color:var(--text-muted);white-space:nowrap">${p.count} 人</span><button type="button" onclick="removeStartPointGroup(${i})" style="border:none;background:none;color:var(--red);cursor:pointer;font-size:14px;padding:2px 4px" title="刪除此群組">&times;</button></div><textarea class="sp-names" data-idx="${i}" rows="2" style="width:100%;font-size:12px;resize:vertical" placeholder="以頓號分隔姓名">${esc(p.names.join('、'))}</textarea></div>`).join('')
+    +`</div><div style="margin-top:6px"><button type="button" class="btn btn-s" onclick="addStartPointGroup()">＋ 新增出發地點群組</button></div>`;
+}
+function collectStartPoints(){
+  const places=document.querySelectorAll('.sp-place');
+  const names=document.querySelectorAll('.sp-names');
+  const sp=[];
+  places.forEach((el,i)=>{
+    const place=el.value.trim();const nameStr=(names[i]&&names[i].value||'').trim();
+    const arr=nameStr?nameStr.split(/[、，,\n]+/).map(n=>n.trim()).filter(Boolean):[];
+    if(place||arr.length)sp.push({place,count:arr.length,names:arr});
+  });
+  return sp;
+}
+function addStartPointGroup(){
+  const el=document.getElementById('f-startpoints');if(!el)return;
+  const existing=collectStartPoints();
+  existing.push({place:'',count:0,names:[]});
+  renderStartPoints({startPoints:existing});
+}
+function removeStartPointGroup(idx){
+  const existing=collectStartPoints();
+  existing.splice(idx,1);
+  renderStartPoints({startPoints:existing});
 }
 function dietSummaryH(t){
   const d=t.diet;if(!d)return'';
@@ -4452,7 +4489,7 @@ function toggleExpandAll(){
   render();
 }
 
-async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-folder-link').value='';document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
+async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-folder-link').value='';document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';document.getElementById('f-participants').value='';document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
 async function openEdit(id){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;editId=id;
@@ -4468,6 +4505,8 @@ async function openEdit(id){
   document.getElementById('f-status').value=t.status||'reg';
   document.getElementById('f-folder-link').value=t.folderLink||'';
   document.getElementById('f-rem-trip').value=t.remindTrip||'';document.getElementById('f-rem-member').value=t.remindMember||'';
+  document.getElementById('f-participants').value=(t.participants||[]).join('、');
+  document.getElementById('f-full-alert').checked=t.fullAlert===undefined?/富士山/.test(t.name):!!t.fullAlert;
   const dep=t.departure||{};document.getElementById('f-dep-location').value=dep.location||'';document.getElementById('f-dep-time').value=dep.time||'';document.getElementById('f-dep-notes').value=dep.notes||'';renderStartPoints(t);
   const cd2=t.charterDetail||{};document.getElementById('f-charter-qty').value=cd2.qty||'';
   document.getElementById('f-guide-fee').value=t.guideFee||'';
@@ -4489,6 +4528,11 @@ function saveTrip(e){
   e.preventDefault();
   const _notesEl=document.getElementById('f-notes');const _notesHtml=_notesEl.innerHTML.trim();const _notesTxt=_notesEl.textContent.trim();
   const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value,folderLink:document.getElementById('f-folder-link').value.trim()};
+  const pVal=document.getElementById('f-participants').value.trim();
+  data.participants=pVal?pVal.split(/[、，,\n]+/).map(n=>n.trim()).filter(Boolean):[];
+  data.fullAlert=document.getElementById('f-full-alert').checked;
+  if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
+  data.startPoints=collectStartPoints();
   data.remindTrip=document.getElementById('f-rem-trip').value.trim();
   data.remindMember=document.getElementById('f-rem-member').value.trim();
   data.departure={location:document.getElementById('f-dep-location').value.trim(),time:document.getElementById('f-dep-time').value.trim(),notes:document.getElementById('f-dep-notes').value.trim()};
