@@ -552,51 +552,55 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .mob-tabs{display:flex!important}
   .app{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 }
-/* 團務列表：手機改為卡片 */
+/* 團務列表：手機改為卡片（標題＋狀態、左標籤右數值、底部查看詳細） */
+.mob-list-bar{display:none}
 @media(max-width:700px){
+  #view-list .mob-list-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text-2)}
+  .mlb-sort{display:flex;align-items:center;gap:2px;font-weight:600;white-space:nowrap}
+  .mlb-sort select{border:none;background:none;color:var(--accent);font:700 13px var(--font);padding:4px 2px;max-width:110px}
+  .mlb-dir{border:none;background:none;color:var(--text-muted);font:600 12px var(--font);padding:4px 2px;white-space:nowrap;cursor:pointer}
+  .mlb-exp{margin-left:auto;padding:7px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 13px var(--font);white-space:nowrap;cursor:pointer}
+  .mlb-exp:disabled{opacity:.4}
   #view-list .tbl-wrap{border:none;background:none;box-shadow:none;overflow:visible;border-radius:0}
   #view-list table,#view-list tbody{display:block}
   #view-list thead{display:none}
-  #view-list tbody tr:not(.detail-row){display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px 12px;position:relative;background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);padding:14px 14px 10px;margin-bottom:12px}
-  #view-list tbody tr:not(.detail-row) td{display:block;padding:0;border:none;min-width:0!important;background:transparent!important;position:static;white-space:normal;font-weight:inherit;grid-column:span 3}
-  #view-list tbody tr:not(.detail-row) td[data-label]::before{content:attr(data-label);display:block;font-size:11px;font-weight:600;color:var(--text-muted);letter-spacing:.03em;margin-bottom:3px}
+  #view-list tbody tr:not(.detail-row){display:flex;flex-direction:column;position:relative;background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+  #view-list tbody tr:not(.detail-row) td{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:7px 16px;border:none;border-top:1px solid var(--border-sub);min-width:0!important;background:transparent!important;position:static;white-space:normal;font-weight:inherit;font-size:14px;text-align:right}
+  #view-list tbody tr:not(.detail-row) td[data-label]::before{content:attr(data-label);flex-shrink:0;font-size:13px;font-weight:500;color:var(--text-2);text-align:left}
   #view-list tbody tr.past td{opacity:1}
   #view-list tbody tr.past{opacity:.55}
-  /* 標題列：名稱＋狀態 */
-  #view-list tbody tr:not(.detail-row) td.td-name{grid-column:1/-1;order:-10;font-size:17px;font-weight:700!important;line-height:1.35;padding-right:96px!important;min-height:26px}
-  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]{position:absolute!important;top:12px;right:12px}
-  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]::before{display:none!important}
-  /* 欄位順序 */
-  #view-list tbody tr:not(.detail-row) td[data-label="出團日期"]{order:1;font-size:14px;font-weight:600!important}
-  #view-list tbody tr:not(.detail-row) td[data-label="嚮導"]{order:2;font-size:14px}
-  #view-list tbody tr:not(.detail-row) td[data-label="報名人數"]{order:3}
-  #view-list tbody tr:not(.detail-row) td[data-label="出團人數"]{order:4}
-  #view-list tbody tr:not(.detail-row) td[data-label="報名截止"]{order:5}
-  #view-list tbody tr:not(.detail-row) td[data-label="申請日期"]{order:6}
-  #view-list tbody tr:not(.detail-row) td[data-label="申請倒數"]{order:7}
-  #view-list tbody tr:not(.detail-row) td[data-label="報名名單"],#view-list tbody tr:not(.detail-row) td[data-label="出團資訊"],#view-list tbody tr:not(.detail-row) td[data-label="匯出"]{grid-column:span 2;order:8;font-size:13px}
-  #view-list tbody tr:not(.detail-row) td[data-label="報名截止"],#view-list tbody tr:not(.detail-row) td[data-label="申請日期"],#view-list tbody tr:not(.detail-row) td[data-label="申請倒數"]{grid-column:span 2;font-size:13px}
-  #view-list .cap-bar{min-width:0}
+  /* 標題：活動名稱＋狀態 */
+  #view-list tbody tr:not(.detail-row) td.td-name{order:-10;display:block;border-top:none;padding:14px 128px 12px 16px;text-align:left;font-size:17px;font-weight:700!important;line-height:1.35}
+  #view-list tbody tr:not(.detail-row) td.td-name::before{content:'活動名稱';display:block;font-size:11px;font-weight:500;color:var(--text-muted);margin-bottom:2px}
+  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]{position:absolute!important;top:14px;right:14px;border:none;padding:0;min-height:0}
+  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]::before{display:none}
+  #view-list tbody tr:not(.detail-row) td[data-label="出團日期"]{border-top:1px solid var(--border-sub)}
+  #view-list tbody tr:not(.detail-row) td a{color:var(--accent);font-weight:600;font-size:14px!important;text-decoration:none}
+  /* 人數：數字與進度條靠右 */
+  #view-list tbody tr:not(.detail-row) td .cap{display:flex;flex-direction:column;align-items:flex-end}
+  #view-list .cap-bar{min-width:0;width:132px}
   #view-list .reg-btn{width:30px;height:30px}
+  #view-list .reg-row{gap:8px}
   #view-list .cap-nums{font-size:15px}
-  /* 操作列 */
-  #view-list tbody tr:not(.detail-row) td.td-acts{grid-column:1/-1;order:20;border-top:1px dashed var(--border)!important;padding-top:6px!important;margin-top:-2px}
-  #view-list tbody tr:not(.detail-row) td.td-acts .acts{justify-content:flex-end;gap:6px}
-  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn{width:38px;height:38px}
-  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand{margin-right:auto;width:auto;padding:0 10px;gap:4px;color:var(--accent);font:600 13px var(--font)}
-  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand::before{content:'展開詳細'}
-  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open::before{content:'收合'}
+  /* 底部：查看詳細資訊＋編輯／刪除 */
+  #view-list tbody tr:not(.detail-row) td.td-acts{order:20;padding:12px 16px 14px;min-height:0}
+  #view-list tbody tr:not(.detail-row) td.td-acts .acts{flex:1;gap:8px}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn{width:40px;height:40px;border:1px solid var(--border);border-radius:8px}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand{flex:1;width:auto;gap:6px;border-color:var(--accent);color:var(--accent);font:700 14px var(--font)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand::before{content:'查看詳細資訊'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open{background:var(--accent-bg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open::before{content:'收合詳細資訊'}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand svg{transform:rotate(90deg)}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open svg{transform:rotate(-90deg)}
   /* 行銷勾選 */
-  #view-list tbody tr:not(.detail-row) td.mk-col{position:absolute!important;top:14px;left:12px;width:auto;padding:0!important}
-  #view-list table.mk-on tbody tr:not(.detail-row) td.td-name{padding-left:30px!important}
+  #view-list tbody tr:not(.detail-row) td.mk-col{order:-11;justify-content:flex-start;border:none;padding:12px 16px 0!important;min-height:0;width:auto}
+  #view-list table.mk-on tbody tr:not(.detail-row) td.td-name{padding-top:6px}
   /* 展開的詳細資料接在卡片下方 */
   #view-list tbody tr.expanded-main{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0;box-shadow:none}
-  #view-list tbody tr.detail-row{display:block;margin:0 0 12px}
+  #view-list tbody tr.detail-row{display:block;margin:0 0 14px}
   #view-list tbody tr.detail-row td{display:block}
   #view-list tbody tr.detail-row td.dr-line{display:none}
-  #view-list tbody tr.detail-row td.dr-body{background:var(--surface);border:1px solid var(--border-sub);border-top:1px dashed var(--border);border-radius:0 0 var(--r-lg) var(--r-lg);padding:14px}
+  #view-list tbody tr.detail-row td.dr-body{background:var(--surface-alt);border:1px solid var(--border-sub);border-top:none;border-radius:0 0 var(--r-lg) var(--r-lg);padding:14px 16px}
   /* 篩選列 */
   #view-list .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
   #view-list .filters::-webkit-scrollbar{display:none}
@@ -1094,6 +1098,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
       <button type="button" onclick="clearDateFilter()">清除</button>
     </div>
     <div class="mk-bar" id="mk-bar"></div>
+    <div class="mob-list-bar" id="mob-list-bar"></div>
     <div class="tbl-wrap">
       <table>
         <thead><tr id="thead-row"></tr></thead>
@@ -3934,6 +3939,9 @@ function render(){
     return`<th class="sortable${active?' sorted':''}" onclick="setSort('${c.key}')">${c.label}<span class="arr">${arr}</span>${expandBtn}</th>`;
   }).join('');
 
+  // 手機版：排序＋全部展開（取代隱藏的表頭）
+  const mlb=document.getElementById('mob-list-bar');
+  if(mlb)mlb.innerHTML=`<label class="mlb-sort">排序：<select onchange="sortKey=this.value;render()">${COLS.filter(c=>c.sort).map(c=>`<option value="${c.key}"${sortKey===c.key?' selected':''}>${c.label}</option>`).join('')}</select></label><button type="button" class="mlb-dir" onclick="sortDir=sortDir==='asc'?'desc':'asc';render()" title="切換排序方向">${sortDir==='asc'?'由小到大 ▲':'由大到小 ▼'}</button><button type="button" class="mlb-exp" onclick="toggleExpandAll()"${list.length?'':' disabled'}>${allOpen?'全部收合':'全部展開'}</button>`;
   if(list.length===0){tb.innerHTML='';emp.hidden=false;return}
   emp.hidden=true;
   tb.innerHTML=list.map(t=>{
