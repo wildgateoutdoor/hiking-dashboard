@@ -4446,8 +4446,9 @@ function mkClose(){document.getElementById('mk-ov').classList.remove('show');mkS
 function toggleExpandAll(){
   const list=sorted(filtered());
   const allOpen=list.length>0&&list.every(t=>expandedIds.has(t.id));
-  if(allOpen)expandedIds.clear();
-  else list.forEach(t=>expandedIds.add(t.id));
+  // 手機版的「更多資料」一起展開／收合
+  if(allOpen){expandedIds.clear();moreIds.clear()}
+  else list.forEach(t=>{expandedIds.add(t.id);moreIds.add(t.id)});
   render();
 }
 
