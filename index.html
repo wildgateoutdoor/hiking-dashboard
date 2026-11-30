@@ -1211,7 +1211,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
             <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
             <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
           </div>
-          <div class="f-row"><label for="f-participants">參加者名單（選填）</label><textarea id="f-participants" rows="2" placeholder="以頓號分隔，例：王小明、李小花、張大壯" style="font-size:13px"></textarea></div>
+          <div id="f-participant-list"></div>
           <div class="f-pair">
             <div class="f-row"><label for="f-guide">嚮導（選填）</label><input id="f-guide" type="text" placeholder="例：王小明"></div>
             <div class="f-row"><label for="f-excel">Excel 名單連結（選填）</label><input id="f-excel" type="url" placeholder="https://..."></div>
@@ -4095,7 +4095,8 @@ function render(){
       const ptCollapseId='pt-collapse-'+t.id;
 
       let notesH=t.notes?`<div style="font-size:12px;color:var(--text-2);line-height:1.6;white-space:pre-wrap;word-break:break-word" class="notes-content">${t.notesHtml||escNl(t.notes)}</div>`:'<span style="color:var(--text-muted);font-size:12px">無備註</span>';
-      const participantsH=(t.participants&&t.participants.length)?`<div style="font-size:12px;color:var(--text-2);margin-top:4px">${esc(t.participants.join('、'))}</div>`:'<span style="color:var(--text-muted);font-size:12px">未設定</span>';
+      const _spNames=(t.startPoints||[]).flatMap(p=>p.names||[]);
+      const participantsH=_spNames.length?`<div style="font-size:12px;color:var(--text-2);margin-top:4px">${esc(_spNames.join('、'))}</div>`:'<span style="color:var(--text-muted);font-size:12px">尚無參加者</span>';
 
       const expenses=(lodgeTotalCost)+(t.mealCost||mealCalcTotal)+(t.charterCost||0)+(t.shuttleCost||0)+(t.insuranceCost||0)+(t.guideFee||0);
       const tripFeeTotal=(t.tripFees&&t.tripFees.length)?t.tripFees.reduce((s,f)=>s+(f.fee||0)*(f.count||0),0):(t.tripFee||0)*reg;
@@ -4207,6 +4208,47 @@ function removeStartPointGroup(idx){
   const existing=collectStartPoints();
   existing.splice(idx,1);
   renderStartPoints({startPoints:existing});
+}
+function renderParticipantList(t){
+  const el=document.getElementById('f-participant-list');if(!el)return;
+  const sp=t.startPoints||[];
+  const allNames=[];
+  sp.forEach((p,gi)=>p.names.forEach(n=>{if(n)allNames.push({name:n,place:p.place,gi})}));
+  if(!allNames.length){el.innerHTML='<div style="font-size:12px;color:var(--text-muted);margin-top:4px">尚無參加者（由報名表自動同步）</div>';return}
+  el.innerHTML=`<div style="margin-top:6px"><label style="font-size:13px;font-weight:600;color:var(--text)">參加者名單（${allNames.length} 人，自動同步）</label>`
+    +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
+    +allNames.map(p=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--surface);border:1px solid var(--border-sub);border-radius:6px;font-size:12px"><span style="flex:1"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span></span><button type="button" class="btn btn-s" style="font-size:11px;padding:2px 8px" onclick="transferParticipant('${esc(p.name)}',${p.gi})">轉團</button><button type="button" class="btn btn-s" style="font-size:11px;padding:2px 8px;color:var(--red)" onclick="cancelParticipant('${esc(p.name)}',${p.gi})">取消</button></div>`).join('')
+    +`</div></div>`;
+}
+function transferParticipant(name,gi){
+  if(!editId)return;
+  const t=trips.find(x=>x.id===editId);if(!t)return;
+  const sameName=trips.filter(x=>x.name===t.name&&x.id!==editId);
+  if(!sameName.length){alert('沒有同名稱的其他梯次可以轉入');return}
+  const options=sameName.map((s,i)=>`${i+1}. ${fmtRange(s.date,s.dateEnd)}（${s.registered||0}/${s.capacity}人）`).join('\n');
+  const choice=prompt(`將「${name}」轉到哪一個梯次？\n\n${options}`,'1');
+  if(!choice)return;
+  const idx=parseInt(choice)-1;
+  if(isNaN(idx)||idx<0||idx>=sameName.length)return;
+  const target=sameName[idx];
+  const sp=collectStartPoints();
+  if(sp[gi]){sp[gi].names=sp[gi].names.filter(n=>n!==name);sp[gi].count=sp[gi].names.length;if(!sp[gi].names.length&&!sp[gi].place)sp.splice(gi,1)}
+  renderStartPoints({startPoints:sp});
+  const tsp=JSON.parse(JSON.stringify(target.startPoints||[]));
+  if(tsp.length){tsp[0].names.push(name);tsp[0].count=tsp[0].names.length}else{tsp.push({place:'待確認',count:1,names:[name]})}
+  const tReg=(target.registered||0)+1;
+  store.upd(target.id,{startPoints:tsp,registered:tReg});
+  renderParticipantList({startPoints:sp});
+  toast(`已將「${name}」轉到 ${fmtRange(target.date,target.dateEnd)}`);
+}
+function cancelParticipant(name,gi){
+  if(!editId)return;
+  if(!confirm(`確定要取消「${name}」的報名嗎？`))return;
+  const sp=collectStartPoints();
+  if(sp[gi]){sp[gi].names=sp[gi].names.filter(n=>n!==name);sp[gi].count=sp[gi].names.length;if(!sp[gi].names.length&&!sp[gi].place)sp.splice(gi,1)}
+  renderStartPoints({startPoints:sp});
+  renderParticipantList({startPoints:sp});
+  toast(`已取消「${name}」的報名`);
 }
 function dietSummaryH(t){
   const d=t.diet;if(!d)return'';
@@ -4495,7 +4537,7 @@ function toggleExpandAll(){
   render();
 }
 
-async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-folder-link').value='';document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';document.getElementById('f-participants').value='';document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
+async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-folder-link').value='';document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
 async function openEdit(id){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;editId=id;
@@ -4511,7 +4553,7 @@ async function openEdit(id){
   document.getElementById('f-status').value=t.status||'reg';
   document.getElementById('f-folder-link').value=t.folderLink||'';
   document.getElementById('f-rem-trip').value=t.remindTrip||'';document.getElementById('f-rem-member').value=t.remindMember||'';
-  document.getElementById('f-participants').value=(t.participants||[]).join('、');
+  renderParticipantList(t);
   document.getElementById('f-full-alert').checked=t.fullAlert===undefined?/富士山/.test(t.name):!!t.fullAlert;
   const dep=t.departure||{};document.getElementById('f-dep-location').value=dep.location||'';document.getElementById('f-dep-time').value=dep.time||'';document.getElementById('f-dep-notes').value=dep.notes||'';renderStartPoints(t);
   const cd2=t.charterDetail||{};document.getElementById('f-charter-qty').value=cd2.qty||'';
@@ -4534,8 +4576,6 @@ function saveTrip(e){
   e.preventDefault();
   const _notesEl=document.getElementById('f-notes');const _notesHtml=_notesEl.innerHTML.trim();const _notesTxt=_notesEl.textContent.trim();
   const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value,folderLink:document.getElementById('f-folder-link').value.trim()};
-  const pVal=document.getElementById('f-participants').value.trim();
-  data.participants=pVal?pVal.split(/[、，,\n]+/).map(n=>n.trim()).filter(Boolean):[];
   data.fullAlert=document.getElementById('f-full-alert').checked;
   if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
   data.startPoints=collectStartPoints();
