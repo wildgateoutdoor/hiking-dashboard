@@ -245,6 +245,7 @@ select.pill.pill-done{background:var(--surface-alt);color:var(--text-muted)}
 .act-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .act-btn.expand svg{transition:transform .15s}
 .act-btn.expand.open svg{transform:rotate(90deg)}
+.act-btn.more{display:none}
 
 tr.expanded-main td{border-bottom:none}
 tr.detail-row td{background:var(--surface);padding:0;border:none;border-bottom:2px solid var(--border)}
@@ -582,11 +583,20 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-list .reg-btn{width:30px;height:30px}
   #view-list .reg-row{gap:8px}
   #view-list .cap-nums{font-size:15px}
-  /* 底部：查看詳細資訊＋編輯／刪除 */
+  /* 更多資料：報名名單／出團資訊／匯出 預設收起 */
+  #view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="報名名單"],#view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="出團資訊"],#view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="匯出"]{display:none}
+  #view-list tbody tr.more-open td[data-label="報名名單"],#view-list tbody tr.more-open td[data-label="出團資訊"],#view-list tbody tr.more-open td[data-label="匯出"]{order:15;background:var(--surface-alt)!important}
+  /* 底部：更多資料＋查看詳細資訊＋編輯／刪除 */
   #view-list tbody tr:not(.detail-row) td.td-acts{order:20;padding:12px 16px 14px;min-height:0}
   #view-list tbody tr:not(.detail-row) td.td-acts .acts{flex:1;gap:8px}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn{width:40px;height:40px;border:1px solid var(--border);border-radius:8px}
-  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand{flex:1;width:auto;gap:6px;border-color:var(--accent);color:var(--accent);font:700 14px var(--font)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand,#view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more{flex:1;width:auto;min-width:0;gap:4px;border-color:var(--accent);color:var(--accent);font:700 13px var(--font);white-space:nowrap}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more{display:flex;border-color:var(--border);color:var(--text-2)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more::before{content:'更多資料'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open{background:var(--surface-alt)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open::before{content:'收合資料'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more svg{transform:rotate(90deg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open svg{transform:rotate(-90deg)}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand::before{content:'查看詳細資訊'}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open{background:var(--accent-bg)}
   #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open::before{content:'收合詳細資訊'}
@@ -1616,7 +1626,7 @@ let editId=null,sortKey='date',sortDir='asc',filter='all';
 let viewMode='schedule',calYear,calMonth,calFilter='all';
 const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
-let expandedIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null;
+let expandedIds=new Set(),moreIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null;
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
 let timeWindowFilter='14';try{const _tw=localStorage.getItem('hk-time-window');if(_tw==='7'||_tw==='14'||_tw==='all')timeWindowFilter=_tw}catch{}
@@ -3983,7 +3993,7 @@ function render(){
     const depInfoH=t.folderLink?`<a href="${escAttr(t.folderLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-size:12px">—</span>';
 
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}">${mkTd}<td data-label="狀態">${statusH}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts">${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態">${statusH}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
@@ -4136,6 +4146,8 @@ async function editApplied(id){
 }
 async function setStatus(id,val){if(!await ensureEditor()){render();return}store.upd(id,{status:val})}
 function toggleExpand(id){if(expandedIds.has(id))expandedIds.delete(id);else expandedIds.add(id);render()}
+// 手機版「更多資料」：顯示報名名單／出團資訊／匯出
+function toggleMore(id){if(moreIds.has(id))moreIds.delete(id);else moreIds.add(id);render()}
 function toggleCollapse(btn){const body=btn.nextElementSibling;if(body){body.hidden=!body.hidden;btn.classList.toggle('open')}}
 function toggleCollapse2(id,el){const body=document.getElementById(id);if(body){body.hidden=!body.hidden;el.classList.toggle('open')}}
 function toggleCheck(id,checked){if(checked)checkedIds.add(id);else checkedIds.delete(id);render()}
