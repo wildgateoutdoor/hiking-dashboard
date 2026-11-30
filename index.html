@@ -1,5 +1,5 @@
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -96,9 +96,9 @@ body{background:var(--bg);color:var(--text);font-family:var(--font);font-size:15
 .nav-mob-link:hover{background:var(--surface-hover);color:var(--text)}
 .nav-mob-link.on{color:var(--accent);background:var(--accent-bg)}
 .nav-mob-sep{height:1px;background:var(--border-sub);margin:8px 16px}
-.mob-tabs{display:none;position:fixed;bottom:0;left:0;right:0;z-index:48;background:var(--surface);border-top:1px solid var(--border);height:52px;align-items:stretch}
-.mob-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:none;background:none;color:var(--text-muted);font:500 10px var(--font);cursor:pointer;padding:4px 0;transition:color .12s}
-.mob-tab svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mob-tabs{display:none;position:fixed;bottom:0;left:0;right:0;z-index:48;background:var(--surface);border-top:1px solid var(--border);height:calc(56px + env(safe-area-inset-bottom));padding-bottom:env(safe-area-inset-bottom);align-items:stretch}
+.mob-tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border:none;background:none;color:var(--text-muted);font:600 11px var(--font);cursor:pointer;padding:4px 0;transition:color .12s;-webkit-tap-highlight-color:transparent}
+.mob-tab svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mob-tab.on{color:var(--accent)}
 .hdr-sub{font-size:13px;color:var(--text-muted);margin-top:2px}
 
@@ -247,6 +247,7 @@ select.pill.pill-done{background:var(--surface-alt);color:var(--text-muted)}
 .act-btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .act-btn.expand svg{transition:transform .15s}
 .act-btn.expand.open svg{transform:rotate(90deg)}
+.act-btn.more{display:none}
 
 tr.expanded-main td{border-bottom:none}
 tr.detail-row td{background:var(--surface);padding:0;border:none;border-bottom:2px solid var(--border)}
@@ -552,7 +553,76 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 
   /* 手機底部分頁列 */
   .mob-tabs{display:flex!important}
-  .app{padding-bottom:64px!important}
+  .app{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
+}
+/* 團務列表：手機改為卡片（標題＋狀態、左標籤右數值、底部查看詳細） */
+.mob-list-bar{display:none}
+@media(max-width:700px){
+  #view-list .mob-list-bar{display:flex;align-items:center;gap:8px;margin-bottom:12px;font-size:13px;color:var(--text-2)}
+  .mlb-sort{display:flex;align-items:center;gap:2px;font-weight:600;white-space:nowrap}
+  .mlb-sort select{border:none;background:none;color:var(--accent);font:700 13px var(--font);padding:4px 2px;max-width:110px}
+  .mlb-dir{border:none;background:none;color:var(--text-muted);font:600 12px var(--font);padding:4px 2px;white-space:nowrap;cursor:pointer}
+  .mlb-exp{margin-left:auto;padding:7px 14px;border-radius:999px;border:1px solid var(--accent);background:var(--surface);color:var(--accent);font:700 13px var(--font);white-space:nowrap;cursor:pointer}
+  .mlb-exp:disabled{opacity:.4}
+  #view-list .tbl-wrap{border:none;background:none;box-shadow:none;overflow:visible;border-radius:0}
+  #view-list table,#view-list tbody{display:block}
+  #view-list thead{display:none}
+  #view-list tbody tr:not(.detail-row){display:flex;flex-direction:column;position:relative;background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);box-shadow:var(--shadow);margin-bottom:14px;overflow:hidden}
+  #view-list tbody tr:not(.detail-row) td{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:40px;padding:7px 16px;border:none;border-top:1px solid var(--border-sub);min-width:0!important;background:transparent!important;position:static;white-space:normal;font-weight:inherit;font-size:14px;text-align:right}
+  #view-list tbody tr:not(.detail-row) td[data-label]::before{content:attr(data-label);flex-shrink:0;font-size:13px;font-weight:500;color:var(--text-2);text-align:left}
+  #view-list tbody tr.past td{opacity:1}
+  #view-list tbody tr.past{opacity:.55}
+  /* 標題：活動名稱＋狀態 */
+  #view-list tbody tr:not(.detail-row) td.td-name{order:-10;display:block;border-top:none;padding:14px 128px 12px 16px;text-align:left;font-size:17px;font-weight:700!important;line-height:1.35}
+  #view-list tbody tr:not(.detail-row) td.td-name::before{content:'活動名稱';display:block;font-size:11px;font-weight:500;color:var(--text-muted);margin-bottom:2px}
+  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]{position:absolute!important;top:14px;right:14px;border:none;padding:0;min-height:0}
+  #view-list tbody tr:not(.detail-row) td[data-label="狀態"]::before{display:none}
+  #view-list tbody tr:not(.detail-row) td[data-label="出團日期"]{border-top:1px solid var(--border-sub)}
+  #view-list tbody tr:not(.detail-row) td a{color:var(--accent);font-weight:600;font-size:14px!important;text-decoration:none}
+  /* 人數：數字與進度條靠右 */
+  #view-list tbody tr:not(.detail-row) td .cap{display:flex;flex-direction:column;align-items:flex-end}
+  #view-list .cap-bar{min-width:0;width:132px}
+  #view-list .reg-btn{width:30px;height:30px}
+  #view-list .reg-row{gap:8px}
+  #view-list .cap-nums{font-size:15px}
+  /* 更多資料：報名名單／出團資訊／匯出 預設收起 */
+  #view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="報名名單"],#view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="出團資訊"],#view-list tbody tr:not(.detail-row):not(.more-open) td[data-label="匯出"]{display:none}
+  #view-list tbody tr.more-open td[data-label="報名名單"],#view-list tbody tr.more-open td[data-label="出團資訊"],#view-list tbody tr.more-open td[data-label="匯出"]{order:15;background:var(--surface-alt)!important}
+  /* 底部：更多資料＋查看詳細資訊＋編輯／刪除 */
+  #view-list tbody tr:not(.detail-row) td.td-acts{order:20;padding:12px 16px 14px;min-height:0}
+  #view-list tbody tr:not(.detail-row) td.td-acts .acts{flex:1;gap:8px}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn{width:40px;height:40px;border:1px solid var(--border);border-radius:8px}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand,#view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more{flex:1;width:auto;min-width:0;gap:4px;border-color:var(--accent);color:var(--accent);font:700 13px var(--font);white-space:nowrap}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more{display:flex;border-color:var(--border);color:var(--text-2)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more::before{content:'更多資料'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open{background:var(--surface-alt)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open::before{content:'收合資料'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more svg{transform:rotate(90deg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.more.open svg{transform:rotate(-90deg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand::before{content:'查看詳細資訊'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open{background:var(--accent-bg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open::before{content:'收合詳細資訊'}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand svg{transform:rotate(90deg)}
+  #view-list tbody tr:not(.detail-row) td.td-acts .act-btn.expand.open svg{transform:rotate(-90deg)}
+  /* 行銷勾選 */
+  #view-list tbody tr:not(.detail-row) td.mk-col{order:-11;justify-content:flex-start;border:none;padding:12px 16px 0!important;min-height:0;width:auto}
+  #view-list table.mk-on tbody tr:not(.detail-row) td.td-name{padding-top:6px}
+  /* 展開的詳細資料接在卡片下方 */
+  #view-list tbody tr.expanded-main{border-bottom-left-radius:0;border-bottom-right-radius:0;margin-bottom:0;box-shadow:none}
+  #view-list tbody tr.detail-row{display:block;margin:0 0 14px}
+  #view-list tbody tr.detail-row td{display:block}
+  #view-list tbody tr.detail-row td.dr-line{display:none}
+  #view-list tbody tr.detail-row td.dr-body{background:var(--surface-alt);border:1px solid var(--border-sub);border-top:none;border-radius:0 0 var(--r-lg) var(--r-lg);padding:14px 16px}
+  /* 篩選列 */
+  #view-list .filters{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px}
+  #view-list .filters::-webkit-scrollbar{display:none}
+  #view-list .chip{flex-shrink:0}
+  #view-list .bar{margin-bottom:12px}
+  #view-list .date-filter{margin-bottom:12px}
+  #view-list .date-filter input{padding:7px 8px;font-size:14px}
+  #view-list .mk-bar{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #view-list .mk-bar .mk-btn{justify-content:center;padding:9px 8px;font-size:13px}
+  #view-list .mk-bar .mk-hint{grid-column:1/-1}
 }
 @media(max-width:480px){
   .stat b{font-size:16px}.stat{font-size:10px}
@@ -977,14 +1047,10 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 </nav>
 
 <div class="mob-tabs" id="mob-tabs">
-  <button class="mob-tab on" id="mtab-schedule" onclick="setView('schedule')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg><span>時程提醒</span></button>
-  <button class="mob-tab" id="mtab-list" onclick="setView('list')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>團務列表</span></button>
-  <button class="mob-tab" id="mtab-mktg" onclick="setView('mktgview')"><svg viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg><span>行銷列表</span></button>
+  <button class="mob-tab on" id="mtab-list" onclick="setView('list')"><svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg><span>團務列表</span></button>
   <button class="mob-tab" id="mtab-cal" onclick="setView('calendar')"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg><span>日曆</span></button>
-  <button class="mob-tab" id="mtab-finance" onclick="setView('finance')"><svg viewBox="0 0 24 24"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6"/></svg><span>收支</span></button>
-  <button class="mob-tab" id="mtab-members" onclick="setView('members')"><svg viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg><span>會員</span></button>
-  <button class="mob-tab" id="mtab-wish" onclick="setView('wish')"><svg viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2L8 3z"/></svg><span>許願池</span></button>
   <button class="mob-tab" id="mtab-quote" onclick="setView('quote')"><svg viewBox="0 0 24 24"><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="8" y1="11" x2="10" y2="11"/><line x1="14" y1="11" x2="16" y2="11"/><line x1="8" y1="15" x2="10" y2="15"/><line x1="14" y1="15" x2="16" y2="15"/><line x1="8" y1="19" x2="16" y2="19"/></svg><span>報價</span></button>
+  <button class="mob-tab" id="mtab-wish" onclick="setView('wish')"><svg viewBox="0 0 24 24"><path d="M8 3l4 8 5-5 5 15H2L8 3z"/></svg><span>許願池</span></button>
 </div>
 
 <div class="nav-mobile-menu" id="nav-mobile-menu" onclick="closeMobileMenu()">
@@ -1044,6 +1110,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
       <button type="button" onclick="clearDateFilter()">清除</button>
     </div>
     <div class="mk-bar" id="mk-bar"></div>
+    <div class="mob-list-bar" id="mob-list-bar"></div>
     <div class="tbl-wrap">
       <table>
         <thead><tr id="thead-row"></tr></thead>
@@ -1501,7 +1568,6 @@ const COLS=[
   {key:'_applyDead',label:'申請日期',sort:true},
   {key:'_cd',label:'申請倒數',sort:true},
   {key:'_cap',label:'報名人數',sort:true},
-  {key:'_applyStat',label:'出團人數',sort:false},
   {key:'_excel',label:'報名名單',sort:false},
   {key:'_depInfo',label:'出團資訊',sort:false},
   {key:'_word',label:'匯出',sort:false},
@@ -1566,7 +1632,7 @@ let editId=null,sortKey='date',sortDir='asc',filter='all';
 let viewMode='schedule',calYear,calMonth,calFilter='all';
 const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
-let expandedIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null;
+let expandedIds=new Set(),moreIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null;
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
 let timeWindowFilter='14';try{const _tw=localStorage.getItem('hk-time-window');if(_tw==='7'||_tw==='14'||_tw==='all')timeWindowFilter=_tw}catch{}
@@ -3889,6 +3955,9 @@ function render(){
     return`<th class="sortable${active?' sorted':''}" onclick="setSort('${c.key}')">${c.label}<span class="arr">${arr}</span>${expandBtn}</th>`;
   }).join('');
 
+  // 手機版：排序＋全部展開（取代隱藏的表頭）
+  const mlb=document.getElementById('mob-list-bar');
+  if(mlb)mlb.innerHTML=`<label class="mlb-sort">排序：<select onchange="sortKey=this.value;render()">${COLS.filter(c=>c.sort).map(c=>`<option value="${c.key}"${sortKey===c.key?' selected':''}>${c.label}</option>`).join('')}</select></label><button type="button" class="mlb-dir" onclick="sortDir=sortDir==='asc'?'desc':'asc';render()" title="切換排序方向">${sortDir==='asc'?'由小到大 ▲':'由大到小 ▼'}</button><button type="button" class="mlb-exp" onclick="toggleExpandAll()"${list.length?'':' disabled'}>${allOpen?'全部收合':'全部展開'}</button>`;
   if(list.length===0){tb.innerHTML='';emp.hidden=false;return}
   emp.hidden=true;
   tb.innerHTML=list.map(t=>{
@@ -3897,16 +3966,13 @@ function render(){
     const isFull=t.capacity>0&&t.registered>=t.capacity;
 
     const ai=applyInfo(t);
-    let applyDeadH,applyCdH,applyCdC,applyStatH;
-    const applied=Math.min(t.applied||0,t.registered||0);
+    let applyDeadH,applyCdH,applyCdC;
     if(isPast){
-      applyDeadH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">—</span>';applyCdH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已結束</span>';applyCdC='';applyStatH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已結束</span>';
+      applyDeadH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">—</span>';applyCdH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已結束</span>';applyCdC='';
     }else if(ai.state==='unset'){
       applyDeadH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">未設定</span>';applyCdH='—';applyCdC='cd-past';
-      applyStatH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">未設定</span>';
     }else if(ai.state==='none'){
       applyDeadH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">免申請</span>';applyCdH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">免申請</span>';applyCdC='';
-      applyStatH='<span style="color:var(--text-muted);font-weight:normal;font-size:12px">免申請</span>';
     }else{
       applyDeadH=fmtDate(ai.ds);
       const d=ai.days;
@@ -3915,9 +3981,6 @@ function render(){
       else if(d<=3){applyCdH=`剩 ${d} 天`;applyCdC='cd-urgent'}
       else if(d<=7){applyCdH=`剩 ${d} 天`;applyCdC='cd-soon'}
       else{applyCdH=`剩 ${d} 天`;applyCdC='cd-ok'}
-      const applyPct=(t.registered||0)>0?Math.min(applied/t.registered,1):0;
-      const applyBarC=applied>=(t.registered||0)&&(t.registered||0)>0?'var(--accent)':applyPct>=0.8?'var(--amber)':'var(--accent)';
-      applyStatH=`<div class="cap"><div class="reg-row"><button class="reg-btn" onclick="event.stopPropagation();adjApplied('${t.id}',-1)" ${applied<=0?'disabled':''}>−</button><span class="cap-nums" onclick="event.stopPropagation();editApplied('${t.id}')" style="cursor:pointer" title="點擊輸入">${applied} / ${t.registered}</span><button class="reg-btn" onclick="event.stopPropagation();adjApplied('${t.id}',1)" ${applied>=(t.registered||0)?'disabled':''}>+</button></div><div class="cap-bar"><div class="cap-fill" style="width:${applyPct*100}%;background:${applyBarC}"></div></div></div>`;
     }
 
     let barC;if(isFull)barC='var(--red)';else if(pct>=0.8)barC='var(--amber)';else barC='var(--accent)';
@@ -3937,7 +4000,7 @@ function render(){
     const depInfoH=t.folderLink?`<a href="${escAttr(t.folderLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-size:12px">—</span>';
 
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}">${mkTd}<td data-label="狀態">${statusH}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="出團人數">${applyStatH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts">${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態">${statusH}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
@@ -4097,6 +4160,8 @@ async function editApplied(id){
 }
 async function setStatus(id,val){if(!await ensureEditor()){render();return}store.upd(id,{status:val})}
 function toggleExpand(id){if(expandedIds.has(id))expandedIds.delete(id);else expandedIds.add(id);render()}
+// 手機版「更多資料」：顯示報名名單／出團資訊／匯出
+function toggleMore(id){if(moreIds.has(id))moreIds.delete(id);else moreIds.add(id);render()}
 function toggleCollapse(btn){const body=btn.nextElementSibling;if(body){body.hidden=!body.hidden;btn.classList.toggle('open')}}
 function toggleCollapse2(id,el){const body=document.getElementById(id);if(body){body.hidden=!body.hidden;el.classList.toggle('open')}}
 function toggleCheck(id,checked){if(checked)checkedIds.add(id);else checkedIds.delete(id);render()}
@@ -4418,8 +4483,9 @@ function mkClose(){document.getElementById('mk-ov').classList.remove('show');mkS
 function toggleExpandAll(){
   const list=sorted(filtered());
   const allOpen=list.length>0&&list.every(t=>expandedIds.has(t.id));
-  if(allOpen)expandedIds.clear();
-  else list.forEach(t=>expandedIds.add(t.id));
+  // 手機版的「更多資料」一起展開／收合
+  if(allOpen){expandedIds.clear();moreIds.clear()}
+  else list.forEach(t=>{expandedIds.add(t.id);moreIds.add(t.id)});
   render();
 }
 
