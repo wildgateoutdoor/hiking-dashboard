@@ -35,7 +35,7 @@ const json = (body: unknown, status = 200) =>
 
 const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 // 「無」「不挑食」「沒有」之類視為空白
-const NONE_WORD = /^(無|无|沒有|没有|都有|自備|不需要|不需|不必|不用|不挑食|都可以?|都行|都吃|全吃|什麼都吃|皆可|略|無特殊需求|無特別需求|none|no|n\/?a|x|-|—)$/i;
+const NONE_WORD = /^(無|无|沒有|没有|都有|自備|不需要|不需|不必|不用|不挑食|都可以?|都行|都吃|全吃|什麼都吃|皆可|略|無特殊需求|無特別需求|應該沒有|none|no|n\/?a|x|-|—)$/i;
 // 整段都是「無」「都吃」「都可以 不挑食」這類字眼
 const isNone = (v: string) => v.split(/[\s,，、;；]+/).map((w) => w.replace(/[～~!！。.]+$/, "")).filter(Boolean).every((w) => NONE_WORD.test(w));
 const NONE = { test: (v: string) => isNone(clean(v)) };
@@ -53,6 +53,23 @@ const norm = (v: unknown) => clean(v).replace(/[\s+＋&＆、・|｜🌸-🫶\u2
 
 // 試算表標題「入野門-阿里山眠月線2天1夜報名表 (回覆)」→「阿里山眠月線」
 const titleRoute = (t: string) => clean(clean(t).replace(/[（(]回覆[)）]|報名表|^\d{4}|入野門[-－]?|櫻花季|\d+天\d+夜/g, ""));
+
+// 包團報名表：標題「入野門包團2026.12.12~13-阿里山眠月線2天1夜報名表 (回覆)」→ 日期與路線都從標題來，整份表＝一團
+function privateTitle(t: string): { start: string; end: string; route: string } | null {
+  const m = clean(t).match(/包團\s*(\d{4})\s*[.\/\-]\s*(\d{1,2})\s*[.\/\-]\s*(\d{1,2})(?:\s*[~～\-]\s*(?:(\d{1,2})\s*[.\/\-]\s*)?(\d{1,2}))?/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const start = `${y}-${pad(mo)}-${pad(d)}`;
+  let end = start;
+  if (m[5]) {
+    const emo = m[4] ? +m[4] : mo, ed = +m[5];
+    end = `${y}-${pad(emo)}-${pad(ed)}`;
+    if (end < start) end = `${y + 1}-${pad(emo)}-${pad(ed)}`;
+  }
+  const route = clean(clean(t).slice((m.index || 0) + m[0].length).replace(/^[-－\s]+/, "")
+    .replace(/[（(]回覆[)）]|報名表|的副本|櫻花季/g, ""));
+  return { start, end, route };
+}
 
 // 每列要對哪條路線：先看行程日期「｜」前面的名稱（例：富士山5天4夜），再看試算表標題
 function resolveRoute(names: string[], prefix: string, route: string): string | null {
@@ -166,7 +183,7 @@ function parsePorter(text: string): { kg: number; days: number | null } | null |
 function dietKind(text: string): "veg" | "meat" | "" {
   const s = clean(text);
   if (/素|veg/i.test(s)) return "veg";
-  if (/葷|meat/i.test(s)) return "meat";
+  if (/葷|meat|肉/i.test(s)) return "meat";
   return "";
 }
 
@@ -225,7 +242,9 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
     if (hasDiet) { if (k) diet[k]++; else diet.other++; }
     const avoid = meaningful(p.avoid), allergy = meaningful(p.allergy);
     // 「鍋邊素 Flexitarian」→「鍋邊素」；葷食不另外標
-    const vegLabel = !hasDiet || k === "meat" ? "" : clean(p.diet).replace(/\s*[A-Za-z].*$/, "");
+    // 一般「葷 Meat-eaters」不另外標；「牛肉」「雞肉」這類主餐選擇照樣列出（訂餐用）
+    const dietText = clean(p.diet).replace(/\s*[A-Za-z].*$/, "");
+    const vegLabel = !hasDiet || !meaningful(p.diet) || /^葷/.test(dietText) ? "" : dietText;
     if (isTestName(p.name)) continue;
     if (avoid || allergy || vegLabel) diet.notes.push({ name: p.name, diet: vegLabel, avoid, allergy });
   }
@@ -273,8 +292,39 @@ Deno.serve(async (req) => {
   const setting = (k: string) => (settingRows || []).find((r: any) => r.key === k)?.data || [];
   const equipPricing = setting("equipPricing"), porterPricing = setting("porterPricing");
 
-  // 每列分到對應梯次
   const today = todayTW();
+  const isPrivate = (t: Trip) => t.status === "private";
+
+  // 包團報名表：整份表的人都算進標題日期那一團；只寫入狀態是「包團」的梯次
+  const pv = privateTitle(source);
+  if (pv) {
+    const name = resolveRoute(names, pv.route, pv.route);
+    const routeTrips = name ? all.filter((t) => clean(t.name) === name) : [];
+    const trip = findTrip(routeTrips.filter(isPrivate), pv.start, pv.end);
+    const other = trip ? null : findTrip(routeTrips, pv.start, pv.end);
+    if (pv.end < today) return json({ ok: true, route: pv.route, results: [], unmatched: [], note: "包團已結束" });
+    if (!trip) {
+      const why = other ? `後台 ${other.name} ${other.date} 不是「包團」狀態，先不寫；改成包團後下次同步就會更新`
+        : `後台找不到 ${pv.route} ${pv.start} 出發的包團梯次`;
+      return json({ ok: true, route: pv.route, results: [], unmatched: [why] });
+    }
+    const rows = body.rows.filter((r) => clean(r.name));
+    const { patch, warnings } = buildPatch(trip, rows, source, "表單回覆", equipPricing, porterPricing);
+    const url = clean(body.url);
+    if (url && /^https:\/\/docs\.google\.com\//.test(url) && !clean(trip.excelLink)) (patch as any).excelLink = url;
+    if (!body.dryRun) {
+      const { error: upErr } = await db.from("trips")
+        .update({ data: { ...trip, ...patch }, updated_at: new Date().toISOString() }).eq("id", trip.id);
+      if (upErr) return json({ ok: false, error: upErr.message }, 500);
+    }
+    return json({ ok: true, dryRun: !!body.dryRun, route: pv.route, unmatched: [], results: [{
+      trip: `${trip.name} ${trip.date}`, registered: `${trip.registered || 0} → ${patch.registered}`,
+      removed: rows.filter((r) => r.struck).length,
+      equipment: patch.equipment.map((e: any) => `${e.item}×${e.quantity}`).join("、"),
+      porter: patch.porter.weight ? `${patch.porter.weight}kg` : "", warnings }] });
+  }
+
+  // 一般報名表：每列分到對應梯次（包團梯次不寫，包團由包團報名表負責）
   const groups = new Map<string, { trip: Trip; rows: Row[]; notes: string[] }>();
   const unmatched: string[] = [];
   for (const r of body.rows) {
@@ -284,7 +334,7 @@ Deno.serve(async (req) => {
     const name = resolveRoute(names, prefix, route);
     // 出團日期優先；空白或看不出日期（例：0、2027???）才用行程日期。
     // 出團日期對不到梯次（多半是打錯，例：2027/12/31 應為 2026）→ 退回行程日期，並列進「需要確認」
-    const routeTrips = name ? all.filter((t) => clean(t.name) === name) : [];
+    const routeTrips = name ? all.filter((t) => clean(t.name) === name && !isPrivate(t)) : [];
     const r1 = rowRange(clean(r.tripDate), r.ts || ""), r2 = rowRange(text.slice(prefix ? prefix.length : 0), r.ts || "");
     const d1 = r1?.start || null, d2 = r2?.start || null;
     let trip = r1 ? findTrip(routeTrips, r1.start, r1.end) : null;
@@ -302,7 +352,7 @@ Deno.serve(async (req) => {
 
   // 之前從這份報名表同步過、這次沒人選的梯次（例：全部換梯或被槓掉）→ 歸零
   for (const t of all) {
-    if (groups.has(t.id) || (t.dateEnd || t.date) < today) continue;
+    if (groups.has(t.id) || (t.dateEnd || t.date) < today || isPrivate(t)) continue;
     if (source && clean(t.sheetSync?.source) === source) groups.set(t.id, { trip: t, rows: [], notes: [] });
   }
 
