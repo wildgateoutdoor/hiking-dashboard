@@ -73,6 +73,27 @@ function resolveRoute(names: string[], prefix: string, route: string): string | 
 // 「合歡群峰｜2026/12/12-13 (六日)」「富士山5天4夜｜【開山梯】6/30（三）」「6/20-21」→ 出發日
 // 沒寫年份：用填表時間推算（出發日不會早於填表日）
 function rowDate(text: string, ts: string): string | null {
+  return rowRange(text, ts)?.start || null;
+}
+
+// 「2026/12/26-27」「12/31-1/1」「2026/12/31-2027/1/2」→ {start, end}（沒寫結束日就 end = start）
+function rowRange(text: string, ts: string): { start: string; end: string } | null {
+  const t0 = clean(text);
+  const start = rowStart(t0, ts);
+  if (!start) return null;
+  const m0 = t0.match(/(?:(\d{4})\s*[\/.\-]\s*)?(\d{1,2})\s*[\/.]\s*(\d{1,2})/)!;
+  const rest = t0.slice((m0.index || 0) + m0[0].length);
+  const e = rest.match(/^\s*[-~～—]\s*(?:(\d{4})\s*[\/.\-]\s*)?(?:(\d{1,2})\s*[\/.]\s*)?(\d{1,2})(?!\d)/);
+  if (!e) return { start, end: start };
+  let y = e[1] ? +e[1] : +start.slice(0, 4);
+  const mo = e[2] ? +e[2] : +start.slice(5, 7), d = +e[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return { start, end: start };
+  let end = `${y}-${pad(mo)}-${pad(d)}`;
+  if (end < start && !e[1]) { y++; end = `${y}-${pad(mo)}-${pad(d)}`; }
+  return { start, end: end < start ? start : end };
+}
+
+function rowStart(text: string, ts: string): string | null {
   const m = clean(text).match(/(?:(\d{4})\s*[\/.\-]\s*)?(\d{1,2})\s*[\/.]\s*(\d{1,2})/);
   if (!m) return null;
   const mo = +m[2], d = +m[3];
@@ -86,11 +107,28 @@ function rowDate(text: string, ts: string): string | null {
 }
 
 // 同一天出發的梯次；沒有的話找日期範圍涵蓋那天的梯次（例：玉山表單寫登山日 12/25，後台 12/24 出發）
-function findTrip(trips: Trip[], date: string): Trip | null {
+// 對梯次的順序：
+//   1. 起訖日完全相同
+//   2. 有寫結束日：同一天結束、且涵蓋開始日（玉山表單寫登山日：12/25-26 → 12/24～26 那梯，12/26-27 → 12/25～27 那梯）
+//   3. 同一天出發
+//   4. 日期範圍涵蓋開始日的唯一一梯；有好幾梯時，再看哪一梯也涵蓋結束日
+function findTrip(trips: Trip[], date: string, end?: string): Trip | null {
+  const tEnd = (t: Trip) => t.dateEnd || t.date;
+  const exact = trips.find((t) => t.date === date && tEnd(t) === (end || date));
+  if (exact) return exact;
+  if (end && end > date) {
+    const sameEnd = trips.filter((t) => tEnd(t) === end && t.date <= date);
+    if (sameEnd.length === 1) return sameEnd[0];
+  }
   const same = trips.find((t) => t.date === date);
   if (same) return same;
-  const cover = trips.filter((t) => t.date <= date && (t.dateEnd || t.date) >= date);
-  return cover.length === 1 ? cover[0] : null;
+  const cover = trips.filter((t) => t.date <= date && tEnd(t) >= date);
+  if (cover.length === 1) return cover[0];
+  if (end && end > date) {
+    const both = cover.filter((t) => tEnd(t) >= end);
+    if (both.length === 1) return both[0];
+  }
+  return null;
 }
 
 // 「登山杖一對 150元 Trekking Poles, 頭燈 150元 (含電池) Headlamp」→ [{item:'登山杖',qty:1},{item:'頭燈',qty:1}]
@@ -247,11 +285,12 @@ Deno.serve(async (req) => {
     // 出團日期優先；空白或看不出日期（例：0、2027???）才用行程日期。
     // 出團日期對不到梯次（多半是打錯，例：2027/12/31 應為 2026）→ 退回行程日期，並列進「需要確認」
     const routeTrips = name ? all.filter((t) => clean(t.name) === name) : [];
-    const d1 = rowDate(clean(r.tripDate), r.ts || ""), d2 = rowDate(text.slice(prefix ? prefix.length : 0), r.ts || "");
-    let trip = d1 ? findTrip(routeTrips, d1) : null;
+    const r1 = rowRange(clean(r.tripDate), r.ts || ""), r2 = rowRange(text.slice(prefix ? prefix.length : 0), r.ts || "");
+    const d1 = r1?.start || null, d2 = r2?.start || null;
+    let trip = r1 ? findTrip(routeTrips, r1.start, r1.end) : null;
     if (d1 && !trip && d1 < today) continue;   // 出團日期已經過了＝已出團，不用處理
     const fellBack = !!(d1 && !trip && !r.struck);
-    if (!trip && d2) trip = findTrip(routeTrips, d2);
+    if (!trip && r2) trip = findTrip(routeTrips, r2.start, r2.end);
     if (fellBack) unmatched.push(`${clean(r.name)} 的出團日期「${clean(r.tripDate)}」對不到梯次，改用行程日期`);
     const date = d1 || d2;
     if (!trip) { if (!r.struck && date && date >= today) unmatched.push(`${text || "（沒填日期）"}`); continue; }
