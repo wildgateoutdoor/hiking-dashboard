@@ -1138,41 +1138,47 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
           <div class="deadline-hint" id="deadline-hint"></div>
           <div class="apply-hint" id="apply-hint"></div>
         </div>
-        <div class="f-pair">
-          <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
-          <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
-        </div>
-        <div class="f-row"><label for="f-participants">參加者名單（選填）</label><textarea id="f-participants" rows="2" placeholder="以頓號分隔，例：王小明、李小花、張大壯" style="font-size:13px"></textarea></div>
-        <div class="f-pair">
-          <div class="f-row"><label for="f-guide">嚮導（選填）</label><input id="f-guide" type="text" placeholder="例：王小明"></div>
-          <div class="f-row"><label for="f-excel">Excel 名單連結（選填）</label><input id="f-excel" type="url" placeholder="https://..."></div>
-        </div>
-        <div class="f-row"><label for="f-guide-fee">嚮導費總額</label><input id="f-guide-fee" type="number" min="0" placeholder="例：12000"></div>
-        <details class="f-section" open>
+        <details class="f-section">
+          <summary>名單與人數</summary>
+          <div class="f-pair">
+            <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
+            <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
+          </div>
+          <div class="f-row"><label for="f-participants">參加者名單（選填）</label><textarea id="f-participants" rows="2" placeholder="以頓號分隔，例：王小明、李小花、張大壯" style="font-size:13px"></textarea></div>
+          <div class="f-pair">
+            <div class="f-row"><label for="f-guide">嚮導（選填）</label><input id="f-guide" type="text" placeholder="例：王小明"></div>
+            <div class="f-row"><label for="f-excel">Excel 名單連結（選填）</label><input id="f-excel" type="url" placeholder="https://..."></div>
+          </div>
+        </details>
+        <details class="f-section">
+          <summary>報名狀態</summary>
+          <div class="f-row"><label for="f-status">狀態</label><select id="f-status">
+            <option value="reg">報名中</option>
+            <option value="apply">申請中</option>
+            <option value="private">包團</option>
+            <option value="full">已滿團</option>
+            <option value="notFormed">未成團</option>
+            <option value="waiting">等待出團</option>
+            <option value="collapsed">倒團</option>
+            <option value="done">已結束</option>
+          </select></div>
+          <div class="f-row"><label for="f-folder-link">團務資料夾連結（選填）</label><input id="f-folder-link" type="url" placeholder="https://..."></div>
+          <div class="f-pair">
+            <div class="f-row"><label for="f-apply-status">申請狀態</label><select id="f-apply-status">
+              <option value="notApplied">未申請</option>
+              <option value="applied">已申請</option>
+              <option value="waitlist">候補中</option>
+            </select></div>
+            <div class="f-row"><label for="f-apply-status-notes">申請備註（選填）</label><input id="f-apply-status-notes" type="text" placeholder="例：申請狀態說明"></div>
+          </div>
+        </details>
+        <details class="f-section">
           <summary>團費明細</summary>
+          <div class="f-row"><label for="f-guide-fee">嚮導費總額</label><input id="f-guide-fee" type="number" min="0" placeholder="例：12000"></div>
           <div id="f-trip-fees"></div>
           <button type="button" class="btn btn-s" onclick="addTripFeeRow()" style="margin-top:6px">＋ 新增費用項目</button>
         </details>
-        <div class="f-row"><label for="f-status">狀態</label><select id="f-status">
-          <option value="reg">報名中</option>
-          <option value="apply">申請中</option>
-          <option value="private">包團</option>
-          <option value="full">已滿團</option>
-          <option value="notFormed">未成團</option>
-          <option value="waiting">等待出團</option>
-          <option value="collapsed">倒團</option>
-          <option value="done">已結束</option>
-        </select></div>
-        <div class="f-row"><label for="f-folder-link">團務資料夾連結（選填）</label><input id="f-folder-link" type="url" placeholder="https://..."></div>
-        <div class="f-pair">
-          <div class="f-row"><label for="f-apply-status">申請狀態</label><select id="f-apply-status">
-            <option value="notApplied">未申請</option>
-            <option value="applied">已申請</option>
-            <option value="waitlist">候補中</option>
-          </select></div>
-          <div class="f-row"><label for="f-apply-status-notes">申請備註（選填）</label><input id="f-apply-status-notes" type="text" placeholder="例：申請狀態說明"></div>
-        </div>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>出發資訊</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-dep-location">出發地點</label><input id="f-dep-location" type="text" placeholder="例：台北車站"></div>
@@ -1183,12 +1189,12 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
           <div class="f-row"><label for="f-rem-member">成員備註（Word 出團表「提醒備註」）</label><textarea id="f-rem-member" rows="2" placeholder="請手動更新成員報名時的重點備註"></textarea></div>
           <div id="f-startpoints"></div>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>住宿明細</summary>
           <div class="f-row"><label for="f-lodge-notes">住宿備註（選填）</label><input id="f-lodge-notes" type="text" placeholder="例：山屋、營地名稱"></div>
           <div id="f-lodge-details"></div>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>餐食明細</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-meal-notes">餐食備註（選填）</label><input id="f-meal-notes" type="text" placeholder="例：早餐自理"></div>
@@ -1197,7 +1203,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
           <div id="f-meal-details"></div>
           <button type="button" class="btn btn-s" onclick="addMealRow()" style="margin-top:6px">＋ 新增餐食</button>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>訂包車</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-charter-cost">費用</label><input id="f-charter-cost" type="number" min="0" placeholder="例：8000"></div>
@@ -1209,7 +1215,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
             <button type="button" class="btn btn-s" onclick="addCharterContact()" style="margin-top:6px">＋ 新增窗口</button>
           </div>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>當地接駁</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-shuttle-cost">費用</label><input id="f-shuttle-cost" type="number" min="0" placeholder="例：3000"></div>
@@ -1221,19 +1227,19 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
             <button type="button" class="btn btn-s" onclick="addShuttleContact()" style="margin-top:6px">＋ 新增窗口</button>
           </div>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>保險</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-insurance-notes">保險公司（選填）</label><input id="f-insurance-notes" type="text" placeholder="例：富邦產險"></div>
             <div class="f-row"><label for="f-ins-cost">保險成本總額</label><input id="f-ins-cost" type="number" min="0" placeholder="例：2000"></div>
           </div>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>裝備租借</summary>
           <div id="f-equip-renters"></div>
           <button type="button" class="btn btn-s" onclick="addEquipRenter()" style="margin-top:6px">＋ 新增租賃者</button>
         </details>
-        <details class="f-section" open>
+        <details class="f-section">
           <summary>代揹服務</summary>
           <div style="margin-top:8px">
             <label style="font-size:12px;font-weight:600;color:var(--text-muted)">購買者明細</label>
