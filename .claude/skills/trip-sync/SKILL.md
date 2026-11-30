@@ -7,8 +7,8 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 
 ## 資料來源
 
-- 包團（「入野門包團」資料夾，每團一份表單）**不在同步範圍**，包團的梯次不會被更新。
-- 報名表單資料夾（兩個都要讀）：
+- 報名表單資料夾（三個都要讀）：
+  - 包團：`11-aOeIW07zZ0-JaoAfIBvW7_Ed4-MOy6`（每團一份表單，標題帶日期，例：`入野門包團2026.12.12~13-阿里山眠月線2天1夜報名表 (回覆)`）
   - 多日付費活動（山）：`1179tJGVgcX-lPaF5aXE6Am6sjIerW8Hr`
   - 單日付費：`1qtllDwJNPkks-QKxQ1i60MHmRznKqkih`
   - 讀資料夾裡所有標題含「回覆」的試算表；標題有 ❌ 的停用表單不讀。
@@ -18,7 +18,9 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 
 ## 規則（每次更新都照這套）
 
-1. **分梯日期**：
+0. **包團報名表**（標題有「包團＋日期」）：日期與路線都從標題來，整份表的人都算進那一團（不看每列的行程日期）。**只寫入狀態是「包團」的梯次**；對到的梯次不是包團（例：同日期的一般團）→ 不寫，回報請使用者確認（把那梯改成包團後下次就會更新）。標題日期已過 → 略過。
+   **一般報名表不寫入包團梯次**，兩邊不會互相覆蓋。
+1. **分梯日期**（一般報名表）：
    - 該列有填「**出團日期**」欄，而且看得出日期 → **以出團日期為準**（客服換梯後改的）。
    - 出團日期空白或看不出日期（例：`0`、`2027???`）→ 用「**行程日期**」（客人報名時選的）。行程日期有好幾欄（例：富士山 2天／3天／5天各一欄）就取第一個有填的。
    - 出團日期已經是過去的日期 → 已出團，略過。
@@ -37,7 +39,7 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
    - `registered` 報名人數
    - `equipRenters`／`equipment` 裝備租借：依後台「裝備費用」比對品項；名稱互相包含也算（睡袋→羽絨睡袋、蛋殼睡墊→睡墊）。報名表來的標 `src:"sheet"`；後台手動加、且不在報名表的人保留。
    - `porterBuyers`／`porter` 代揹：「代背4公斤*2天」→ 4kg × 2 天；沒寫天數用行程天數；依「代揹費用」計價。
-   - `diet` 餐食需求：葷／素人數、「不能吃什麼」、「過敏」。「無」「都吃」「都有」「不需要」「不需」「無特殊需求」等視為沒有。沒有葷素欄（一日行程）就只列不吃、過敏。
+   - `diet` 餐食需求：葷／素人數、「不能吃什麼」、「過敏」。「無」「都吃」「都有」「不需要」「不需」「無特殊需求」「應該沒有」等視為沒有。有「肉」的算葷；「牛肉」「雞肉」這類主餐選擇照樣列在備註（訂餐用）。沒有葷素欄（一日行程）就只列不吃、過敏。
    - `startPoints` 出發地點：「行程費用」那題（上車地點）照原文分組，各地人數與名單；表單沒有這題就不記錄。
    - `excelLink` 報名名單連結：空白時補上這份回覆試算表的網址，手動填過的不覆蓋。
    - `sheetSync` 同步時間、來源、看不懂要人工確認的內容（`warnings`）。
@@ -45,14 +47,14 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 
 ## 手動更新步驟
 
-1. **列出試算表**：Google Drive `search_files`，兩個資料夾各查一次（`parentId = '<資料夾 id>'`），挑出標題含「回覆」、沒有 ❌ 的試算表。
+1. **列出試算表**：Google Drive `search_files`，三個資料夾各查一次（`parentId = '<資料夾 id>'`），挑出標題含「回覆」、沒有 ❌ 的試算表。
 2. **下載**：每份用 `download_file_content`，`exportMimeType` = `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`（要 xlsx 才讀得到刪除線）。工具會回報存檔路徑。
 3. **寫 manifest**（scratchpad）：`[{"title": "試算表標題", "id": "檔案 id", "file": "下載的 xlsx 路徑"}, …]`
 4. **解析**：`python3 -I .claude/skills/trip-sync/scripts/readxl.py manifest.json > sheets.json`
 5. **取後台現況**（只取同步需要的欄位；手動加的租借者／代揹才需要，報名表來的會重算）：
    ```sql
    select json_agg(json_build_object('id',id,'data',jsonb_strip_nulls(jsonb_build_object(
-     'name',data->'name','date',data->'date','dateEnd',data->'dateEnd','registered',data->'registered','excelLink',data->'excelLink',
+     'name',data->'name','date',data->'date','dateEnd',data->'dateEnd','status',data->'status','registered',data->'registered','excelLink',data->'excelLink',
      'sheetSync',case when data ? 'sheetSync' then jsonb_build_object('source',data->'sheetSync'->'source') end,
      'equipRenters',(select jsonb_agg(r) from jsonb_array_elements(case when jsonb_typeof(data->'equipRenters')='array' then data->'equipRenters' else '[]' end) r where r->>'src' is distinct from 'sheet'),
      'porterBuyers',(select jsonb_agg(b) from jsonb_array_elements(case when jsonb_typeof(data->'porterBuyers')='array' then data->'porterBuyers' else '[]' end) b where b->>'src' is distinct from 'sheet')))))
