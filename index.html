@@ -984,6 +984,112 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .qt-nav-list .qt-nav-item{width:auto;max-width:180px;height:42px;font-size:14px}
   .qt-tab.add{margin-left:0}
 }
+/* ── 入野門戰情室 ── */
+#view-dash{
+  --wr-green:#2e3c26;--wr-cream:#f5f1e8;--wr-yellow:#dfac10;--wr-g2:#3d542e;--wr-g3:#5c754b;--wr-blue:#2a7f8e;--wr-blue2:#5aa7af;
+  --wr-line:#3d542e;--wr-yellow-ink:#8a6a00;--wr-blue-ink:#2a7f8e;--wr-red:var(--red);--wr-grey:#7b847e;
+  --wr-cap:#d9d4c8;--wr-reg:#5c754b;
+  --wr-serif:'Noto Serif TC','Songti TC','Source Han Serif TC','PMingLiU',serif;
+}
+@media (prefers-color-scheme:dark) and (min-width:701px){
+  :root:not([data-theme="light"]) #view-dash{--wr-line:#7d9a6a;--wr-yellow-ink:#f0c440;--wr-blue-ink:#7cc3ca;--wr-grey:#9aa49e;--wr-cap:#34463b;--wr-reg:#8fb07a}
+}
+:root[data-theme="dark"] #view-dash{--wr-line:#7d9a6a;--wr-yellow-ink:#f0c440;--wr-blue-ink:#7cc3ca;--wr-grey:#9aa49e;--wr-cap:#34463b;--wr-reg:#8fb07a}
+#view-dash .tnum,#view-dash table td,#view-dash .wr-num{font-variant-numeric:tabular-nums}
+.wr-hero{background:var(--wr-green);color:var(--wr-cream);border-radius:var(--r-lg);padding:22px 24px;display:flex;flex-wrap:wrap;gap:16px 24px;justify-content:space-between;align-items:flex-start}
+.wr-hero h2{font-family:var(--wr-serif);font-size:28px;font-weight:700;letter-spacing:.04em;line-height:1.2;margin:0}
+.wr-tag{color:var(--wr-yellow);font-size:13px;letter-spacing:.28em;margin-top:6px}
+.wr-meta{font-size:12.5px;line-height:1.8;text-align:right;color:rgba(245,241,232,.82)}
+.wr-meta b{color:var(--wr-cream);font-weight:600}
+.wr-refresh{margin-top:6px;display:inline-flex;align-items:center;gap:6px;padding:5px 12px;border-radius:999px;border:1px solid rgba(245,241,232,.35);background:transparent;color:var(--wr-cream);font:600 12.5px var(--font);cursor:pointer}
+.wr-refresh:hover{background:rgba(245,241,232,.1)}
+.wr-refresh:disabled{opacity:.6;cursor:default}
+.wr-lede{flex-basis:100%;font-size:15.5px;line-height:1.8;color:var(--wr-cream);border-top:1px solid rgba(245,241,232,.18);padding-top:12px}
+.wr-lede b{color:var(--wr-yellow);font-family:var(--wr-serif);font-size:18px;font-variant-numeric:tabular-nums;padding:0 2px}
+.wr-ticker{margin:14px 0 6px;border:1px solid var(--wr-yellow);border-radius:var(--r);background:var(--surface);overflow:hidden;font-size:13.5px}
+.wr-ticker-track{display:flex;gap:0;width:max-content;animation:wr-scroll var(--wr-dur,60s) linear infinite}
+.wr-ticker:hover .wr-ticker-track,.wr-ticker:focus-within .wr-ticker-track{animation-play-state:paused}
+.wr-ticker.static .wr-ticker-track{animation:none;width:auto;flex-wrap:wrap}
+.wr-alert{display:inline-flex;align-items:center;gap:8px;padding:9px 18px;white-space:nowrap;border-right:1px dashed var(--border)}
+.wr-ticker.static .wr-alert{white-space:normal;border-right:none;border-bottom:1px dashed var(--border);width:100%}
+.wr-ticker.static .wr-alert:last-child{border-bottom:none}
+.wr-alert .k{font-weight:700}
+.wr-alert .k1{color:var(--wr-red)}.wr-alert .k2{color:var(--wr-yellow-ink)}.wr-alert .k3{color:var(--wr-blue-ink)}.wr-alert .k4{color:var(--wr-grey)}
+.wr-alert .d{color:var(--text-muted)}
+.wr-ticker-empty{padding:9px 18px;color:var(--text-muted)}
+@keyframes wr-scroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@media (prefers-reduced-motion:reduce){
+  .wr-ticker .wr-ticker-track{animation:none;width:auto;flex-wrap:wrap}
+  .wr-ticker .wr-alert{white-space:normal;border-right:none;border-bottom:1px dashed var(--border);width:100%}
+  .wr-ticker .wr-alert[aria-hidden="true"]{display:none}
+  .wr-sk{animation:none!important}
+}
+.wr-sec{margin-top:26px}
+.wr-sec-h{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.wr-sec-h .no{font-family:var(--wr-serif);color:var(--wr-yellow-ink);font-size:13px;letter-spacing:.1em}
+.wr-sec-h h3{font-family:var(--wr-serif);font-size:19px;margin:0;color:var(--text)}
+.wr-sec-h .sub{font-size:12.5px;color:var(--text-muted)}
+.wr-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.wr-card{background:var(--surface);border:1px solid var(--border-sub);border-top:3px solid var(--wr-line);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
+.wr-card.hl{border-top-color:var(--wr-yellow)}
+.wr-card .lb{font-size:13px;color:var(--text-2);font-weight:600}
+.wr-card .v{font-family:var(--wr-serif);font-size:30px;font-weight:700;line-height:1.25;margin:6px 0 2px;color:var(--text);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.wr-card .v small{font-family:var(--font);font-size:14px;font-weight:500;color:var(--text-muted);margin-left:3px}
+.wr-card .s{font-size:12.5px;color:var(--text-muted);line-height:1.6}
+.wr-box{background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);padding:14px 16px;min-width:0}
+.wr-box h4{font-size:14px;margin:0 0 10px;color:var(--text)}
+.wr-grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;margin-top:12px}
+@media(max-width:900px){.wr-grid2{grid-template-columns:minmax(0,1fr)}}
+.wr-tw{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid var(--border-sub);border-radius:var(--r-lg);background:var(--surface)}
+.wr-box .wr-tw{border:none;border-radius:0}
+.wr-tbl{width:100%;border-collapse:collapse;font-size:13.5px;white-space:nowrap}
+.wr-tbl th{text-align:left;font-weight:600;font-size:12px;color:var(--text-muted);padding:9px 12px;border-bottom:1px solid var(--border-sub);background:var(--surface-alt)}
+.wr-tbl td{padding:9px 12px;border-bottom:1px solid var(--border-sub);color:var(--text)}
+.wr-tbl tr:last-child td{border-bottom:none}
+.wr-tbl .r{text-align:right}
+#view-dash .wr-tbl th,#view-dash .wr-tbl td{position:static;min-width:0;font-weight:inherit;text-transform:none;letter-spacing:0;user-select:auto}
+#view-dash .wr-tbl th{font-weight:600;color:var(--text-muted);background:var(--surface-alt)}
+#view-dash .wr-tbl td{background:transparent}
+.wr-tbl .neg{color:var(--red);font-weight:600}
+.wr-fill{display:inline-flex;align-items:center;gap:8px}
+.wr-fill i{display:block;width:56px;height:6px;border-radius:3px;background:var(--surface-alt);overflow:hidden}
+.wr-fill i u{display:block;height:100%;background:var(--wr-g3)}
+.wr-fill.hi i u{background:var(--wr-yellow)}
+.wr-fill.hi span{color:var(--wr-yellow-ink);font-weight:700}
+.wr-ok{color:var(--accent);font-weight:600}.wr-no{color:var(--red);font-weight:600}
+.wr-chart{position:relative;height:280px}
+.wr-legend{display:flex;gap:14px;font-size:12px;color:var(--text-muted);margin:-4px 0 8px}
+.wr-legend span::before{content:'';display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+.wr-wish{display:grid;grid-template-columns:minmax(64px,auto) minmax(0,1fr) auto;gap:6px 10px;align-items:center;font-size:13.5px}
+.wr-wish .bar{height:14px;border-radius:0 3px 3px 0;background:var(--wr-g3);min-width:2px}
+.wr-wish .n{font-variant-numeric:tabular-nums;color:var(--text-2);font-weight:600}
+.wr-note{font-size:12.5px;color:var(--text-muted);margin-top:10px;line-height:1.7}
+.wr-det{margin-top:12px;background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg)}
+.wr-det>summary{cursor:pointer;padding:12px 16px;font-weight:600;font-size:14px;color:var(--text);list-style-position:inside}
+.wr-det[open]>summary{border-bottom:1px solid var(--border-sub)}
+.wr-det .in{padding:12px 16px}
+.wr-det .wr-tw{border:none}
+.wr-det dl{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;font-size:13.5px;margin:0 0 14px}
+.wr-det dt{font-weight:600;color:var(--text)}.wr-det dd{margin:0;color:var(--text-2)}
+.wr-det ol{margin:0 0 6px;padding-left:20px;font-size:13.5px;color:var(--text-2);line-height:1.8}
+.wr-det h5{font-size:13.5px;margin:4px 0 8px;color:var(--text)}
+.wr-msg{padding:18px;text-align:center;color:var(--text-muted);font-size:13.5px}
+.wr-msg.err{color:var(--red)}
+.wr-sk{background:linear-gradient(90deg,var(--surface-alt) 25%,var(--surface-hover) 50%,var(--surface-alt) 75%);background-size:200% 100%;animation:wr-sh 1.3s ease infinite;border-radius:6px}
+@keyframes wr-sh{from{background-position:200% 0}to{background-position:-200% 0}}
+.wr-unlock{max-width:360px;margin:40px auto;text-align:center}
+.wr-unlock h3{font-family:var(--wr-serif);font-size:22px;margin-bottom:6px}
+.wr-unlock p{font-size:14px;color:var(--text-muted);margin-bottom:14px}
+.wr-unlock input{width:100%;padding:10px 14px;border-radius:var(--r);border:1px solid var(--border);background:var(--surface);font:400 15px var(--font);color:var(--text);margin-bottom:12px}
+.wr-unlock .btn{width:100%;justify-content:center;padding:10px}
+.wr-unlock .login-err{margin-top:10px}
+@media(max-width:700px){
+  .wr-hero{padding:18px 16px}.wr-hero h2{font-size:23px}
+  .wr-meta{text-align:left}
+  .wr-cards{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+  .wr-card{padding:12px}.wr-card .v{font-size:24px}
+  .wr-chart{height:240px}
+}
 </style>
 
 <div class="login-gate" id="login-gate">
@@ -1006,6 +1112,12 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   <div class="nav-brand">入野門內部管理系統</div>
   <div class="nav-right">
     <div class="nav-main">
+      <div class="nav-dropdown">
+        <button class="nav-cat" data-cat="dash">戰情室</button>
+        <div class="nav-drop-menu">
+          <button class="nav-drop-item" data-view="dash" onclick="setView('dash')">入野門戰情室</button>
+        </div>
+      </div>
       <div class="nav-dropdown">
         <button class="nav-cat on" data-cat="trip">團務管理</button>
         <div class="nav-drop-menu">
@@ -1064,6 +1176,8 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 
 <div class="nav-mobile-menu" id="nav-mobile-menu" onclick="closeMobileMenu()">
   <div class="nav-mobile-panel" onclick="event.stopPropagation()">
+    <div class="nav-mob-cat">戰情室</div>
+    <button class="nav-mob-link" id="mob-dash" onclick="setView('dash');closeMobileMenu()">入野門戰情室</button>
     <div class="nav-mob-cat">團務管理</div>
     <button class="nav-mob-link on" id="mob-schedule" onclick="setView('schedule');closeMobileMenu()">時程提醒</button>
     <button class="nav-mob-link" id="mob-list" onclick="setView('list');closeMobileMenu()">團務列表</button>
@@ -1169,6 +1283,10 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 
   <div id="view-quote" style="display:none">
     <div id="quote-body"></div>
+  </div>
+
+  <div id="view-dash" style="display:none">
+    <div id="dash-body"></div>
   </div>
 </div>
 
@@ -3600,9 +3718,9 @@ function quoteDel(id){
   quoteSave();quotePersist();renderQuote();
 }
 
-const VIEW_IDS=['schedule','list','calendar','mktgview','finance','members','wish','quote'];
-const VIEW_CAT={schedule:'trip',list:'trip',calendar:'trip',mktgview:'mktg',quote:'fin',finance:'fin',members:'member',wish:'member'};
-const MOB_MAP={schedule:'mob-schedule',list:'mob-list',calendar:'mob-cal',mktgview:'mob-mktg',finance:'mob-finance',members:'mob-members',wish:'mob-wish',quote:'mob-quote'};
+const VIEW_IDS=['schedule','list','calendar','mktgview','finance','members','wish','quote','dash'];
+const VIEW_CAT={dash:'dash',schedule:'trip',list:'trip',calendar:'trip',mktgview:'mktg',quote:'fin',finance:'fin',members:'member',wish:'member'};
+const MOB_MAP={dash:'mob-dash',schedule:'mob-schedule',list:'mob-list',calendar:'mob-cal',mktgview:'mob-mktg',finance:'mob-finance',members:'mob-members',wish:'mob-wish',quote:'mob-quote'};
 const MTAB_MAP={schedule:'mtab-schedule',list:'mtab-list',calendar:'mtab-cal',mktgview:'mtab-mktg',finance:'mtab-finance',members:'mtab-members',wish:'mtab-wish',quote:'mtab-quote'};
 function setView(mode){
   viewMode=mode;
@@ -3620,6 +3738,7 @@ function setView(mode){
   if(mode==='members')loadMembers();
   if(mode==='wish')loadWish();
   if(mode==='quote')renderQuote();
+  if(mode==='dash'){startDashTimer();if(!dashState.data||!dashState.fetchedAt||Date.now()-dashState.fetchedAt>DASH_REFRESH_MS)loadDash();else renderDash()}
 }
 function toggleMobileMenu(){document.getElementById('nav-mobile-menu').classList.add('open')}
 function closeMobileMenu(){document.getElementById('nav-mobile-menu').classList.remove('open')}
@@ -3878,6 +3997,228 @@ async function maybeMigrateLocal(){
   loadTrips();
 }
 
+// ── 入野門戰情室 ──
+// 數字一律來自資料庫的 dash_* 函式（經過 edge function dash-api 驗證戰情室密碼）。這裡只負責顯示，不做任何統計。
+const DASH_API=SB_URL+'/functions/v1/dash-api';
+const DASH_SECTIONS=['kpi','alerts','upcoming','monthly','routes','finance','wishes'];
+const DASH_REFRESH_MS=5*60*1000;
+let dashState={loading:false,data:null,err:'',fetchedAt:null,authErr:''},dashTimer=null,_dashChart=null;
+function dashPw(){try{return localStorage.getItem('hk-dash-pw')||''}catch{return''}}
+function dashN(v){const n=Number(v);return Number.isFinite(n)?n:0}
+function dashInt(v){return dashN(v).toLocaleString('en-US')}
+function dashNT(v){const n=dashN(v);return(n<0?'−':'')+'NT$'+Math.abs(Math.round(n)).toLocaleString('en-US')}
+function dashPct(v){return v==null||v===''?'—':dashN(v).toFixed(1)+'%'}
+function dashHM(d){return String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0')}
+async function loadDash(){
+  if(!dashPw()){renderDash();return}
+  if(dashState.loading)return;
+  dashState.loading=true;renderDash();
+  try{
+    const res=await fetch(DASH_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-dash-pw':dashPw()},body:JSON.stringify({action:'all'})});
+    const j=await res.json().catch(()=>({}));
+    if(res.status===401){try{localStorage.removeItem('hk-dash-pw')}catch{}dashState={loading:false,data:null,err:'',fetchedAt:null,authErr:j.error||'戰情室密碼錯誤'};renderDash();return}
+    if(!res.ok)throw new Error(j.error||'連線失敗（'+res.status+'）');
+    dashState.data=j.sections||{};dashState.err='';dashState.fetchedAt=new Date();
+  }catch(e){dashState.err=e.message||'連線失敗';if(!dashState.data)dashState.data=null}
+  dashState.loading=false;renderDash();
+}
+function unlockDash(){
+  const el=document.getElementById('wr-pw');const pw=(el?.value||'').trim().normalize('NFKC');
+  if(!pw)return;
+  try{localStorage.setItem('hk-dash-pw',pw)}catch{}
+  dashState.authErr='';loadDash();
+}
+function startDashTimer(){
+  if(dashTimer)return;
+  dashTimer=setInterval(()=>{if(viewMode==='dash'&&dashPw()&&!document.hidden)loadDash()},DASH_REFRESH_MS);
+  document.addEventListener('visibilitychange',()=>{
+    if(!document.hidden&&viewMode==='dash'&&dashPw()&&(!dashState.fetchedAt||Date.now()-dashState.fetchedAt>DASH_REFRESH_MS))loadDash();
+  });
+}
+// 每個區塊：{state:'loading'|'error'|'ok', rows}
+function dashSec(name){
+  const d=dashState.data;
+  if(!d){return dashState.loading?{state:'loading'}:{state:'error'}}
+  const s=d[name];
+  if(!s||s.error||!Array.isArray(s.data))return{state:'error'};
+  return{state:'ok',rows:s.data};
+}
+function dashSk(h,n=1){return Array.from({length:n},()=>`<div class="wr-sk" style="height:${h}px;margin-bottom:8px"></div>`).join('')}
+const DASH_ERR='<div class="wr-msg err">載入失敗</div>';
+function dashCard(lb,v,s,hl){return`<div class="wr-card${hl?' hl':''}"><div class="lb">${lb}</div><div class="v">${v}</div><div class="s">${s}</div></div>`}
+const DASH_PILL={'報名中':'pill-open','已成團':'pill-waiting','包團':'pill-private','申請中':'pill-apply','已滿團':'pill-capped','未成團':'pill-full','已出團':'pill-done','倒團':'pill-collapsed'};
+function dashPill(s){return`<span class="pill ${DASH_PILL[s]||'pill-done'}">${esc(s||'')}</span>`}
+
+function renderDash(){
+  const el=document.getElementById('dash-body');if(!el)return;
+  if(!dashPw()){
+    el.innerHTML=`<div class="wr-unlock"><h3>入野門戰情室</h3>
+      <p>請輸入戰情室密碼</p>
+      <input type="password" id="wr-pw" placeholder="密碼" autocomplete="off" onkeydown="if(event.key==='Enter')unlockDash()">
+      <button class="btn btn-p" onclick="unlockDash()">進入戰情室</button>
+      <div class="login-err">${esc(dashState.authErr||'')}</div></div>`;
+    setTimeout(()=>{try{document.getElementById('wr-pw').focus()}catch{}},0);
+    return;
+  }
+  const kpiS=dashSec('kpi');const k=kpiS.state==='ok'?(kpiS.rows[0]||{}):null;
+  const last=dashState.fetchedAt?dashHM(dashState.fetchedAt):'—';
+  const B=v=>`<b>${v}</b>`;
+  let lede;
+  if(k)lede=`未來 30 天已有 ${B(dashInt(k.reg_30d))} 人報名，名額填滿 ${B(dashPct(k.fill_30d))}；${B(dashInt(k.formed_trips))} 團已成團待出發，${B(dashInt(k.deadline_7d))} 團將在 7 天內截止報名。`;
+  else if(kpiS.state==='loading')lede='<span style="opacity:.7">讀取中…</span>';
+  else lede='<span style="opacity:.8">關鍵數字載入失敗</span>';
+
+  const hero=`<div class="wr-hero">
+    <div><h2>入野門戰情室</h2><div class="wr-tag">推門，走向遼闊 ・ WILD GATE</div></div>
+    <div class="wr-meta"><div>資料來源：<b>團務系統</b></div>
+      <div>今天 <b class="tnum">${k?esc(k.today):'—'}</b>（台北時間）</div>
+      <div>最後更新 <b class="tnum">${last}</b>${dashState.err&&dashState.data?`<span style="color:#f3b5ae">（更新失敗：${esc(dashState.err)}）</span>`:''}</div>
+      <button class="wr-refresh" onclick="loadDash()" ${dashState.loading?'disabled':''}>${dashState.loading?'更新中…':'↻ 重新整理'}</button></div>
+    <div class="wr-lede">${lede}</div></div>`;
+
+  // 警示跑馬燈
+  const alS=dashSec('alerts');let ticker;
+  if(alS.state==='loading')ticker=`<div class="wr-ticker"><div class="wr-ticker-empty">${dashSk(14)}</div></div>`;
+  else if(alS.state==='error')ticker=`<div class="wr-ticker">${DASH_ERR}</div>`;
+  else if(!alS.rows.length)ticker=`<div class="wr-ticker"><div class="wr-ticker-empty">目前沒有需要處理的警示。</div></div>`;
+  else{
+    const KIND_NO={'截止前衝刺':1,'入山申請未完成':2,'行前通知未發':3,'零報名':4};
+    const item=(a,hid)=>`<span class="wr-alert"${hid?' aria-hidden="true"':''}><span class="k k${KIND_NO[a.kind]||4}">！${esc(a.kind)}</span><span class="tnum">${esc(a.day)}</span> <b>${esc(a.name)}</b><span class="d">${esc(a.detail)}</span></span>`;
+    const scroll=alS.rows.length>2;
+    const one=alS.rows.map(a=>item(a,false)).join('');
+    const dup=scroll?alS.rows.map(a=>item(a,true)).join(''):'';
+    ticker=`<div class="wr-ticker${scroll?'':' static'}" role="region" aria-label="警示（${alS.rows.length} 則）" tabindex="0"><div class="wr-ticker-track" style="--wr-dur:60s">${one}${dup}</div></div>`;
+  }
+
+  // 第 1 層：這一週
+  let l1;
+  if(kpiS.state==='loading')l1=`<div class="wr-cards">${Array.from({length:5},()=>`<div class="wr-card">${dashSk(14)}${dashSk(30)}${dashSk(12)}</div>`).join('')}</div>`;
+  else if(!k)l1=`<div class="wr-box">${DASH_ERR}</div>`;
+  else l1=`<div class="wr-cards">
+    ${dashCard('7 天內出團',`${dashInt(k.trips_7d)}<small>團</small>`,`共 ${dashInt(k.people_7d)} 人報名`,true)}
+    ${dashCard('7 天內截止報名',`${dashInt(k.deadline_7d)}<small>團</small>`,'狀態仍是「報名中」的場次',true)}
+    ${dashCard('已成團待出發',`${dashInt(k.formed_trips)}<small>團</small>`,'含包團、申請中、已滿團，今天之後出發')}
+    ${dashCard('未來 30 天報名 / 名額',`${dashInt(k.reg_30d)}<small>/ ${dashInt(k.cap_30d)}</small>`,`填滿率 ${dashPct(k.fill_30d)}`)}
+    ${dashCard('開放報名中',`${dashInt(k.open_trips)}<small>場</small>`,`未來全部已報名 ${dashInt(k.future_people)} 人`)}
+  </div>`;
+
+  // 第 2 層：近期行程
+  const upS=dashSec('upcoming');let l2;
+  if(upS.state==='loading')l2=`<div class="wr-box">${dashSk(18,6)}</div>`;
+  else if(upS.state==='error')l2=`<div class="wr-box">${DASH_ERR}</div>`;
+  else if(!upS.rows.length)l2=`<div class="wr-box"><div class="wr-msg">未來 45 天沒有排定的行程。</div></div>`;
+  else l2=`<div class="wr-tw"><table class="wr-tbl"><thead><tr><th>出發</th><th>行程</th><th>狀態</th><th class="r">報名</th><th class="r">名額</th><th>填滿 %</th><th>報名截止</th><th>入山申請</th><th>行前通知</th><th class="r">倒數（天）</th></tr></thead><tbody>
+    ${upS.rows.map(r=>{
+      const f=r.fill_pct==null?null:dashN(r.fill_pct);
+      const fill=f==null?'—':`<span class="wr-fill${f>=75?' hi':''}"><i><u style="width:${Math.min(100,Math.max(0,f))}%"></u></i><span class="tnum">${f.toFixed(0)}%</span></span>`;
+      const dt=esc(r.date||'')+(r.date_end&&r.date_end!==r.date?`<span style="color:var(--text-muted)"> ~ ${esc(r.date_end.slice(5))}</span>`:'');
+      return`<tr><td class="tnum">${dt}</td><td>${esc(r.name||'')}</td><td>${dashPill(r.status)}</td><td class="r">${dashInt(r.registered)}</td><td class="r">${dashInt(r.capacity)}</td><td>${fill}</td><td class="tnum">${esc(r.deadline||'—')}</td>
+        <td class="${r.permit==='已申請'?'wr-ok':'wr-no'}">${esc(r.permit||'')}</td><td class="${r.notice==='已發'?'wr-ok':'wr-no'}">${esc(r.notice||'')}</td><td class="r">${dashInt(r.days_left)}</td></tr>`}).join('')}
+  </tbody></table></div>`;
+
+  // 第 3 層：趨勢與需求
+  const moS=dashSec('monthly');let monthly;
+  if(moS.state==='loading')monthly=dashSk(260);
+  else if(moS.state==='error')monthly=DASH_ERR;
+  else if(!moS.rows.length)monthly='<div class="wr-msg">還沒有任何場次資料。</div>';
+  else monthly=`<div class="wr-legend"><span style="--c:var(--wr-cap)">名額</span><span style="--c:var(--wr-reg)">報名人數</span></div><div class="wr-chart"><canvas id="wr-monthly" role="img" aria-label="每月報名人數與名額長條圖"></canvas></div>`;
+
+  const roS=dashSec('routes');let routes;
+  if(roS.state==='loading')routes=dashSk(16,6);
+  else if(roS.state==='error')routes=DASH_ERR;
+  else if(!roS.rows.length)routes='<div class="wr-msg">還沒有路線資料。</div>';
+  else routes=`<div class="wr-tw" style="max-height:360px;overflow-y:auto"><table class="wr-tbl"><thead><tr><th>路線</th><th class="r">未來場次</th><th class="r">未來報名</th><th class="r">未來名額</th><th class="r">已出團人次</th></tr></thead><tbody>
+    ${roS.rows.map(r=>`<tr><td>${esc(r.name||'（未命名）')}</td><td class="r">${dashInt(r.future_sessions)}</td><td class="r">${dashInt(r.future_registered)}</td><td class="r">${dashInt(r.future_capacity)}</td><td class="r">${dashInt(r.done_people)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+
+  const wiS=dashSec('wishes');let wishes;
+  if(wiS.state==='loading')wishes=dashSk(16,5);
+  else if(wiS.state==='error')wishes=DASH_ERR;
+  else if(!wiS.rows.length)wishes='<div class="wr-msg">許願池目前沒有許願。</div>';
+  else{
+    const max=Math.max(1,...wiS.rows.map(r=>dashN(r.people)));
+    wishes=`<div class="wr-wish">${wiS.rows.map(r=>`<span>${esc(r.mountain||'')}</span><div class="bar" style="width:${dashN(r.people)/max*100}%"></div><span class="n">${dashInt(r.people)} 人</span>`).join('')}</div>`;
+  }
+  const wishNote=k?`<div class="wr-note">共 ${dashInt(k.wishes)} 筆許願、${dashInt(k.wish_people)} 人。</div>`:'';
+
+  // 第 4 層：全程
+  let l4;
+  if(kpiS.state==='loading')l4=`<div class="wr-cards">${Array.from({length:5},()=>`<div class="wr-card">${dashSk(14)}${dashSk(30)}${dashSk(12)}</div>`).join('')}</div>`;
+  else if(!k)l4=`<div class="wr-box">${DASH_ERR}</div>`;
+  else l4=`<div class="wr-cards">
+    ${dashCard('已出團',`${dashInt(k.done_trips)}<small>團</small>`,`帶 ${dashInt(k.done_people)} 人次上山；未成團 ${dashInt(k.not_formed_trips)} 團`)}
+    ${dashCard('團費收入',dashNT(k.fee_total),`共 ${dashInt(k.fee_trips)} 團；成本 ${dashNT(k.cost_total)}`,true)}
+    ${dashCard('團費毛利',dashNT(k.margin_total),`毛利率 ${dashPct(k.margin_pct)}`)}
+    ${dashCard('裝備租借',dashNT(k.equip_total),'所有場次裝備租借金額')}
+    ${dashCard('會員',`${dashInt(k.members)}<small>人</small>`,`付費方案 ${dashInt(k.tier_members)} 人；儲值餘額 ${dashNT(k.stored_balance)}、回饋金 ${dashNT(k.rebate_balance)}`)}
+  </div>`;
+
+  const fiS=dashSec('finance');let fin;
+  if(fiS.state==='loading')fin=dashSk(16,5);
+  else if(fiS.state==='error')fin=DASH_ERR;
+  else if(!fiS.rows.length)fin='<div class="wr-msg">還沒有填團費的場次。</div>';
+  else fin=`<div class="wr-tw"><table class="wr-tbl"><thead><tr><th>出發</th><th>行程</th><th>狀態</th><th class="r">人數</th><th class="r">團費</th><th class="r">成本</th><th class="r">毛利</th><th class="r">毛利率 %</th><th class="r">裝備租借</th></tr></thead><tbody>
+    ${fiS.rows.map(r=>`<tr><td class="tnum">${esc(r.date||'')}</td><td>${esc(r.name||'')}</td><td>${dashPill(r.status)}</td><td class="r">${dashInt(r.registered)}</td><td class="r">${dashNT(r.fee)}</td><td class="r">${dashNT(r.cost)}</td><td class="r${dashN(r.margin)<0?' neg':''}">${dashNT(r.margin)}</td><td class="r${dashN(r.margin_pct)<0?' neg':''}">${dashPct(r.margin_pct)}</td><td class="r">${dashNT(r.equip)}</td></tr>`).join('')}
+  </tbody></table></div>`;
+
+  const openFin=document.getElementById('wr-det-fin')?.open?' open':'';
+  const openDef=document.getElementById('wr-det-def')?.open?' open':'';
+  const sec=(no,t,sub,body)=>`<section class="wr-sec"><div class="wr-sec-h"><span class="no">${no}</span><h3>${t}</h3>${sub?`<span class="sub">${sub}</span>`:''}</div>${body}</section>`;
+  el.innerHTML=hero+ticker
+    +sec('01','這一週','',l1)
+    +sec('02','近期行程','未來 45 天',l2)
+    +sec('03','趨勢與需求','',`<div class="wr-box"><h4>每月報名人數 vs 名額</h4>${monthly}</div>
+       <div class="wr-grid2"><div class="wr-box"><h4>路線熱度</h4>${routes}</div><div class="wr-box"><h4>許願池</h4>${wishes}${wishNote}</div></div>`)
+    +sec('04','全程','',l4+`
+      <details class="wr-det" id="wr-det-fin"${openFin}><summary>每團收支明細</summary><div class="in">${fin}
+        <div class="wr-note">成本＝嚮導費＋住宿＋包車＋接駁＋餐費＋保險。很多場次的團費欄位還是 0，所以這裡的收入只反映有填的團，不是全部營收。</div></div></details>
+      <details class="wr-det" id="wr-det-def"${openDef}><summary>名詞與算法</summary><div class="in">
+        <h5>場次狀態</h5>
+        <dl><dt>報名中</dt><dd>算進未來場次、填滿率</dd>
+          <dt>已成團</dt><dd>算進未來場次、填滿率、「已成團待出發」</dd>
+          <dt>包團、申請中、已滿團</dt><dd>同「已成團」</dd>
+          <dt>未成團</dt><dd>只算進「未成團」數</dd>
+          <dt>已出團</dt><dd>算進已出團團數與人次</dd>
+          <dt>倒團</dt><dd>不算進近期行程、填滿率與每月圖</dd></dl>
+        <h5>警示規則（依優先順序，同類依出發日排序）</h5>
+        <ol><li><b>截止前衝刺</b>：報名中、7 天內截止，而且報名人數還不到名額一半。</li>
+          <li><b>入山申請未完成</b>：已成團（含包團、申請中、已滿團）、30 天內出發，入山／入園還沒申請。</li>
+          <li><b>行前通知未發</b>：報名中或已成團（含包團、申請中、已滿團），有人報名、14 天內出發，行前通知還沒發。</li>
+          <li><b>零報名</b>：報名中、30 天內出發，還是 0 人報名。</li></ol>
+        <div class="wr-note">所有日期以台北時間的「今天」為基準。填滿率＝報名人數加總 ÷ 名額加總。團費、成本、毛利只算有填團費的場次。</div>
+      </div></details>`);
+  if(moS.state==='ok'&&moS.rows.length)drawDashMonthly(moS.rows);
+}
+function drawDashMonthly(rows){
+  const cv=document.getElementById('wr-monthly');if(!cv)return;
+  if(typeof Chart==='undefined'){cv.parentElement.innerHTML='<div class="wr-msg err">圖表元件載入失敗，請重新整理頁面</div>';return}
+  if(_dashChart){_dashChart.destroy();_dashChart=null}
+  const cs=getComputedStyle(document.getElementById('view-dash'));
+  const cCap=cs.getPropertyValue('--wr-cap').trim()||'#d9d4c8',cReg=cs.getPropertyValue('--wr-reg').trim()||'#5c754b';
+  const cTxt=cs.getPropertyValue('--text-muted').trim()||'#8A9990',cTxt2=cs.getPropertyValue('--text-2').trim()||'#4E6358',cGrid=cs.getPropertyValue('--border-sub').trim()||'#E2DED5';
+  const labels=rows.map(r=>r.month);
+  const reg=rows.map(r=>dashN(r.registered)),cap=rows.map(r=>dashN(r.capacity));
+  const topLabels={id:'wrTop',afterDatasetsDraw(ch){
+    const meta=ch.getDatasetMeta(1);const ctx=ch.ctx;ctx.save();
+    ctx.font='600 11px '+getComputedStyle(document.body).fontFamily;ctx.fillStyle=cTxt2;ctx.textAlign='center';ctx.textBaseline='bottom';
+    meta.data.forEach((bar,i)=>{ctx.fillText(String(reg[i]),bar.x,bar.y-3)});ctx.restore();
+  }};
+  _dashChart=new Chart(cv,{type:'bar',
+    data:{labels,datasets:[
+      {label:'名額',data:cap,backgroundColor:cCap,grouped:false,barPercentage:.8,categoryPercentage:.85,borderRadius:3,order:2},
+      {label:'報名人數',data:reg,backgroundColor:cReg,grouped:false,barPercentage:.4,categoryPercentage:.85,borderRadius:3,order:1}]},
+    options:{responsive:true,maintainAspectRatio:false,animation:false,layout:{padding:{top:16}},
+      interaction:{mode:'index',intersect:false},
+      scales:{x:{stacked:false,grid:{display:false},ticks:{color:cTxt,font:{size:11},maxRotation:0,autoSkip:true,callback(v){const m=labels[v];return m?m.replace(/^\d{2}(\d{2})-/,'$1/'):''}}},
+        y:{beginAtZero:true,grid:{color:cGrid},border:{display:false},ticks:{color:cTxt,font:{size:11},precision:0}}},
+      plugins:{legend:{display:false},
+        tooltip:{filter:it=>it.datasetIndex===1,callbacks:{
+          title:it=>it[0]?.label||'',
+          label:it=>{const r=rows[it.dataIndex];const c=dashN(r.capacity),g=dashN(r.registered);
+            return[`報名 ${g} / 名額 ${c}（${c?(g/c*100).toFixed(1):'0.0'}%）`,`場次 ${dashN(r.sessions)}`,`成團或已出團 ${dashN(r.formed)} 場`]}}}}},
+    plugins:[topLabels]});
+}
+
 // ── 登入驗證 ──
 async function sha256hex(s){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}
 // 已登入即可編輯，所有寫入動作沿用此檢查（登入後恆為 true）
@@ -3899,7 +4240,7 @@ function enterApp(){
   loadTaskReminders();initCal();render();initDB();
   try{const sv=localStorage.getItem('hk-view');if(sv&&VIEW_IDS.includes(sv))setView(sv)}catch{}
 }
-function logout(){try{localStorage.removeItem('hk-auth');localStorage.removeItem('hk-admin-pw')}catch{}location.reload()}
+function logout(){try{localStorage.removeItem('hk-auth');localStorage.removeItem('hk-admin-pw');localStorage.removeItem('hk-dash-pw')}catch{}location.reload()}
 
 // ── Render ──
 function filtered(){
