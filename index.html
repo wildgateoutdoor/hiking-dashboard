@@ -1226,11 +1226,9 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
     <div class="bar">
       <div class="filters" id="filters"></div>
     </div>
-    <div class="date-filter">
-      <input type="date" id="df-from" onchange="setDateFilter()">
-      <span>~</span>
-      <input type="date" id="df-to" onchange="setDateFilter()">
-      <button type="button" onclick="clearDateFilter()">清除</button>
+    <div class="date-filter" style="flex-wrap:wrap;gap:8px">
+      <div style="display:flex;align-items:center;gap:6px"><input type="text" id="df-name" placeholder="搜尋活動名稱" oninput="setNameFilter()" style="width:160px"><button type="button" onclick="clearNameFilter()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;text-decoration:underline;padding:0">清除</button></div>
+      <div style="display:flex;align-items:center;gap:6px"><input type="date" id="df-from" onchange="setDateFilter()"><span>~</span><input type="date" id="df-to" onchange="setDateFilter()"><button type="button" onclick="clearDateFilter()" style="background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:12px;text-decoration:underline;padding:0">清除</button></div>
     </div>
     <div class="mk-bar" id="mk-bar"></div>
     <div class="mob-list-bar" id="mob-list-bar"></div>
@@ -1765,7 +1763,7 @@ let editId=null,sortKey='date',sortDir='asc',filter='all';
 let viewMode='schedule',calYear,calMonth,calFilter='all';
 const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
-let expandedIds=new Set(),moreIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null;
+let expandedIds=new Set(),moreIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null,nameFilter='';
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
 let timeWindowFilter='14';try{const _tw=localStorage.getItem('hk-time-window');if(_tw==='7'||_tw==='14'||_tw==='all')timeWindowFilter=_tw}catch{}
@@ -4254,7 +4252,15 @@ function filtered(){
   else list=list.filter(t=>!ended(t));
   if(dateFrom)list=list.filter(t=>t.date>=dateFrom);
   if(dateTo)list=list.filter(t=>t.date<=dateTo);
+  if(nameFilter)list=list.filter(t=>t.name&&t.name.toLowerCase().includes(nameFilter));
   return list;
+}
+function setNameFilter(){
+  nameFilter=(document.getElementById('df-name').value||'').trim().toLowerCase();
+  render();
+}
+function clearNameFilter(){
+  document.getElementById('df-name').value='';nameFilter='';render();
 }
 function setDateFilter(){
   dateFrom=document.getElementById('df-from').value||null;
