@@ -1797,8 +1797,9 @@ function escAttr(s){return esc(s).replace(/"/g,'&quot;')}
 function fmtRange(s,e){
   if(!e||s===e)return fmtDate(s);
   const ds=parseD(s),de=parseD(e);
-  if(ds.getMonth()===de.getMonth())return`${ds.getMonth()+1}/${ds.getDate()}~${de.getDate()}（${DAYS[ds.getDay()]}~${DAYS[de.getDay()]}）`;
-  return`${fmtShort(s)}~${fmtShort(e)}`;
+  const dow=`（${DAYS[ds.getDay()]}~${DAYS[de.getDay()]}）`;
+  if(ds.getMonth()===de.getMonth())return`${ds.getMonth()+1}/${ds.getDate()}~${de.getDate()}${dow}`;
+  return`${ds.getMonth()+1}/${ds.getDate()}~${de.getMonth()+1}/${de.getDate()}${dow}`;   // 跨月也顯示星期
 }
 // 拆成 數字日期 與 星期 兩段，方便星期用較小字級
 function fmtRangeParts(s,e){
