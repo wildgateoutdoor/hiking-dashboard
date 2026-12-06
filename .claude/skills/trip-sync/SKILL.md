@@ -16,6 +16,21 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 - 每份試算表只讀**第一頁「表單回覆」**（不是日期分頁）。表頭在前 5 列裡有「姓名」的那列。
 - 後台：Supabase 專案 `dygxochowbhmdftstgoz` 的 `trips` 表（`data` jsonb）。
 
+## 梯次來源：表單的「行程日期」選項（每次更新都要先做）
+
+回覆 Excel 只有「已經有人報名」的梯次；**完整的梯次清單在 Google 表單的「行程日期」選擇題**。還沒人報名的日期，只看 Excel 會漏掉。
+
+- 讀三個資料夾裡的**表單**（mimeType 是 Google Forms）。**標題開頭有 ❌ 的表單不用看**（停用的表單）。
+- 一般表單：用 WebFetch 讀公開作答頁 `https://docs.google.com/forms/d/<表單檔案 id>/viewform`，取出標題含「行程日期」的選擇題的所有選項（可能有好幾題，例：富士山每種天數一題）。
+  - **選項開頭有 ❌ 的略過**（例：`❌（路斷封閉至1/7）北大武｜2026/12/25-27`）。「其他」選項略過。
+  - 表單要登入才看得到（例：2027 富士山回 401）→ 回報，不要猜日期。
+- 包團表單：日期就在標題（例：`入野門包團2027.2.20-21-…`），不用打開；後台沒有對應的「包團」梯次 → **回報請使用者建**，不要自動建。
+- 把選項整理成 `forms.json`：`[{"title": "表單標題", "options": ["…", …]}]`，執行
+  `node --experimental-strip-types .claude/skills/trip-sync/scripts/form_dates.ts forms.json trips.json settings.json new_trips.sql`
+  （settings.json 要包含 `deadlineRules`）。腳本用和同步相同的對梯次規則；選項寫「(交通天12/24)」的（玉山、雪山），梯次從交通天開始。
+- 後台沒有的梯次 → 執行 `new_trips.sql` 新增：名稱用後台既有的路線名稱（沒有就用選項「｜」前的名稱）、狀態「報名中」、滿團 8 人、報名截止照「團務規則設定 → 報名截止」的規則算、住宿依天數留空白欄。已經過去的日期不補。
+- 回報新增了哪些梯次，提醒使用者確認滿團人數。
+
 ## 規則（每次更新都照這套）
 
 0. **包團報名表**（標題有「包團＋日期」）：日期與路線都從標題來，整份表的人都算進那一團（不看每列的行程日期）。**只寫入狀態是「包團」的梯次**；對到的梯次不是包團（例：同日期的一般團）→ 不寫，回報請使用者確認（把那梯改成包團後下次就會更新）。標題日期已過 → 略過。
@@ -47,6 +62,7 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 
 ## 手動更新步驟
 
+0. **先補梯次**：照上面「梯次來源：表單的行程日期選項」做完，再同步報名資料（新梯次建好後，報名的人才對得到）。
 1. **列出試算表**：Google Drive `search_files`，三個資料夾各查一次（`parentId = '<資料夾 id>'`），挑出標題含「回覆」、沒有 ❌ 的試算表。
 2. **下載**：每份用 `download_file_content`，`exportMimeType` = `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`（要 xlsx 才讀得到刪除線）。工具會回報存檔路徑。
 3. **寫 manifest**（scratchpad）：`[{"title": "試算表標題", "id": "檔案 id", "file": "下載的 xlsx 路徑"}, …]`
@@ -60,7 +76,7 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
      'porterBuyers',(select jsonb_agg(b) from jsonb_array_elements(case when jsonb_typeof(data->'porterBuyers')='array' then data->'porterBuyers' else '[]' end) b where b->>'src' is distinct from 'sheet')))))
    from trips where coalesce(data->>'dateEnd', data->>'date') >= to_char(now() at time zone 'Asia/Taipei','YYYY-MM-DD');
    ```
-   存成 `trips.json`；`settings` 表 `equipPricing`、`porterPricing` 存成 `settings.json`（`[{key,data}]`）。
+   存成 `trips.json`；`settings` 表 `equipPricing`、`porterPricing`、`deadlineRules` 存成 `settings.json`（`[{key,data}]`）。
 6. **計算**：`node --experimental-strip-types .claude/skills/trip-sync/scripts/compute.ts sheets.json trips.json settings.json update.sql`
    - 用的是 `supabase/functions/trip-sync/index.ts` 本身，規則和自動同步完全一致。
    - 會印出每梯「人數 舊 → 新」、租借、代揹、警告、對不到的列。
