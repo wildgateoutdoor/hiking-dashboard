@@ -655,10 +655,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .fi-hint{display:block;font-size:10px;color:var(--text-muted);margin-top:2px;white-space:nowrap}
 .fin-pos{color:var(--green,#27ae60)}.fin-neg{color:var(--red,#c0392b)}
 .fin-exp{color:var(--red,#c0392b)}.fin-inc{color:var(--green,#27ae60)}
-.fin-charts{display:grid;grid-template-columns:2fr 1fr;gap:16px;margin-bottom:20px}
-.fin-chart-box{background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);padding:16px;box-shadow:var(--shadow-sm)}
-.fin-chart-box h4{margin:0 0 12px;font-size:13px;font-weight:700;color:var(--text)}
-.fin-chart-box canvas{width:100%!important;height:240px!important}
 .fin-tbl-wrap{background:var(--surface);border:1px solid var(--border-sub);border-radius:var(--r-lg);box-shadow:var(--shadow-sm);overflow:auto}
 .fin-tbl{width:100%;border-collapse:collapse;font-size:13px}
 .fin-tbl th{position:sticky;top:0;background:var(--surface-alt);font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase;letter-spacing:.03em;padding:10px 12px;text-align:right;white-space:nowrap;border-bottom:1px solid var(--border-sub)}
@@ -672,7 +668,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .fin-tbl .ft-bar-fill{height:100%;border-radius:3px}
 .fin-tbl .ft-rank{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;font-size:11px;font-weight:700;color:#fff}
 .fin-tbl tfoot td{background:var(--surface-alt);font-weight:700;border-top:2px solid var(--border)}
-@media(max-width:900px){.fin-charts{grid-template-columns:1fr}}
 @media(max-width:600px){.fin-tbl{font-size:12px}.fin-tbl th,.fin-tbl td{padding:8px 8px}}
 
 /* 許願池 */
@@ -778,8 +773,46 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .mb-form{grid-template-columns:1fr 1fr}
   .mb-hide-sm{display:none}
 }
+/* 收支總覽（沿用報價系統 qt- 樣式） */
+#view-finance input[type=number]::-webkit-inner-spin-button,#view-finance input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+#view-finance input[type=number]{-moz-appearance:textfield}
+#view-finance .fin-nav-list{max-height:calc(100vh - 220px)}
+.fin-tab-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:999px;background:var(--surface-alt);color:var(--text-muted);font-size:11px;font-weight:700;display:inline-flex;align-items:center;justify-content:center}
+.qt-tab.on .fin-tab-n{background:var(--accent-bg);color:var(--accent)}
+.qt-stat-v.fin-best{font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fin-charts{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:16px}
+.fin-charts .qt-card-h{margin-bottom:6px}
+.fin-chart{position:relative;height:260px}
+.fin-chart canvas{width:100%!important;height:100%!important}
+.fin-chart-empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:13px}
+.fin-tbl2 tbody tr.fin-row.open td,.fin-tbl2 tbody tr.fin-row.open:not(.detail-row) td:last-child,.fin-tbl2 tbody tr.fin-row.open:not(.detail-row):hover td:last-child{background:var(--surface-alt)}
+.fin-tbl2 tbody tr.fin-row.open td:first-child{border-radius:12px 0 0 0}
+.fin-tbl2 tbody tr.fin-row.open td:last-child{border-radius:0 12px 0 0}
+.fin-tbl2 tbody tr.fin-row.open td{border-bottom-color:transparent}
+.fin-chev svg{transition:transform .2s}
+.fin-row.open .fin-chev svg{transform:rotate(180deg)}
+.fin-tbl2 tbody tr.fin-det td,.fin-tbl2 tbody tr.fin-det:not(.detail-row) td:last-child,.fin-tbl2 tbody tr.fin-det:not(.detail-row):hover td:last-child{padding:4px 14px 18px;white-space:normal;background:var(--surface-alt);border-radius:0 0 12px 12px;cursor:default}
+.fin-tbl2 tfoot td{padding:14px;font-weight:700;border-top:2px solid var(--border);font-variant-numeric:tabular-nums}
+.fin-det-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.fin-det-box{background:var(--surface);border:1px solid var(--border-sub);border-radius:16px;padding:6px 16px 14px}
+.fin-det-h{display:flex;align-items:center;justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--border-sub);margin-bottom:4px}
+.fin-det-h b{font-size:14px}
+.fin-det-tot{font-size:17px;font-weight:700;font-variant-numeric:tabular-nums}
+.fin-det-tot.inc{color:var(--accent)}.fin-det-tot.exp{color:var(--red)}
+.fin-li{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;padding:8px 0;font-size:14px}
+.fin-li+.fin-li{border-top:1px dashed var(--border-sub)}
+.fin-li-l{display:inline-flex;align-items:center;gap:8px;color:var(--text-2);font-weight:600;line-height:34px}
+.fin-li-l i{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.fin-li-v{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
+.fin-auto{display:inline-block;line-height:34px;padding:0 10px;font-variant-numeric:tabular-nums;color:var(--text)}
+.fin-inp-wrap{display:inline-flex;align-items:center;gap:2px;color:var(--text-muted)}
+.fin-inp-wrap .qt-cell{border-color:var(--border-sub);background:var(--bg);width:110px}
+.fin-det-sum{margin-top:12px}
+.qt-sum-row b.inc{color:var(--accent)}
+@media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
+@media(max-width:700px){.fin-det-grid{grid-template-columns:1fr}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
 /* 報價系統 */
-#view-quote{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
+#view-quote,#view-finance{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
 .qt-page-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
 .qt-page-h h3{margin:0;font-size:22px;font-weight:700;letter-spacing:.01em}
 .qt-page-h span{font-size:13px;color:var(--text-muted)}
@@ -5150,183 +5183,245 @@ function collectPorterBuyers(){
   return rows;
 }
 
-// ── Finance ──
-function finInput(id,field,val,cls){
-  return`<input class="fin-inp ${cls}" type="number" min="0" value="${val||''}" data-id="${id}" data-field="${field}" onchange="finSave(this)" placeholder="0">`;
-}
-let _finSaveTimer=null;
-async function finSave(el){
-  if(!await ensureEditor())return;
-  const id=el.dataset.id,field=el.dataset.field,val=parseInt(el.value)||0;
-  const t=trips.find(x=>x.id===id);if(!t)return;
-  t[field]=val;
-  {
-    if(store===SupaStore)sb.from('trips').update({data:t,updated_at:new Date().toISOString()}).eq('id',id);
-    else try{localStorage.setItem('hk-trips',JSON.stringify(trips))}catch{}
-  }
-  finUpdateRow(el.closest('tr[data-id]'),t);
-  clearTimeout(_finSaveTimer);
-  _finSaveTimer=setTimeout(()=>finUpdateTotals(),100);
-}
-function finUpdateRow(row,t){
-  if(!row)return;
-  const fmt=n=>n?'$'+n.toLocaleString():'—';
-  const eLodge=t.lodgeCost||finAutoLodge(t);const eMeal=t.mealCost||finAutoMeal(t);
-  const eCharter=finAutoCharter(t);const eIns=t.insuranceCost||0;const eGuide=t.guideFee||0;
-  const expense=eLodge+eMeal+eCharter+eIns+eGuide;
-  const income=finAutoTripFee(t)+finAutoEquip(t)+calcPorterIncome(t);
-  const profit=income-expense;
-  const cells=row.querySelectorAll('td');
-  if(cells[9]){cells[9].textContent=fmt(expense)}
-  if(cells[10]){cells[10].textContent=fmt(income)}
-  if(cells[11]){cells[11].className=(profit>=0?'fin-pos':'fin-neg');cells[11].style.fontWeight='700';cells[11].textContent=(profit>=0?'+':'')+fmt(profit)}
-  finUpdateTotals();
-}
-function finUpdateTotals(){
-  const fmt=n=>n?'$'+n.toLocaleString():'—';
-  const active=trips.filter(t=>t.status!=='notFormed');
-  let tE=0,tInc=0,tProfit=0;
-  for(const t of active){
-    const l=t.lodgeCost||finAutoLodge(t),m=t.mealCost||finAutoMeal(t),c=finAutoCharter(t),i=t.insuranceCost||0,g=t.guideFee||0;
-    const exp=l+m+c+i+g;
-    const tf=finAutoTripFee(t);
-    const eq=finAutoEquip(t);
-    const p=calcPorterIncome(t);
-    const inc=tf+eq+p;
-    tE+=exp;tInc+=inc;tProfit+=inc-exp;
-  }
-  const cards=document.querySelectorAll('.fin-card .fc-val');
-  if(cards[0])cards[0].innerHTML=fmt(tE);
-  if(cards[1])cards[1].innerHTML=fmt(tInc);
-  if(cards[2]){cards[2].innerHTML=fmt(tProfit);cards[2].className='fc-val '+(tProfit>=0?'fc-inc':'fc-exp');}
-}
+// ── Finance（收支總覽，版面沿用報價系統的 qt- 樣式）──
 function finAutoLodge(t){return(t.lodging||[]).reduce((s,l)=>s+(l.cost||0),0)}
 function finAutoMeal(t){return(t.mealDetails||[]).reduce((s,m)=>s+((m.unitPrice||0)*(m.quantity||0)),0)}
 function finAutoCharter(t){return(t.charterCost||0)+(t.shuttleCost||0)}
 function finAutoTripFee(t){return(t.tripFees&&t.tripFees.length)?t.tripFees.reduce((s,f)=>s+(f.fee||0)*(f.count||0),0):(t.tripFee||0)*(t.registered||0)}
 function finAutoEquip(t){return(t.equipment||[]).reduce((s,e)=>s+(e.totalCost||0),0)}
+// 一個團的收支拆項
+function finCalc(t){
+  const autoLodge=finAutoLodge(t),autoMeal=finAutoMeal(t);
+  const eLodge=t.lodgeCost||autoLodge,eMeal=t.mealCost||autoMeal;
+  const eCharter=finAutoCharter(t),eIns=t.insuranceCost||0,eGuide=t.guideFee||0;
+  const expense=eLodge+eMeal+eCharter+eIns+eGuide;
+  const iTripFee=finAutoTripFee(t),iEquip=finAutoEquip(t),iPorter=calcPorterIncome(t);
+  const income=iTripFee+iEquip+iPorter;
+  const profit=income-expense;
+  return{t,eLodge,eMeal,eCharter,eIns,eGuide,expense,iTripFee,iEquip,iPorter,income,profit,margin:income?profit/income:0,autoLodge,autoMeal};
+}
+const FIN_EXP=[
+  {k:'eLodge',label:'住宿',field:'lodgeCost',auto:'autoLodge',color:'#6480e2'},
+  {k:'eMeal',label:'餐食',field:'mealCost',auto:'autoMeal',color:'#e28929'},
+  {k:'eCharter',label:'包車接駁',color:'#3d8b66'},
+  {k:'eIns',label:'保險',field:'insuranceCost',color:'#c0392b'},
+  {k:'eGuide',label:'嚮導費',field:'guideFee',color:'#9b59b6'},
+];
+const FIN_INC=[
+  {k:'iTripFee',label:'團費'},{k:'iEquip',label:'裝備租借'},{k:'iPorter',label:'背工'},
+];
+const FIN_PAGE_SIZE=10;
+let finMonth=null,finTab='all',finSearch='',finSort='date',finPage=1,finOpen=new Set();
 let _finBarChart=null,_finDonutChart=null;
+function finMonthKey(t){return(t.date||'').slice(0,7)}
+function finEnded(t){return t.status==='done'||t.status==='collapsed'||daysUntil(t.dateEnd||t.date)<0}
+function finAll(){return trips.filter(t=>t.status!=='notFormed'&&t.date)}
+// 依左側月份＋上方分頁篩選出的團（不含搜尋，統計卡和圖表用）
+function finScope(){
+  return finAll().filter(t=>(finMonth==null||finMonthKey(t)===finMonth)&&(finTab==='all'||(finTab==='done'?finEnded(t):!finEnded(t))));
+}
+function finMoney(v,sign){return(v<0?'-':sign&&v>0?'+':'')+'$'+Math.abs(Math.round(v)).toLocaleString()}
+function finPill(d){
+  if(!d.income&&!d.expense)return'<span class="qt-pill warn">'+QI.warn+'未填收支</span>';
+  return quotePill({gross:d.income,profit:d.profit,margin:d.margin});
+}
+const FIN_I={
+  cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+  edit:'<svg viewBox="0 0 24 24"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg>',
+  down:'<svg viewBox="0 0 24 24"><polyline points="6 9 12 15 18 9"/></svg>',
+};
+function finMonths(){
+  const m=new Map();
+  finAll().forEach(t=>{const k=finMonthKey(t);m.set(k,(m.get(k)||0)+1)});
+  return[...m.entries()].sort((a,b)=>a[0]<b[0]?1:-1);
+}
 function renderFinance(){
-  const el=document.getElementById('finance-body');
-  const sorted=[...trips].filter(t=>t.status!=='notFormed').sort((a,b)=>a.date<b.date?-1:1);
-  const fmt=n=>n?'$'+n.toLocaleString():'—';
-  const data=sorted.map(t=>{
-    const autoLodge=finAutoLodge(t);const eLodge=t.lodgeCost||autoLodge;
-    const autoMeal=finAutoMeal(t);const eMeal=t.mealCost||autoMeal;
-    const eCharter=finAutoCharter(t);const eIns=t.insuranceCost||0;const eGuide=t.guideFee||0;
-    const expense=eLodge+eMeal+eCharter+eIns+eGuide;
-    const iTripFee=finAutoTripFee(t);const iEquip=finAutoEquip(t);const iPorter=calcPorterIncome(t);
-    const income=iTripFee+iEquip+iPorter;
-    return{t,eLodge,eMeal,eCharter,eIns,eGuide,expense,iTripFee,iEquip,iPorter,income,profit:income-expense,autoLodge,autoMeal};
-  });
-  let totExp=0,totInc=0;
-  data.forEach(d=>{totExp+=d.expense;totInc+=d.income});
-  const totProfit=totInc-totExp;
-  const totTrips=data.length;
-  const avgProfit=totTrips?Math.round(totProfit/totTrips):0;
-  const profitRank=[...data].sort((a,b)=>b.profit-a.profit);
-  const maxProfit=profitRank.length?Math.max(...profitRank.map(d=>Math.abs(d.profit)),1):1;
-  const popRank=[...data].sort((a,b)=>(b.t.registered||0)-(a.t.registered||0));
-  const maxReg=popRank.length?Math.max(...popRank.map(d=>d.t.registered||0),1):1;
-  const rankColors=['#e28929','#8a9990','#b87333'];
-
-  const tblRows=data.map(d=>{
-    const t=d.t;const profitCls=d.profit>=0?'fin-pos':'fin-neg';
-    const ri=profitRank.indexOf(d);const pi=popRank.indexOf(d);
-    const rankH=ri<3?`<span class="ft-rank" style="background:${rankColors[ri]}">${ri+1}</span>`:`<span style="font-size:12px;color:var(--text-muted)">${ri+1}</span>`;
-    const popBar=`<span class="ft-bar"><span class="ft-bar-fill" style="width:${((t.registered||0)/maxReg*100)}%;background:var(--accent)"></span></span>${t.registered||0}人`;
-    const profitBar=`<span class="ft-bar"><span class="ft-bar-fill" style="width:${(Math.abs(d.profit)/maxProfit*100)}%;background:${d.profit>=0?'var(--green,#27ae60)':'var(--red,#c0392b)'}"></span></span>`;
-    return`<tr data-id="${t.id}">
-      <td>${rankH}</td>
-      <td class="ft-name">${esc(t.name)}</td>
-      <td class="ft-date">${fmtShort(t.date)}${t.dateEnd&&t.dateEnd!==t.date?'~'+fmtShort(t.dateEnd):''}</td>
-      <td>${popBar}</td>
-      <td class="fin-inc">${finInput(t.id,'lodgeCost',d.eLodge,'fi-exp')}</td>
-      <td class="fin-inc">${finInput(t.id,'mealCost',d.eMeal,'fi-exp')}</td>
-      <td class="fin-exp">${fmt(d.eCharter)}</td>
-      <td class="fin-exp">${fmt(d.eIns)}</td>
-      <td class="fin-inc">${finInput(t.id,'guideFee',d.eGuide,'fi-exp')}</td>
-      <td class="fin-exp" style="font-weight:600">${fmt(d.expense)}</td>
-      <td class="fin-inc" style="font-weight:600">${fmt(d.income)}</td>
-      <td class="${profitCls}" style="font-weight:700">${profitBar}${(d.profit>=0?'+':'')+fmt(d.profit)}</td>
-    </tr>`;
+  const el=document.getElementById('finance-body');if(!el)return;
+  const keepY=window.scrollY;
+  const months=finMonths();
+  if(finMonth!=null&&!months.some(([k])=>k===finMonth))finMonth=null;
+  let lastY='';
+  const navH=months.map(([k,n])=>{
+    const[y,mo]=k.split('-');let sep='';
+    if(y!==lastY){sep=`<div class="qt-nav-sep">${y} 年</div>`;lastY=y}
+    return`${sep}<button class="qt-nav-item${finMonth===k?' on':''}" onclick="finSetMonth('${k}')">${FIN_I.cal}<span>${+mo} 月</span><small>${n}</small></button>`;
   }).join('');
-
-  const totLodge=data.reduce((s,d)=>s+d.eLodge,0);
-  const totMeal=data.reduce((s,d)=>s+d.eMeal,0);
-  const totCharter=data.reduce((s,d)=>s+d.eCharter,0);
-  const totIns=data.reduce((s,d)=>s+d.eIns,0);
-  const totGuide=data.reduce((s,d)=>s+d.eGuide,0);
-
+  const all=finAll();
+  const cnt=f=>all.filter(t=>finMonth==null||finMonthKey(t)===finMonth).filter(f).length;
+  const tabs=[['all','全部',()=>true],['done','已出團',finEnded],['up','即將出團',t=>!finEnded(t)]];
   el.innerHTML=`
-    <div class="fin-header"><h3>收支總覽</h3></div>
-    <div class="fin-summary">
-      <div class="fin-card"><div class="fc-label">總收入</div><div class="fc-val fc-inc">${fmt(totInc)}</div></div>
-      <div class="fin-card"><div class="fc-label">總支出</div><div class="fc-val fc-exp">${fmt(totExp)}</div></div>
-      <div class="fin-card"><div class="fc-label">總損益</div><div class="fc-val ${totProfit>=0?'fc-inc':'fc-exp'}">${(totProfit>=0?'+':'')+fmt(totProfit)}</div></div>
-      <div class="fin-card"><div class="fc-label">活動數</div><div class="fc-val">${totTrips}</div><div style="font-size:11px;color:var(--text-muted);margin-top:2px">平均損益 ${(avgProfit>=0?'+':'')+fmt(avgProfit)}</div></div>
-    </div>
-    <div class="fin-charts">
-      <div class="fin-chart-box"><h4>各活動收支比較</h4><canvas id="fin-bar-chart"></canvas></div>
-      <div class="fin-chart-box"><h4>支出結構</h4><canvas id="fin-donut-chart"></canvas></div>
-    </div>
-    <div class="fin-tbl-wrap">
-      <table class="fin-tbl">
-        <thead><tr>
-          <th>#</th><th>活動名稱</th><th>日期</th><th>人數</th>
-          <th>住宿</th><th>餐食</th><th>包車接駁</th><th>保險</th><th>嚮導費</th>
-          <th style="color:var(--red)">總支出</th><th style="color:var(--green)">總收入</th><th>損益</th>
-        </tr></thead>
-        <tbody>${tblRows}</tbody>
-        <tfoot><tr>
-          <td colspan="4" style="text-align:left">合計</td>
-          <td class="fin-exp">${fmt(totLodge)}</td><td class="fin-exp">${fmt(totMeal)}</td>
-          <td class="fin-exp">${fmt(totCharter)}</td><td class="fin-exp">${fmt(totIns)}</td>
-          <td class="fin-exp">${fmt(totGuide)}</td>
-          <td class="fin-exp" style="font-weight:700">${fmt(totExp)}</td>
-          <td class="fin-inc" style="font-weight:700">${fmt(totInc)}</td>
-          <td class="${totProfit>=0?'fin-pos':'fin-neg'}" style="font-weight:700">${(totProfit>=0?'+':'')+fmt(totProfit)}</td>
-        </tr></tfoot>
-      </table>
+    <div class="qt-page-h"><h3>收支總覽</h3><span>每團的收入、支出與損益，修改支出後自動存檔</span></div>
+    <div class="qt-shell">
+      <aside class="qt-nav">
+        <button class="qt-nav-item${finMonth==null?' on':''}" onclick="finSetMonth(null)">${QI.grid}<span>全部月份</span><small>${all.length}</small></button>
+        <div class="qt-nav-list fin-nav-list">${navH||'<div class="qt-nav-none">還沒有活動</div>'}</div>
+      </aside>
+      <section class="qt-body">
+        <div class="qt-tabs">${tabs.map(([k,l,f])=>`<button class="qt-tab${finTab===k?' on':''}" onclick="finSetTab('${k}')">${l}<span class="fin-tab-n">${cnt(f)}</span></button>`).join('')}</div>
+        <div class="qt-stats" id="fin-stats"></div>
+        <div class="fin-charts">
+          <div class="qt-card"><div class="qt-card-h"><h4>各團收支比較</h4></div><div class="fin-chart"><canvas id="fin-bar-chart"></canvas></div></div>
+          <div class="qt-card"><div class="qt-card-h"><h4>支出結構</h4></div><div class="fin-chart"><canvas id="fin-donut-chart"></canvas></div></div>
+        </div>
+        <div class="qt-card">
+          <div class="qt-toolbar">
+            <h4 style="margin:0;font-size:16px">每團收支</h4>
+            <div class="qt-sp"></div>
+            <select class="qt-select" onchange="finSort=this.value;finPage=1;finRenderList()">
+              ${[['date','依出團日期'],['profit','依損益高→低'],['margin','依毛利率高→低'],['pax','依人數多→少']].map(([v,l])=>`<option value="${v}"${finSort===v?' selected':''}>${l}</option>`).join('')}
+            </select>
+            <label class="qt-search">${QI.search}<input type="search" placeholder="搜尋活動名稱" value="${escAttr(finSearch)}" oninput="finSearch=this.value;finPage=1;finRenderList()"></label>
+          </div>
+          <div id="fin-list"></div>
+        </div>
+      </section>
     </div>`;
-
-  renderFinCharts(data);
+  finRenderStats();
+  finRenderList();
+  renderFinCharts(finScope().sort((a,b)=>a.date<b.date?-1:1).map(finCalc));
+  const on=el.querySelector('.fin-nav-list .qt-nav-item.on');if(on&&on.parentElement.scrollWidth>on.parentElement.clientWidth)on.parentElement.scrollLeft=Math.max(0,on.offsetLeft-on.parentElement.offsetLeft-12);
+  if(window.scrollY!==keepY)window.scrollTo(0,keepY);
+}
+function finSetMonth(k){finMonth=k;finPage=1;renderFinance()}
+function finSetTab(k){finTab=k;finPage=1;renderFinance()}
+function finGoPage(n){finPage=n;finRenderList()}
+function finRenderStats(){
+  const el=document.getElementById('fin-stats');if(!el)return;
+  const data=finScope().map(finCalc);
+  let inc=0,exp=0,pax=0;data.forEach(d=>{inc+=d.income;exp+=d.expense;pax+=d.t.registered||0});
+  const profit=inc-exp,n=data.length,margin=inc?profit/inc:0;
+  const best=[...data].sort((a,b)=>b.profit-a.profit)[0];
+  el.innerHTML=`
+    <div class="qt-stat"><div class="qt-stat-l">總收入</div><div class="qt-stat-v inc">${finMoney(inc)}</div><div class="qt-stat-s">${n} 團・共 ${pax} 人</div></div>
+    <div class="qt-stat"><div class="qt-stat-l">總支出</div><div class="qt-stat-v exp">${finMoney(exp)}</div><div class="qt-stat-s">${pax?'每人成本 '+finMoney(exp/pax):''}</div></div>
+    <div class="qt-stat key"><div class="qt-stat-l">總損益</div><div class="qt-stat-v ${profit<0?'exp':'inc'}">${finMoney(profit,true)}</div><div class="qt-stat-s">${inc||exp?finPill({income:inc,expense:exp,profit,margin}):''}</div></div>
+    <div class="qt-stat"><div class="qt-stat-l">平均每團損益</div><div class="qt-stat-v">${n?finMoney(profit/n,true):'—'}</div><div class="qt-stat-s">${pax?'平均每人 '+finMoney(profit/pax,true):''}</div></div>
+    <div class="qt-stat"><div class="qt-stat-l">最賺的團</div><div class="qt-stat-v fin-best">${best&&best.profit>0?esc(best.t.name):'—'}</div><div class="qt-stat-s">${best&&best.profit>0?finMoney(best.profit,true):''}</div></div>`;
+}
+function finRenderList(){
+  const el=document.getElementById('fin-list');if(!el)return;
+  const kw=finSearch.trim().toLowerCase();
+  const data=finScope().filter(t=>!kw||(t.name||'').toLowerCase().includes(kw)).map(finCalc);
+  const sorters={date:(a,b)=>a.t.date<b.t.date?1:-1,profit:(a,b)=>b.profit-a.profit,margin:(a,b)=>b.margin-a.margin,pax:(a,b)=>(b.t.registered||0)-(a.t.registered||0)};
+  data.sort(sorters[finSort]||sorters.date);
+  const pages=Math.max(1,Math.ceil(data.length/FIN_PAGE_SIZE));
+  finPage=Math.min(Math.max(1,finPage),pages);
+  const rows=data.slice((finPage-1)*FIN_PAGE_SIZE,finPage*FIN_PAGE_SIZE).map(d=>{
+    const t=d.t,open=finOpen.has(t.id);
+    const dr=fmtShort(t.date)+(t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):'')+`（${DAYS[parseD(t.date).getDay()]}）`;
+    return`<tr class="fin-row${open?' open':''}" data-fid="${t.id}" onclick="finToggle('${t.id}')">
+      <td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${dr}</span></td>
+      <td class="r"><b>${t.registered||0}</b> 人</td>
+      <td class="r qt-hide-sm" data-ff="income">${finMoney(d.income)}</td>
+      <td class="r qt-hide-sm" data-ff="expense">${finMoney(d.expense)}</td>
+      <td class="r b" data-ff="profit" style="color:${d.profit<0?'var(--red)':'var(--accent)'}">${finMoney(d.profit,true)}</td>
+      <td class="qt-hide-sm" data-ff="pill">${finPill(d)}</td>
+      <td onclick="event.stopPropagation()"><div class="qt-acts">
+        <button class="qt-icon fin-chev" title="${open?'收合':'展開'}收支明細" onclick="finToggle('${t.id}')">${FIN_I.down}</button>
+        <button class="qt-icon" title="編輯團務" onclick="openEdit('${t.id}')">${FIN_I.edit}</button>
+      </div></td>
+    </tr>${open?`<tr class="fin-det" data-fdet="${t.id}"><td colspan="7">${finDetailHTML(d)}</td></tr>`:''}`;
+  }).join('');
+  // 合計列：依目前篩選（含搜尋）的全部團
+  let tI=0,tE=0;data.forEach(d=>{tI+=d.income;tE+=d.expense});
+  el.innerHTML=`<div class="qt-tbl-wrap"><table class="qt-table qt-list-tbl fin-tbl2">
+      <thead><tr><th>活動</th><th class="r">人數</th><th class="r qt-hide-sm">收入</th><th class="r qt-hide-sm">支出</th><th class="r">損益</th><th class="qt-hide-sm">狀態</th><th class="r">操作</th></tr></thead>
+      <tbody>${rows||`<tr><td colspan="7" class="qt-none">${finAll().length?'沒有符合的活動':'還沒有活動'}</td></tr>`}</tbody>
+      ${data.length?`<tfoot><tr><td>合計 ${data.length} 團</td><td></td><td class="r qt-hide-sm">${finMoney(tI)}</td><td class="r qt-hide-sm">${finMoney(tE)}</td><td class="r b" style="color:${tI-tE<0?'var(--red)':'var(--accent)'}">${finMoney(tI-tE,true)}</td><td class="qt-hide-sm"></td><td></td></tr></tfoot>`:''}
+    </table></div>
+    <div class="qt-pager-row"><span class="qt-count">共 ${data.length} 團</span>${quotePagerHTML(finPage,pages,'finGoPage')}</div>`;
+}
+function finDetailHTML(d){
+  const t=d.t;
+  const expRows=FIN_EXP.map(x=>{
+    const v=d[x.k];
+    let val;
+    if(x.field){
+      const hint=x.auto&&d[x.auto]?`<span class="qt-sub">團務自動計算 ${finMoney(d[x.auto])}，留空就用這個</span>`:'';
+      val=`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${t[x.field]||''}" placeholder="${x.auto&&d[x.auto]?d[x.auto]:0}" data-id="${t.id}" data-field="${x.field}" onchange="finSave(this)"></div>${hint}`;
+    }else val=`<span class="fin-auto">${finMoney(v)}</span><span class="qt-sub">由團務的包車／接駁費用帶入</span>`;
+    return`<div class="fin-li"><span class="fin-li-l"><i style="background:${x.color}"></i>${x.label}</span><span class="fin-li-v">${val}</span></div>`;
+  }).join('');
+  const incRows=FIN_INC.map(x=>`<div class="fin-li"><span class="fin-li-l">${x.label}</span><span class="fin-li-v"><span class="fin-auto" data-ff="${x.k}">${finMoney(d[x.k])}</span></span></div>`).join('');
+  return`<div class="fin-det-grid">
+    <div class="fin-det-box">
+      <div class="fin-det-h"><b>支出</b><span class="fin-det-tot exp" data-ff="expense">${finMoney(d.expense)}</span></div>${expRows}
+    </div>
+    <div class="fin-det-box">
+      <div class="fin-det-h"><b>收入</b><span class="fin-det-tot inc" data-ff="income">${finMoney(d.income)}</span></div>${incRows}
+      <div class="qt-sum-box fin-det-sum">
+        <div class="qt-sum-row"><span>每人收入</span><b data-ff="ppInc">${t.registered?finMoney(d.income/t.registered):'—'}</b></div>
+        <div class="qt-sum-row"><span>每人成本</span><b class="exp" data-ff="ppExp">${t.registered?finMoney(d.expense/t.registered):'—'}</b></div>
+        <div class="qt-sum-row"><span>損益</span><b data-ff="profit2" class="${d.profit<0?'exp':'inc'}">${finMoney(d.profit,true)}</b></div>
+      </div>
+      <div class="qt-hint">收入由團務的團費、裝備租借、背工自動計算，要修改請按這一列右邊的鉛筆（編輯團務）。</div>
+    </div>
+  </div>`;
+}
+function finToggle(id){
+  if(finOpen.has(id))finOpen.delete(id);else finOpen.add(id);
+  finRenderList();
+}
+let _finSaveTimer=null;
+async function finSave(el){
+  if(!await ensureEditor())return;
+  const id=el.dataset.id,field=el.dataset.field,val=Math.max(0,parseInt(el.value)||0);
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  t[field]=val;
+  if(store===SupaStore)sb.from('trips').update({data:t,updated_at:new Date().toISOString()}).eq('id',id).then(({error})=>{if(error)toast('存檔失敗：'+error.message)});
+  else try{localStorage.setItem('hk-trips',JSON.stringify(trips))}catch{}
+  finRefreshTrip(t);
+  clearTimeout(_finSaveTimer);
+  _finSaveTimer=setTimeout(()=>{finRenderStats();renderFinCharts(finScope().sort((a,b)=>a.date<b.date?-1:1).map(finCalc))},150);
+}
+// 只更新這個團的數字，不重畫表格（輸入框才不會失去焦點）
+function finRefreshTrip(t){
+  const d=finCalc(t),reg=t.registered||0;
+  const set=(root,k,html)=>root&&root.querySelectorAll(`[data-ff="${k}"]`).forEach(n=>n.innerHTML=html);
+  const row=document.querySelector(`tr[data-fid="${t.id}"]`),det=document.querySelector(`tr[data-fdet="${t.id}"]`);
+  [row,det].forEach(r=>{set(r,'income',finMoney(d.income));set(r,'expense',finMoney(d.expense))});
+  set(row,'profit',finMoney(d.profit,true));
+  row&&row.querySelectorAll('[data-ff="profit"]').forEach(n=>n.style.color=d.profit<0?'var(--red)':'var(--accent)');
+  set(row,'pill',finPill(d));
+  set(det,'ppExp',reg?finMoney(d.expense/reg):'—');
+  set(det,'profit2',finMoney(d.profit,true));
+  det&&det.querySelectorAll('[data-ff="profit2"]').forEach(n=>n.className=d.profit<0?'exp':'inc');
+  // 合計列
+  const foot=document.querySelector('.fin-tbl2 tfoot');
+  if(foot){
+    const kw=finSearch.trim().toLowerCase();
+    let tI=0,tE=0;finScope().filter(x=>!kw||(x.name||'').toLowerCase().includes(kw)).map(finCalc).forEach(x=>{tI+=x.income;tE+=x.expense});
+    const c=foot.querySelectorAll('td');
+    if(c[2])c[2].textContent=finMoney(tI);if(c[3])c[3].textContent=finMoney(tE);
+    if(c[4]){c[4].textContent=finMoney(tI-tE,true);c[4].style.color=tI-tE<0?'var(--red)':'var(--accent)'}
+  }
 }
 function renderFinCharts(data){
-  if(typeof Chart==='undefined'){
-    const b=document.getElementById('fin-bar-chart');const d=document.getElementById('fin-donut-chart');
-    if(b)b.parentElement.innerHTML='<h4>各活動收支比較</h4><div style="color:var(--text-muted);font-size:13px;padding:40px 0;text-align:center">圖表元件載入中…</div>';
-    if(d)d.parentElement.innerHTML='<h4>支出結構</h4><div style="color:var(--text-muted);font-size:13px;padding:40px 0;text-align:center">圖表元件載入中…</div>';
-    return;
-  }
+  const msg='<div class="fin-chart-empty">圖表元件載入中…</div>';
+  const barEl=document.getElementById('fin-bar-chart'),donutEl=document.getElementById('fin-donut-chart');
+  if(typeof Chart==='undefined'){if(barEl)barEl.parentElement.innerHTML=msg;if(donutEl)donutEl.parentElement.innerHTML=msg;return}
   if(_finBarChart){_finBarChart.destroy();_finBarChart=null}
   if(_finDonutChart){_finDonutChart.destroy();_finDonutChart=null}
-  const names=data.map(d=>d.t.name);
-  const isDark=document.documentElement.getAttribute('data-theme')==='dark'||(!document.documentElement.getAttribute('data-theme')&&window.matchMedia('(prefers-color-scheme:dark)').matches);
-  const gridC=isDark?'rgba(255,255,255,.1)':'rgba(0,0,0,.06)';
-  const txtC=isDark?'rgba(255,255,255,.7)':'rgba(0,0,0,.55)';
-  const barEl=document.getElementById('fin-bar-chart');
+  const cs=getComputedStyle(document.documentElement);
+  const cv=(n,f)=>(cs.getPropertyValue(n)||'').trim()||f;
+  const accent=cv('--accent','#3d8b66'),red=cv('--red','#c0392b'),txtC=cv('--text-muted','#8a9990'),gridC=cv('--border-sub','rgba(0,0,0,.06)');
   if(barEl){
-    _finBarChart=new Chart(barEl,{type:'bar',data:{
-      labels:names,
+    if(!data.length){barEl.parentElement.innerHTML='<div class="fin-chart-empty">這個範圍沒有活動</div>'}
+    else _finBarChart=new Chart(barEl,{type:'bar',data:{
+      labels:data.map(d=>d.t.name),
       datasets:[
-        {label:'收入',data:data.map(d=>d.income),backgroundColor:'rgba(39,174,96,.7)',borderRadius:4,barPercentage:.7},
-        {label:'支出',data:data.map(d=>d.expense),backgroundColor:'rgba(192,57,43,.6)',borderRadius:4,barPercentage:.7}
+        {label:'收入',data:data.map(d=>d.income),backgroundColor:accent,borderRadius:6,barPercentage:.7,categoryPercentage:.7},
+        {label:'支出',data:data.map(d=>d.expense),backgroundColor:red,borderRadius:6,barPercentage:.7,categoryPercentage:.7}
       ]
-    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:12},color:txtC,usePointStyle:true,pointStyle:'circle',padding:16}},tooltip:{callbacks:{label:ctx=>`${ctx.dataset.label}: $${ctx.parsed.y.toLocaleString()}`}}},scales:{x:{grid:{display:false},ticks:{font:{size:11},color:txtC,maxRotation:45}},y:{grid:{color:gridC},ticks:{font:{size:11},color:txtC,callback:v=>v>=1000?(v/1000)+'k':'$'+v}}}}});
+    },options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',align:'end',labels:{font:{size:12},color:txtC,usePointStyle:true,pointStyle:'circle',padding:16}},tooltip:{callbacks:{title:items=>{const d=data[items[0].dataIndex];return`${d.t.name}（${fmtShort(d.t.date)}）`},label:ctx=>`${ctx.dataset.label} $${ctx.parsed.y.toLocaleString()}`,footer:items=>{const d=data[items[0].dataIndex];return`損益 ${finMoney(d.profit,true)}`}}}},scales:{x:{grid:{display:false},ticks:{font:{size:11},color:txtC,maxRotation:45,autoSkip:true}},y:{border:{display:false},grid:{color:gridC},ticks:{font:{size:11},color:txtC,callback:v=>Math.abs(v)>=1000?(v/1000)+'k':v}}}}});
   }
-  const donutEl=document.getElementById('fin-donut-chart');
   if(donutEl){
-    const totLodge=data.reduce((s,d)=>s+d.eLodge,0);
-    const totMeal=data.reduce((s,d)=>s+d.eMeal,0);
-    const totCharter=data.reduce((s,d)=>s+d.eCharter,0);
-    const totIns=data.reduce((s,d)=>s+d.eIns,0);
-    const totGuide=data.reduce((s,d)=>s+d.eGuide,0);
-    const vals=[totLodge,totMeal,totCharter,totIns,totGuide];
-    const lbls=['住宿','餐食','包車接駁','保險','嚮導費'];
+    const vals=FIN_EXP.map(x=>data.reduce((s,d)=>s+d[x.k],0));
+    const tot=vals.reduce((a,b)=>a+b,0);
+    if(!tot){donutEl.parentElement.innerHTML='<div class="fin-chart-empty">還沒有支出資料</div>';return}
     _finDonutChart=new Chart(donutEl,{type:'doughnut',data:{
-      labels:lbls,datasets:[{data:vals,backgroundColor:['#6480e2','#e28929','#27ae60','#e74c3c','#9b59b6'],borderWidth:0,hoverOffset:6}]
-    },options:{responsive:true,maintainAspectRatio:false,cutout:'60%',plugins:{legend:{position:'bottom',labels:{font:{size:11},color:txtC,usePointStyle:true,pointStyle:'circle',padding:12}},tooltip:{callbacks:{label:ctx=>{const tot=vals.reduce((a,b)=>a+b,0);const pct=tot?(ctx.parsed/tot*100).toFixed(1):'0';return`${ctx.label}: $${ctx.parsed.toLocaleString()} (${pct}%)`}}}}}});
+      labels:FIN_EXP.map(x=>x.label),datasets:[{data:vals,backgroundColor:FIN_EXP.map(x=>x.color),borderWidth:2,borderColor:cv('--surface','#fff'),hoverOffset:6}]
+    },options:{responsive:true,maintainAspectRatio:false,cutout:'64%',plugins:{legend:{position:'bottom',labels:{font:{size:12},color:txtC,usePointStyle:true,pointStyle:'circle',padding:12}},tooltip:{callbacks:{label:ctx=>`${ctx.label} $${ctx.parsed.toLocaleString()}（${(ctx.parsed/tot*100).toFixed(1)}%）`}}}}});
   }
 }
 
