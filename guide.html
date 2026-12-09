@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>入野門嚮導專區</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#2e3c26">
+<link rel="icon" type="image/png" href="favicon.png">
+<style>
+/* 嚮導專區：手機優先，電腦上維持手機寬度置中
+   色票：深綠 #2e3c26、米白 #f5f1e8；輔助：黃 #dfac10、綠 #3d542e、淺綠 #5c754b */
+:root{
+  --brand:#2e3c26;--green:#3d542e;--leaf:#5c754b;--gold:#dfac10;--cream:#f5f1e8;
+  --paper:#f5f1e8;--card:#fff;--soft:#ece7da;--mist:#e7ecdf;
+  --ink:#1f2a19;--ink-2:#4b5843;--muted:#8a9180;--border:#e2dccd;--red:#b5443a;--red-bg:#f8e5e2;--amber:#9a6b00;--amber-bg:#fbf0cf;--blue:#2a7f8e;--blue-bg:#e0f0f2;
+  --sans:'PingFang TC','Microsoft JhengHei','Noto Sans TC',-apple-system,BlinkMacSystemFont,sans-serif;
+  --w:520px;--r:14px;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0}
+html{-webkit-text-size-adjust:100%}
+body{background:#e4dfd3;color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+button,input,select,textarea{font:inherit;color:inherit}
+button{-webkit-tap-highlight-color:transparent;cursor:pointer}
+.phone{max-width:var(--w);margin:0 auto;min-height:100vh;background:var(--paper);position:relative;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.top{background:var(--brand);color:var(--cream);padding:calc(14px + env(safe-area-inset-top)) 18px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
+.top img{height:20px;width:auto}
+.top h1{font-size:16px;font-weight:700;letter-spacing:.08em;flex:1}
+.top .who{font-size:12px;opacity:.8;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.back{background:none;border:none;color:var(--cream);font-size:22px;line-height:1;padding:0 6px 0 0}
+main{padding:14px 14px 20px}
+.center{padding:70px 16px;text-align:center;color:var(--muted)}
+.spin{width:28px;height:28px;border:3px solid var(--soft);border-top-color:var(--brand);border-radius:50%;animation:sp .8s linear infinite;margin:0 auto 12px}
+@keyframes sp{to{transform:rotate(360deg)}}
+h2{font-size:15px;font-weight:700;margin:18px 2px 8px;color:var(--brand);display:flex;align-items:center;gap:8px}
+h2 small{font-weight:400;color:var(--muted);font-size:12px}
+h2:first-child{margin-top:2px}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin-bottom:10px;box-shadow:0 2px 10px rgba(46,60,38,.06);border:1px solid var(--border)}
+.card h3{font-size:16px;font-weight:700;line-height:1.35}
+.meta{font-size:13px;color:var(--ink-2);margin-top:3px}
+.muted{color:var(--muted);font-size:12.5px}
+.row{display:flex;align-items:center;gap:8px}
+.sp{flex:1}
+.pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--ink-2)}
+.pill.ok{background:var(--mist);color:var(--green)}.pill.no{background:var(--red-bg);color:var(--red)}.pill.wait{background:var(--amber-bg);color:var(--amber)}.pill.blue{background:var(--blue-bg);color:var(--blue)}
+.kv{display:grid;grid-template-columns:76px 1fr;gap:4px 10px;font-size:13.5px;margin-top:10px}
+.kv>span{color:var(--muted)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border-radius:999px;border:1px solid var(--border);background:#fff;padding:9px 16px;font-size:14px;font-weight:600;color:var(--ink-2)}
+.btn.p{background:var(--brand);border-color:var(--brand);color:var(--cream)}
+.btn.g{background:var(--gold);border-color:var(--gold);color:var(--brand)}
+.btn.d{color:var(--red);border-color:#e9c8c3}
+.btn.block{width:100%;padding:12px}
+.btn:disabled{opacity:.5}
+.acts{display:flex;gap:8px;margin-top:12px}.acts .btn{flex:1}
+.err{color:var(--red);font-size:13px;margin-top:8px;min-height:1px}
+.empty{text-align:center;color:var(--muted);font-size:13.5px;padding:18px 8px}
+/* 表單 */
+label.f{display:block;margin-bottom:10px}
+label.f>span{display:block;font-size:12.5px;color:var(--ink-2);margin-bottom:4px;font-weight:600}
+label.f>span i{font-style:normal;color:var(--muted);font-weight:400}
+.in{width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border);background:#fff;font-size:15px;outline:none;-webkit-appearance:none;appearance:none}
+.in:focus{border-color:var(--leaf);box-shadow:0 0 0 3px rgba(92,117,75,.15)}
+select.in{background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%234b5843' stroke-width='1.6' fill='none'/%3E%3C/svg%3E") no-repeat right 12px center;padding-right:32px}
+textarea.in{resize:vertical;min-height:64px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.chk{display:flex;align-items:center;gap:8px;font-size:13.5px;color:var(--ink-2);margin:4px 0 10px}
+.chk input{width:18px;height:18px;accent-color:var(--brand)}
+/* 報帳明細 */
+.item{border:1px dashed var(--border);border-radius:12px;padding:12px;margin-bottom:10px;background:#fcfbf7}
+.item-h{display:flex;align-items:center;margin-bottom:8px;font-weight:700;font-size:13px;color:var(--brand)}
+.item-h button{margin-left:auto;background:none;border:none;color:var(--red);font-size:13px}
+.thumbs{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
+.thumb{position:relative;width:64px;height:64px;border-radius:8px;overflow:hidden;background:var(--soft);display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);border:1px solid var(--border)}
+.thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.thumb .x{position:absolute;top:2px;right:2px;width:20px;height:20px;border-radius:50%;border:none;background:rgba(0,0,0,.55);color:#fff;font-size:13px;line-height:20px;padding:0}
+.add-ph{width:64px;height:64px;border-radius:8px;border:1.5px dashed var(--leaf);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--leaf);font-size:11px;background:#fff;cursor:pointer}
+.add-ph b{font-size:20px;line-height:1}
+.add-ph input{display:none}
+.total{display:flex;align-items:baseline;justify-content:space-between;background:var(--brand);color:var(--cream);border-radius:12px;padding:12px 16px;margin:6px 0 14px}
+.total b{font-size:22px;color:var(--gold)}
+.money{font-variant-numeric:tabular-nums;font-weight:700}
+.sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sum div{background:#fff;border:1px solid var(--border);border-radius:12px;padding:10px;text-align:center}
+.sum span{display:block;font-size:11.5px;color:var(--muted)}
+.sum b{font-size:16px}
+.li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--soft)}
+.li:last-child{border-bottom:none}
+.note-box{background:var(--red-bg);color:var(--red);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+.note-box.ok{background:var(--mist);color:var(--green)}
+/* 日曆 */
+.cal{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:12px}
+.cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal-h b{font-size:15px}
+.cal-h button{border:1px solid var(--border);background:#fff;border-radius:999px;width:34px;height:34px;font-size:16px}
+.cal-h button:disabled{opacity:.3}
+.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-w{text-align:center;font-size:11px;color:var(--muted);padding:2px 0}
+.cal-d{position:relative;aspect-ratio:1/1;border-radius:9px;border:1px solid var(--soft);background:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
+.cal-d.past{opacity:.35}
+.cal-d.ok{background:var(--mist);border-color:#bfd0b0;color:var(--green);font-weight:700}
+.cal-d.no{background:var(--red-bg);border-color:#e9c8c3;color:var(--red)}
+.cal-d .mk{font-size:9.5px;line-height:1;margin-top:2px}
+.cal-d.shift::after{content:'';position:absolute;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
+.cal-d.dirty{outline:2px solid var(--gold);outline-offset:-2px}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--border)}
+.save-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px;z-index:3}
+/* 底部分頁 */
+.tabs{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:var(--w);background:#fff;border-top:1px solid var(--border);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+.tabs button{flex:1;border:none;background:none;padding:9px 0 8px;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11.5px;color:var(--muted);position:relative}
+.tabs button svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs button.on{color:var(--brand);font-weight:700}
+.tabs .dot{position:absolute;top:6px;left:calc(50% + 8px);min-width:16px;height:16px;border-radius:8px;background:var(--red);color:#fff;font-size:10px;line-height:16px;padding:0 4px}
+/* 登入 */
+.login{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:40px 24px;background:var(--brand);color:var(--cream);text-align:center}
+.login img{height:30px;margin-bottom:26px}
+.login h1{font-size:22px;letter-spacing:.14em;margin-bottom:8px}
+.login p{font-size:14px;opacity:.85;margin-bottom:26px;line-height:1.8}
+.login .box{background:var(--cream);color:var(--ink);border-radius:18px;padding:22px 18px;width:100%;max-width:340px}
+.login .err{color:#ffb3a8}
+.login .box .err{color:var(--red)}
+#g-btn{display:flex;justify-content:center;min-height:44px}
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);background:var(--brand);color:var(--cream);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:all .25s;z-index:20;max-width:90vw;text-align:center}
+.toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.lightbox{position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:30;display:flex;align-items:center;justify-content:center;padding:20px}
+.lightbox img{max-width:100%;max-height:100%;border-radius:8px}
+.cert-exp{font-size:12.5px;margin-top:4px}
+.cert-exp.out{color:var(--red);font-weight:700}.cert-exp.soon{color:var(--amber);font-weight:700}
+</style>
+</head>
+<body>
+<div class="phone" id="app"><div class="center"><div class="spin"></div>讀取中…</div></div>
+<div class="toast" id="toast"></div>
+<script>
+const SB_URL='https://dygxochowbhmdftstgoz.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Z3hvY2hvd2JobWRmdHN0Z296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMzc4MjcsImV4cCI6MjEwMzkxMzgyN30.EVgYdDb4lxsj3Rb40uCZHt2x_6tyexGuVTVywjj2fHQ';
+const API=SB_URL+'/functions/v1/guide-api';
+const ROLE={lead:'領隊嚮導',assist:'協作嚮導',trainee:'實習'};
+const SHIFT_ST={assigned:['待回覆','wait'],confirmed:['已確認','ok'],declined:['無法出團','no']};
+const CLAIM_ST={pending:['待審核','wait'],approved:['已核准','blue'],paid:['已付款','ok'],rejected:['已退回','no']};
+const CERT_NAMES=['山岳嚮導證','高山嚮導證','健行嚮導證','WFR 野外急救','WFA 野外急救','EMT-1','EMT-2','紅十字會急救證','CPR+AED','攀岩教練證','溯溪嚮導證','山難搜救','救生員證','職業駕駛執照'];
+const DAYS='日一二三四五六';
+
+let CFG=null,TOKEN='',D=null,TAB='shift',VIEW=null,ERR='';
+try{TOKEN=localStorage.getItem('gd-token')||'';const t=localStorage.getItem('gd-tab');if(['shift','avail','claim','me'].includes(t))TAB=t}catch{}
+
+// ── 共用 ──
+function esc(s){const d=document.createElement('div');d.textContent=s==null?'':s;return d.innerHTML}
+function escAttr(s){return esc(s).replace(/"/g,'&quot;')}
+const js=v=>escAttr(JSON.stringify(v));
+const $=id=>document.getElementById(id);
+const money=n=>'$'+Number(n||0).toLocaleString('en-US');
+function pd(s){const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)}
+function fd(s,week=true){if(!s)return'';const d=pd(s);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`+(week?`（${DAYS[d.getDay()]}）`:'')}
+function fr(a,b){if(!a)return'未定';if(!b||b===a)return fd(a);const x=pd(a),y=pd(b);return`${fd(a)} ~ ${y.getFullYear()!==x.getFullYear()?y.getFullYear()+'/':''}${y.getMonth()+1}/${y.getDate()}（${DAYS[y.getDay()]}）`}
+const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function daysLeft(s){const t=pd(D.today);return Math.round((pd(s)-t)/864e5)}
+function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2400)}
+function jwtExp(t){try{const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(b)))).exp*1000}catch{return 0}}
+function jwtEmail(t){try{const b=t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/');return JSON.parse(decodeURIComponent(escape(atob(b)))).email||''}catch{return''}}
+async function api(action,body={}){
+  const res=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({action,id_token:TOKEN,...body})});
+  const j=await res.json().catch(()=>({}));
+  if(res.status===401){logout(j.error||'登入已過期，請重新登入');throw new Error(j.error||'請重新登入')}
+  if(!res.ok)throw new Error(j.error||'連線失敗（'+res.status+'）');
+  return j;
+}
+function setToken(t){TOKEN=t||'';try{t?localStorage.setItem('gd-token',t):localStorage.removeItem('gd-token')}catch{}}
+function logout(msg){setToken('');D=null;VIEW=null;ERR=msg||'';try{google.accounts.id.disableAutoSelect()}catch{}render()}
+
+// ── 啟動 ──
+(async function boot(){
+  const h=location.hash;
+  if(h.startsWith('#cred=')){setToken(decodeURIComponent(h.slice(6)));history.replaceState(null,'',location.pathname+location.search)}
+  else if(h==='#login-err'){ERR='登入失敗，請再試一次';history.replaceState(null,'',location.pathname+location.search)}
+  if(TOKEN&&jwtExp(TOKEN)<Date.now()+60e3)setToken('');
+  try{CFG=await (await fetch(API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({action:'config'})})).json()}catch{CFG={}}
+  if(TOKEN)await load();else render();
+})();
+async function load(){
+  try{D=await api('me');ERR=''}
+  catch(e){if(TOKEN){D=null;ERR=e.message;if(/名單|停用/.test(e.message))setToken('')}}
+  render();
+}
+async function refresh(msg){await load();if(msg)toast(msg)}
+
+// ── 登入 ──
+let gisLoading=null;
+function loadGIS(){return gisLoading||(gisLoading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://accounts.google.com/gsi/client';s.async=true;s.onload=ok;s.onerror=()=>{gisLoading=null;no(new Error('Google 登入載入失敗，請檢查網路後再試'))};document.head.appendChild(s)}))}
+function inAppBrowser(){return /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|MicroMessenger|KAKAOTALK/i.test(navigator.userAgent)}
+function loginHTML(){
+  const inapp=inAppBrowser();
+  return`<div class="login"><img src="images/logo-wide.png" alt="入野門" onerror="this.remove()">
+    <h1>入野門嚮導專區</h1><p>排班、可出團日期、代墊費用報帳、證照資料<br>請用入野門登記的 Gmail 登入</p>
+    <div class="box">${inapp?(/\bLine\//i.test(navigator.userAgent)
+      ?`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入</p><button class="btn p block" onclick="location.href=location.origin+location.pathname+'?openExternalBrowser=1'">用瀏覽器開啟</button>`
+      :`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入<br>請點右上角「⋯」→「用瀏覽器開啟」</p><button class="btn p block" onclick="copyLink(this)">複製網址</button>`)
+      :`<div id="g-btn"></div>`}
+      <div class="err" id="l-err">${esc(ERR)}</div></div></div>`;
+}
+async function copyLink(b){try{await navigator.clipboard.writeText(location.origin+location.pathname);b.textContent='已複製，請貼到瀏覽器'}catch{prompt('請複製這個網址，貼到瀏覽器',location.origin+location.pathname)}}
+async function initGoogle(){
+  const el=$('g-btn');if(!el)return;
+  if(!CFG||!CFG.google_client_id){$('l-err').textContent='登入功能暫時無法使用，請稍後再試';return}
+  try{await loadGIS()}catch(e){$('l-err').textContent=e.message;return}
+  // 跳轉模式：手機上彈出視窗常常回不來，登入完 Google 把結果送到 API，再轉回這頁
+  try{
+    google.accounts.id.initialize({client_id:CFG.google_client_id,ux_mode:'redirect',login_uri:API,auto_select:false});
+    google.accounts.id.renderButton(el,{theme:'outline',size:'large',shape:'pill',text:'signin_with',locale:'zh-TW',width:Math.min(300,el.clientWidth||280)});
+  }catch(e){$('l-err').textContent='Google 登入載入失敗，請重新整理再試'}
+}
+
+// ── 畫面 ──
+const ICON={
+  shift:'<svg viewBox="0 0 24 24"><path d="M3 20l6-12 4 7 3-4 5 9z"/></svg>',
+  avail:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18M8 15l2 2 4-4"/></svg>',
+  claim:'<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>',
+  me:'<svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4.5-6 8-6s7 2 8 6"/></svg>',
+};
+function render(){
+  const app=$('app');
+  if(!TOKEN||!D){
+    if(TOKEN&&!ERR){app.innerHTML='<div class="center"><div class="spin"></div>讀取中…</div>';return}
+    app.innerHTML=loginHTML();initGoogle();return;
+  }
+  if(VIEW){app.innerHTML=VIEW.html();VIEW.after&&VIEW.after();return}
+  const pend=D.shifts.filter(s=>s.status==='assigned'&&s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today).length;
+  const certWarn=D.certs.filter(c=>c.expires_on&&daysLeft(c.expires_on)<=60).length;
+  const rej=D.claims.filter(c=>c.status==='rejected').length;
+  const tabs=[['shift','排班',pend],['avail','可出團日',0],['claim','報帳',rej],['me','我的資料',certWarn]];
+  app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>嚮導專區</h1><span class="who">${esc(D.guide.name)}</span></div>
+    <main id="main">${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}</main>
+    <nav class="tabs">${tabs.map(([k,l,n])=>`<button class="${TAB===k?'on':''}" onclick="setTab('${k}')">${ICON[k]}<span>${l}</span>${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
+}
+function setTab(t){if(TAB==='avail'&&t!=='avail'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定離開？'))return;if(t!=='avail')AV_DIRTY={};TAB=t;try{localStorage.setItem('gd-tab',t)}catch{}render();scrollTo(0,0)}
+function openView(v){VIEW=v;render();scrollTo(0,0)}
+function closeView(){VIEW=null;render();scrollTo(0,0)}
+function subTop(title){return`<div class="top"><button class="back" onclick="closeView()" aria-label="返回">‹</button><h1>${esc(title)}</h1></div>`}
+
+// ── 排班 ──
+function shiftCard(s){
+  const t=s.trip,[stL,stC]=SHIFT_ST[s.status]||['',''];
+  const future=t.date&&(t.dateEnd||t.date)>=D.today;
+  const dep=t.departure||{};
+  return`<div class="card"><div class="row"><span class="pill ${stC}">${stL}</span><span class="muted">${ROLE[s.role]||''}</span></div>
+    <h3 style="margin-top:6px">${esc(t.name)}</h3><div class="meta">${esc(fr(t.date,t.dateEnd))}${future&&t.date?`・${daysLeft(t.date)>0?daysLeft(t.date)+' 天後出發':'進行中'}`:''}</div>
+    ${future?`<div class="kv">${t.registered?`<span>報名人數</span><div>${t.registered} 人</div>`:''}
+      ${dep.location?`<span>集合地點</span><div>${esc(dep.location)}</div>`:''}${dep.time?`<span>集合時間</span><div>${esc(dep.time)}</div>`:''}
+      ${dep.notes?`<span>出發備註</span><div>${esc(dep.notes).replace(/\n/g,'<br>')}</div>`:''}
+      ${t.remind?`<span>出團提醒</span><div>${esc(t.remind).replace(/\n/g,'<br>')}</div>`:''}
+      ${s.mates.length?`<span>同團嚮導</span><div>${s.mates.map(m=>`${esc(m.name)}（${ROLE[m.role]||''}）${m.phone?` <a href="tel:${escAttr(m.phone)}">${esc(m.phone)}</a>`:''}`).join('<br>')}</div>`:''}</div>`:''}
+    ${s.status==='declined'&&s.guide_note?`<div class="note-box">無法出團原因：${esc(s.guide_note)}</div>`:''}
+    ${future?(s.status==='assigned'?`<div class="acts"><button class="btn d" onclick="replyShift('${s.id}','declined')">無法出團</button><button class="btn p" onclick="replyShift('${s.id}','confirmed')">可以出團</button></div>`
+      :`<div class="acts"><button class="btn" onclick="replyShift('${s.id}','${s.status==='confirmed'?'declined':'confirmed'}')">改成「${s.status==='confirmed'?'無法出團':'可以出團'}」</button></div>`):''}
+  </div>`;
+}
+function shiftHTML(){
+  const fut=D.shifts.filter(s=>s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today);
+  const past=D.shifts.filter(s=>!fut.includes(s)).reverse();
+  const pend=fut.filter(s=>s.status==='assigned'),rest=fut.filter(s=>s.status!=='assigned');
+  return`${pend.length?`<h2>待回覆 <small>請確認能不能出團</small></h2>${pend.map(shiftCard).join('')}`:''}
+    <h2>即將出團</h2>${rest.length?rest.map(shiftCard).join(''):`<div class="card empty">${pend.length?'':'目前沒有排班。'}可以到「可出團日」標記你能帶團的日子，方便我們排班。</div>`}
+    ${past.length?`<h2>過去的團 <small>${past.length} 團</small></h2><div class="card">${past.slice(0,30).map(s=>`<div class="li"><span>${esc(s.trip.name)}<br><span class="muted">${esc(fr(s.trip.date,s.trip.dateEnd))}・${ROLE[s.role]||''}</span></span><button class="btn" style="align-self:center;padding:6px 12px;font-size:12.5px" onclick="newClaim(${js(s.trip.id)})">報帳</button></div>`).join('')}</div>`:''}`;
+}
+async function replyShift(id,status){
+  let note='';
+  if(status==='declined'){note=prompt('請簡單說明無法出團的原因（會通知入野門）');if(note===null)return;note=note.trim();if(!note){toast('請填寫原因');return}}
+  try{await api('me:shift',{id,status,note});await refresh(status==='confirmed'?'已確認出團，謝謝！':'已回覆，入野門會重新安排')}catch(e){toast(e.message)}
+}
+
+// ── 可出團日期 ──
+let AV_MONTH=0,AV_DIRTY={};
+function availMap(){const m={};D.availability.forEach(a=>m[a.day]=a.status);Object.assign(m,AV_DIRTY);return m}
+function shiftDays(){const s=new Set();D.shifts.filter(x=>x.status!=='declined'&&x.trip.date).forEach(x=>{for(let d=pd(x.trip.date),e=pd(x.trip.dateEnd||x.trip.date);d<=e;d.setDate(d.getDate()+1))s.add(ymd(d))});return s}
+function availHTML(){
+  const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
+  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const am=availMap(),sd=shiftDays();
+  let cells=DAYS.split('').map(w=>`<div class="cal-w">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
+  for(let i=1;i<=dim;i++){
+    const k=ymd(new Date(first.getFullYear(),first.getMonth(),i)),st=am[k]||'',past=k<D.today;
+    cells+=`<button class="cal-d ${past?'past':''} ${st} ${sd.has(k)?'shift':''} ${k in AV_DIRTY?'dirty':''}" ${past?'disabled':''} onclick="tapDay('${k}')">${i}<span class="mk">${st==='ok'?'可以':st==='no'?'不行':''}</span></button>`;
+  }
+  const n=Object.keys(AV_DIRTY).length;
+  const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
+  return`<h2>可出團日期 <small>點日期切換：可以 → 不行 → 未填</small></h2>
+    <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
+      <div class="cal-g">${cells}</div>
+      <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
+      <div class="acts"><button class="btn" onclick="fillMonth('ok')">本月剩下的都可以</button><button class="btn" onclick="fillMonth('')">清除本月</button></div>
+    </div>
+    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
+}
+function avMonth(d){AV_MONTH=Math.max(0,Math.min(11,AV_MONTH+d));render()}
+function setDay(k,v){const orig=(D.availability.find(a=>a.day===k)||{}).status||'';if(v===orig)delete AV_DIRTY[k];else AV_DIRTY[k]=v}
+function tapDay(k){const cur=availMap()[k]||'';setDay(k,cur===''?'ok':cur==='ok'?'no':'');render()}
+function fillMonth(v){
+  const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
+  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();const am=availMap();
+  for(let i=1;i<=dim;i++){const k=ymd(new Date(first.getFullYear(),first.getMonth(),i));if(k<D.today)continue;if(v==='ok'&&am[k]==='no')continue;setDay(k,v)}
+  render();
+}
+async function saveAvail(b){
+  b.disabled=true;
+  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await refresh('已儲存')}
+  catch(e){b.disabled=false;toast(e.message)}
+}
+
+// ── 報帳 ──
+function claimsHTML(){
+  const yr=D.today.slice(0,4);
+  const s=st=>D.claims.filter(c=>c.status===st).reduce((a,c)=>a+Number(c.total),0);
+  const paidY=D.claims.filter(c=>c.status==='paid'&&(c.paid_on||'').startsWith(yr)).reduce((a,c)=>a+Number(c.total),0);
+  return`<div class="sum"><div><span>審核中</span><b class="money">${money(s('pending'))}</b></div><div><span>待付款</span><b class="money">${money(s('approved'))}</b></div><div><span>${yr} 已付款</span><b class="money">${money(paidY)}</b></div></div>
+    <button class="btn g block" onclick="newClaim()">＋ 新增代墊費用報帳</button>
+    <h2>我的報帳單</h2>
+    ${D.claims.length?D.claims.map(c=>{const[l,cl]=CLAIM_ST[c.status];return`<div class="card" onclick="viewClaim('${c.id}')" style="cursor:pointer">
+      <div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:17px">${money(c.total)}</span></div>
+      <h3 style="margin-top:6px;font-size:15px">${esc(c.trip_name||'不屬於特定團')}</h3>
+      <div class="meta">${c.trip_date?esc(fd(c.trip_date))+'・':''}${c.items.length} 筆・送出 ${esc(fd(c.submitted_at.slice(0,10),false))}</div>
+      ${c.status==='rejected'?`<div class="note-box">退回原因：${esc(c.reject_reason||'')}<br>請點進來修改後重新送出</div>`:''}
+      ${c.status==='paid'?`<div class="note-box ok">已於 ${esc(fd(c.paid_on,false))} 付款${c.paid_note?'（'+esc(c.paid_note)+'）':''}</div>`:''}
+    </div>`}).join(''):'<div class="card empty">還沒有報帳單</div>'}`;
+}
+function thumbHTML(p,removable,i,j){
+  const u=D.urls[p]||(LOCAL[p]||'');const pdf=/\.pdf$/.test(p);
+  return`<div class="thumb">${pdf?'PDF':u?`<img src="${escAttr(u)}" alt="單據" onclick="${removable?'':`showImg(${js(u)})`}">`:'…'}${removable?`<button type="button" class="x" onclick="rmReceipt(${i},${j})">×</button>`:''}</div>`;
+}
+function viewClaim(id){
+  const c=D.claims.find(x=>x.id===id);if(!c)return;
+  openView({html:()=>{const[l,cl]=CLAIM_ST[c.status];return subTop('報帳單')+`<main>
+    <div class="card"><div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:20px">${money(c.total)}</span></div>
+      <h3 style="margin-top:8px">${esc(c.trip_name||'不屬於特定團')}</h3><div class="meta">${c.trip_date?esc(fd(c.trip_date)):''}</div>
+      ${c.status==='rejected'?`<div class="note-box">退回原因：${esc(c.reject_reason||'')}</div>`:''}
+      ${c.status==='paid'?`<div class="note-box ok">已於 ${esc(fd(c.paid_on,false))} 付款${c.paid_note?'（'+esc(c.paid_note)+'）':''}</div>`:''}
+      <div class="kv"><span>送出時間</span><div>${esc(new Date(c.submitted_at).toLocaleString('zh-TW',{hour12:false}))}</div>
+        <span>匯款帳戶</span><div>${esc(c.bank_code||'')} ${esc(c.bank_name||'')}<br>${esc(c.bank_account||'')}　${esc(c.account_name||'')}</div>
+        ${c.note?`<span>備註</span><div>${esc(c.note)}</div>`:''}</div></div>
+    <h2>費用明細</h2>
+    ${c.items.map(it=>`<div class="card"><div class="row"><b>${esc(it.category)}</b><span class="muted">${it.spent_on?esc(fd(it.spent_on,false)):''}</span><span class="sp"></span><span class="money">${money(it.amount)}</span></div>
+      ${it.description?`<div class="meta">${esc(it.description)}</div>`:''}
+      ${it.receipts.length?`<div class="thumbs" style="margin-top:8px">${it.receipts.map(p=>/\.pdf$/.test(p)&&D.urls[p]?`<a class="thumb" href="${escAttr(D.urls[p])}" target="_blank" rel="noopener">PDF</a>`:thumbHTML(p,false)).join('')}</div>`:'<div class="muted" style="margin-top:4px">沒有附單據</div>'}</div>`).join('')}
+    ${['pending','rejected'].includes(c.status)?`<div class="acts"><button class="btn d" onclick="delClaim('${c.id}')">撤回</button><button class="btn p" onclick="editClaim('${c.id}')">${c.status==='rejected'?'修改並重新送出':'修改'}</button></div>`
+      :'<p class="muted" style="text-align:center;margin-top:12px">已核准的報帳單不能修改，有問題請聯絡入野門</p>'}
+  </main>`}});
+}
+function showImg(u){const d=document.createElement('div');d.className='lightbox';d.innerHTML=`<img src="${escAttr(u)}" alt="">`;d.onclick=()=>d.remove();document.body.appendChild(d)}
+async function delClaim(id){
+  if(!confirm('確定撤回這張報帳單？撤回後會刪除，需要的話請重新新增'))return;
+  try{await api('me:claimDelete',{id});VIEW=null;await refresh('已撤回')}catch(e){toast(e.message)}
+}
+
+// 報帳表單
+let CF=null,LOCAL={};
+function blankItem(){return{category:'交通',spent_on:'',description:'',amount:'',receipts:[]}}
+function newClaim(tripId){
+  const g=D.guide;
+  CF={id:null,trip_id:tripId||'',note:'',items:[blankItem()],bank_code:g.bank_code||'',bank_name:g.bank_name||'',bank_account:g.bank_account||'',account_name:g.account_name||g.name||'',save_bank:!g.bank_account};
+  if(tripId){const t=D.trips.find(x=>x.id===tripId);if(t)CF.items[0].spent_on=t.date||''}
+  openView({html:claimFormHTML});
+}
+function editClaim(id){
+  const c=D.claims.find(x=>x.id===id);if(!c)return;
+  CF={id:c.id,trip_id:c.trip_id||'',note:c.note||'',items:c.items.map(i=>({category:i.category,spent_on:i.spent_on||'',description:i.description||'',amount:String(i.amount),receipts:[...i.receipts]})),
+    bank_code:c.bank_code||'',bank_name:c.bank_name||'',bank_account:c.bank_account||'',account_name:c.account_name||'',save_bank:false,status:c.status};
+  openView({html:claimFormHTML});
+}
+function tripOptions(sel){
+  const mine=new Set(D.shifts.map(s=>s.trip.id));
+  const a=D.trips.filter(t=>mine.has(t.id)),b=D.trips.filter(t=>!mine.has(t.id));
+  const o=t=>`<option value="${escAttr(t.id)}" ${t.id===sel?'selected':''}>${esc(fd(t.date,false))}　${esc(t.name)}</option>`;
+  // 已選的團不在清單裡（例如很久以前的團）也要顯示
+  const c=sel&&!D.trips.some(t=>t.id===sel)?D.claims.find(x=>x.trip_id===sel):null;
+  return`<option value="">— 請選擇 —</option>${c?`<option value="${escAttr(sel)}" selected>${esc(c.trip_name||sel)}</option>`:''}
+    ${a.length?`<optgroup label="我的排班">${a.map(o).join('')}</optgroup>`:''}${b.length?`<optgroup label="其他活動">${b.map(o).join('')}</optgroup>`:''}
+    <option value="-" ${sel==='-'?'selected':''}>不屬於特定團</option>`;
+}
+function claimFormHTML(){
+  const cats=D.categories;
+  const total=CF.items.reduce((s,i)=>s+(parseInt(String(i.amount).replace(/\D/g,''))||0),0);
+  return subTop(CF.id?'修改報帳單':'新增報帳')+`<main><form onsubmit="event.preventDefault();submitClaim(this)">
+    <label class="f"><span>哪一團的費用？</span><select class="in" onchange="pickTrip(this.value)">${tripOptions(CF.trip_id)}</select></label>
+    <h2>代墊費用明細</h2>
+    ${CF.items.map((it,i)=>`<div class="item"><div class="item-h">第 ${i+1} 筆${CF.items.length>1?`<button type="button" onclick="rmItem(${i})">刪除這筆</button>`:''}</div>
+      <div class="grid2"><label class="f"><span>類別</span><select class="in" onchange="CF.items[${i}].category=this.value">${cats.map(c=>`<option ${c===it.category?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
+        <label class="f"><span>日期</span><input class="in" type="date" value="${escAttr(it.spent_on)}" onchange="CF.items[${i}].spent_on=this.value"></label></div>
+      <label class="f"><span>說明 <i>例：高鐵台北→嘉義 2 人、山屋餐費</i></span><input class="in" maxlength="200" value="${escAttr(it.description)}" oninput="CF.items[${i}].description=this.value"></label>
+      <label class="f"><span>金額（元）</span><input class="in" inputmode="numeric" pattern="[0-9,]*" placeholder="0" value="${escAttr(it.amount)}" oninput="CF.items[${i}].amount=this.value.replace(/[^0-9]/g,'');updTotal()"></label>
+      <span class="muted">單據照片（收據、發票、車票，可多張）</span>
+      <div class="thumbs">${it.receipts.map((p,j)=>thumbHTML(p,true,i,j)).join('')}
+        ${it.receipts.length<10?`<label class="add-ph"><b>＋</b>拍照<input type="file" accept="image/*,application/pdf" multiple onchange="addReceipts(${i},this)"></label>`:''}</div>
+    </div>`).join('')}
+    <button type="button" class="btn block" onclick="addItem()">＋ 再加一筆</button>
+    <div class="total" style="margin-top:14px"><span>合計</span><b id="cf-total" class="money">${money(total)}</b></div>
+    <label class="f"><span>備註 <i>選填</i></span><textarea class="in" maxlength="500" oninput="CF.note=this.value">${esc(CF.note)}</textarea></label>
+    <h2>匯款帳戶</h2>
+    <div class="grid2"><label class="f"><span>銀行代碼</span><input class="in" inputmode="numeric" maxlength="3" placeholder="822" value="${escAttr(CF.bank_code)}" oninput="CF.bank_code=this.value"></label>
+      <label class="f"><span>銀行／分行</span><input class="in" maxlength="60" placeholder="中國信託 南京分行" value="${escAttr(CF.bank_name)}" oninput="CF.bank_name=this.value"></label></div>
+    <label class="f"><span>帳號</span><input class="in" inputmode="numeric" maxlength="30" value="${escAttr(CF.bank_account)}" oninput="CF.bank_account=this.value"></label>
+    <label class="f"><span>戶名</span><input class="in" maxlength="60" value="${escAttr(CF.account_name)}" oninput="CF.account_name=this.value"></label>
+    <label class="chk"><input type="checkbox" ${CF.save_bank?'checked':''} onchange="CF.save_bank=this.checked">存成我的匯款帳戶，下次自動帶入</label>
+    <div class="err" id="cf-err"></div>
+    <button class="btn p block" id="cf-btn" style="margin-top:6px">${CF.id?(CF.status==='rejected'?'重新送出':'儲存修改'):'送出報帳'}</button>
+  </form></main>`;
+}
+function pickTrip(v){CF.trip_id=v;const t=D.trips.find(x=>x.id===v);if(t&&t.date&&CF.items.some(i=>!i.spent_on)){CF.items.forEach(i=>{if(!i.spent_on)i.spent_on=t.date});render()}}
+function updTotal(){const t=CF.items.reduce((s,i)=>s+(parseInt(i.amount)||0),0);$('cf-total').textContent=money(t)}
+function addItem(){const last=CF.items[CF.items.length-1];CF.items.push({...blankItem(),spent_on:last?last.spent_on:''});render()}
+function rmItem(i){const it=CF.items[i];if((it.amount||it.description||it.receipts.length)&&!confirm('確定刪除第 '+(i+1)+' 筆？'))return;CF.items.splice(i,1);render()}
+function rmReceipt(i,j){CF.items[i].receipts.splice(j,1);render()}
+
+// 上傳：圖片先在手機上縮小（最長邊 1600px、JPEG），再直接傳到私有空間
+async function shrink(file){
+  if(file.type==='application/pdf')return{blob:file,type:file.type};
+  if(!/^image\//.test(file.type))throw new Error('只能上傳照片或 PDF');
+  let bmp;try{bmp=await createImageBitmap(file,{imageOrientation:'from-image'})}catch{try{bmp=await createImageBitmap(file)}catch{throw new Error('這張照片格式無法讀取，請改用 JPG 或截圖後上傳')}}
+  const s=Math.min(1,1600/Math.max(bmp.width,bmp.height));
+  const c=document.createElement('canvas');c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);
+  c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+  const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.82));
+  if(!blob)throw new Error('照片處理失敗');
+  return{blob,type:'image/jpeg'};
+}
+async function uploadFile(file,kind){
+  const{blob,type}=await shrink(file);
+  if(blob.size>10*1024*1024)throw new Error('檔案太大（上限 10MB）');
+  const{path,url}=await api('me:upload',{kind,type});
+  const res=await fetch(url,{method:'PUT',headers:{'Content-Type':type,apikey:SB_KEY,'x-upsert':'false'},body:blob});
+  if(!res.ok)throw new Error('上傳失敗（'+res.status+'），請再試一次');
+  LOCAL[path]=URL.createObjectURL(blob);
+  return path;
+}
+async function addReceipts(i,input){
+  const files=[...input.files].slice(0,10-CF.items[i].receipts.length);input.value='';
+  if(!files.length)return;
+  toast('上傳中…');
+  for(const f of files){try{CF.items[i].receipts.push(await uploadFile(f,'r'));render()}catch(e){toast(e.message);break}}
+}
+async function submitClaim(form){
+  const err=$('cf-err');err.textContent='';
+  if(!CF.trip_id){err.textContent='請選擇是哪一團的費用（或「不屬於特定團」）';return}
+  const items=CF.items.filter(i=>i.amount||i.description||i.receipts.length);
+  if(!items.length){err.textContent='請至少填一筆費用';return}
+  const bad=items.findIndex(i=>!(parseInt(i.amount)>0));
+  if(bad>=0){err.textContent=`第 ${CF.items.indexOf(items[bad])+1} 筆請填金額`;return}
+  if(!CF.bank_code||!CF.bank_account||!CF.account_name){err.textContent='請填寫匯款帳戶（銀行代碼、帳號、戶名）';return}
+  const noRc=items.filter(i=>!i.receipts.length).length;
+  if(noRc&&!confirm(`有 ${noRc} 筆沒有附單據照片，確定送出？`))return;
+  const b=$('cf-btn');b.disabled=true;b.textContent='送出中…';
+  try{
+    await api('me:claim',{...CF,trip_id:CF.trip_id==='-'?'':CF.trip_id,items});
+    const msg=CF.id?'已更新':'已送出，入野門審核後會匯款';CF=null;VIEW=null;TAB='claim';await refresh(msg);
+  }catch(e){err.textContent=e.message;b.disabled=false;b.textContent='再試一次'}
+}
+
+// ── 我的資料 ──
+function certExp(c){
+  if(!c.expires_on)return'<div class="cert-exp">永久有效</div>';
+  const n=daysLeft(c.expires_on);
+  if(n<0)return`<div class="cert-exp out">已於 ${esc(fd(c.expires_on,false))} 過期，請更新</div>`;
+  if(n<=60)return`<div class="cert-exp soon">${esc(fd(c.expires_on,false))} 到期（剩 ${n} 天）</div>`;
+  return`<div class="cert-exp">有效期限 ${esc(fd(c.expires_on,false))}</div>`;
+}
+function meHTML(){
+  const g=D.guide;
+  return`<h2>證照 <small>${D.certs.length} 張</small></h2>
+    ${D.certs.map(c=>`<div class="card" onclick="editCert('${c.id}')" style="cursor:pointer"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span>${c.photo_path?'<span class="pill">有照片</span>':''}</div>
+      ${c.cert_no||c.issuer?`<div class="meta">${esc([c.issuer,c.cert_no].filter(Boolean).join('・'))}</div>`:''}${certExp(c)}</div>`).join('')}
+    <button class="btn block" onclick="editCert()">＋ 新增證照</button>
+    <h2>基本資料 <small>入園申請、保險會用到</small></h2>
+    <div class="card"><form onsubmit="event.preventDefault();saveProfile(this)">
+      <label class="f"><span>Email（登入帳號）</span><input class="in" value="${escAttr(g.email)}" disabled></label>
+      <div class="grid2"><label class="f"><span>姓名</span><input class="in" name="name" maxlength="50" required value="${escAttr(g.name)}"></label>
+        <label class="f"><span>手機</span><input class="in" name="phone" type="tel" maxlength="30" value="${escAttr(g.phone||'')}"></label></div>
+      <div class="grid2"><label class="f"><span>生日</span><input class="in" name="birthday" type="date" value="${escAttr(g.birthday||'')}"></label>
+        <label class="f"><span>身分證字號</span><input class="in" name="id_number" maxlength="10" autocapitalize="characters" value="${escAttr(g.id_number||'')}"></label></div>
+      <label class="f"><span>通訊地址</span><input class="in" name="address" maxlength="200" value="${escAttr(g.address||'')}"></label>
+      <div class="grid2"><label class="f"><span>緊急聯絡人</span><input class="in" name="emergency_name" maxlength="50" value="${escAttr(g.emergency_name||'')}"></label>
+        <label class="f"><span>緊急聯絡電話</span><input class="in" name="emergency_phone" type="tel" maxlength="30" value="${escAttr(g.emergency_phone||'')}"></label></div>
+      <h2 style="margin-top:6px">匯款帳戶 <small>報帳時自動帶入</small></h2>
+      <div class="grid2"><label class="f"><span>銀行代碼</span><input class="in" name="bank_code" inputmode="numeric" maxlength="3" value="${escAttr(g.bank_code||'')}"></label>
+        <label class="f"><span>銀行／分行</span><input class="in" name="bank_name" maxlength="60" value="${escAttr(g.bank_name||'')}"></label></div>
+      <label class="f"><span>帳號</span><input class="in" name="bank_account" inputmode="numeric" maxlength="30" value="${escAttr(g.bank_account||'')}"></label>
+      <label class="f"><span>戶名</span><input class="in" name="account_name" maxlength="60" value="${escAttr(g.account_name||'')}"></label>
+      <div class="err" id="p-err"></div>
+      <button class="btn p block">儲存</button>
+    </form></div>
+    <button class="btn block" style="margin-top:16px" onclick="logout()">登出（${esc(jwtEmail(TOKEN)||g.email)}）</button>`;
+}
+async function saveProfile(f){
+  const body=Object.fromEntries(new FormData(f).entries());
+  const b=f.querySelector('button');b.disabled=true;
+  try{await api('me:profile',body);await refresh('已儲存')}catch(e){$('p-err').textContent=e.message;b.disabled=false}
+}
+let CERT=null;
+function editCert(id){
+  const c=id?D.certs.find(x=>x.id===id):null;
+  CERT=c?{...c}:{id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:''};
+  openView({html:certFormHTML});
+}
+function certFormHTML(){
+  const c=CERT,u=c.photo_path?(D.urls[c.photo_path]||LOCAL[c.photo_path]):'';
+  return subTop(c.id?'修改證照':'新增證照')+`<main><form onsubmit="event.preventDefault();saveCert(this)"><div class="card">
+    <label class="f"><span>證照名稱</span><input class="in" name="name" list="cert-names" maxlength="60" required value="${escAttr(c.name)}" placeholder="例：山岳嚮導證、WFR 野外急救"></label>
+    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
+    <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" name="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
+      <label class="f"><span>發證單位 <i>選填</i></span><input class="in" name="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
+    <div class="grid2"><label class="f"><span>發證日期</span><input class="in" name="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
+      <label class="f"><span>到期日 <i>永久有效免填</i></span><input class="in" name="expires_on" type="date" value="${escAttr(c.expires_on||'')}"></label></div>
+    <span class="muted">證照照片</span>
+    <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="CERT.photo_path='';render()">×</button></div>`
+      :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this)"></label>`}</div>
+    <div class="err" id="c-err"></div>
+    <div class="acts">${c.id?`<button type="button" class="btn d" onclick="delCert()">刪除</button>`:''}<button class="btn p">儲存</button></div>
+  </div></form></main>`;
+}
+function syncCert(){const f=document.querySelector('main form');if(!f)return;Object.assign(CERT,Object.fromEntries(new FormData(f).entries()))}
+async function certPhoto(input){
+  const f=input.files[0];input.value='';if(!f)return;syncCert();toast('上傳中…');
+  try{CERT.photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
+}
+async function saveCert(f){
+  syncCert();const b=f.querySelector('.btn.p');b.disabled=true;
+  try{await api('me:cert',CERT);CERT=null;VIEW=null;await refresh('已儲存')}catch(e){$('c-err').textContent=e.message;b.disabled=false}
+}
+async function delCert(){
+  if(!confirm('確定刪除這張證照？'))return;
+  try{await api('me:certDelete',{id:CERT.id});CERT=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
+}
+</script>
+</body>
+</html>
