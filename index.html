@@ -970,6 +970,35 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .fin-cx-bulk .fin-mix-main input{accent-color:var(--accent);margin:0}
 .fin-cx-in{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-2)}
 .fin-cx-in svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.fin-cx-done{display:inline-flex;align-items:center;gap:5px;margin-left:auto;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border-sub);background:var(--surface);font-size:13px;font-weight:600;color:var(--text-2);cursor:pointer;white-space:nowrap}
+.fin-cx-done input{accent-color:var(--accent);margin:0}
+.fin-cx-done small{font-size:11px;font-weight:500;color:var(--text-muted)}
+.fin-cx-done.on{background:var(--accent-bg);border-color:color-mix(in srgb,var(--accent) 30%,transparent);color:var(--accent)}
+.fin-cx-done+.qt-icon{margin-left:0}
+.fin-cx.done{opacity:.72}
+.fin-cx.done:hover{opacity:1}
+.fin-cx-state{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;padding:10px 12px;border-radius:12px;font-size:13px;font-weight:600}
+.fin-cx-state svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
+.fin-cx-state span{flex:1;min-width:140px}
+.fin-cx-state.todo,.fin-cx-state.pending{background:var(--amber-bg);color:var(--amber-on,#8a6a00)}
+.fin-cx-state.done{background:var(--accent-bg);color:var(--accent)}
+.fin-rf-tag{display:inline-flex;align-items:center;gap:4px;margin-top:4px;padding:1px 8px;border-radius:999px;background:var(--amber-bg);color:var(--amber-on,#8a6a00);font-size:11px;font-weight:700}
+.fin-rf-tag svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.fin-tbl2>tbody>tr.fin-row.flash>td{animation:finFlash 1.8s ease}
+@keyframes finFlash{0%,40%{background:color-mix(in srgb,var(--amber) 28%,transparent)}100%{background:var(--surface-alt)}}
+.rf-badge{display:inline-flex;align-items:center;margin:4px 0 0 6px;padding:2px 9px;border-radius:999px;border:1px solid transparent;font:700 11px var(--font);cursor:pointer;white-space:nowrap;vertical-align:middle}
+.rf-badge.todo,.rf-badge.pending{background:var(--amber-bg);color:var(--amber-on,#8a6a00);border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
+.rf-badge.todo:hover,.rf-badge.pending:hover{background:color-mix(in srgb,var(--amber) 25%,var(--amber-bg))}
+.rf-badge.done{background:none;color:var(--text-muted);font-weight:600}
+.rf-alert{margin:0 0 12px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);background:var(--amber-bg)}
+.rf-alert-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;color:var(--amber-on,#8a6a00);font-size:14px}
+.rf-alert-h span{font-size:12px}
+.rf-alert-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--amber) 25%,transparent)}
+.rf-alert-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
+.rf-alert-t b{font-size:14px;color:var(--text)}
+.rf-alert-t span{font-size:12px;color:var(--text-2)}
+.rf-go{white-space:nowrap;background:var(--surface)!important;color:var(--amber-on,#8a6a00)!important;border:1px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;font-weight:700!important}
+.rf-go:hover{background:color-mix(in srgb,var(--amber) 18%,var(--surface))!important}
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
 @media(max-width:700px){.fin-cx-name{flex:1;width:auto;min-width:0}.fin-cx-top .qt-select{flex:1 1 100%;order:3}.fin-cx-note{flex-basis:100%}.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
 /* 報價系統 */
@@ -1425,6 +1454,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
       <button onclick="setReminderMode('mktg')">行銷重點</button>
     </div>
     <div class="sched-subfilter" id="sched-subfilter"></div>
+    <div id="refund-alert-s"></div>
     <div id="reminder-container"></div>
   </div>
 
@@ -1438,6 +1468,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
     </div>
     <div class="mk-bar" id="mk-bar"></div>
     <div class="mob-list-bar" id="mob-list-bar"></div>
+    <div id="refund-alert"></div>
     <div class="tbl-wrap">
       <table>
         <thead><tr id="thead-row"></tr></thead>
@@ -4982,6 +5013,7 @@ function render(){
   document.getElementById('s-promo').textContent=future.filter(t=>t.promoted>0).length;
 
   renderReminders();
+  renderRefundAlerts();
   if(viewMode==='calendar')renderCal();
   if(viewMode==='mktgview')renderMktgView();
   if(viewMode==='finance')renderFinance();
@@ -5045,7 +5077,7 @@ function render(){
     const depInfoH=t.folderLink?`<a href="${escAttr(t.folderLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" style="font-size:12px">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-size:12px">—</span>';
 
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態">${statusH}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態">${statusH}${finRefundBadge(t)}</td><td class="td-name" style="font-weight:600">${esc(t.name)}</td><td data-label="出團日期">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td data-label="申請日期">${applyDeadH}</td><td data-label="申請倒數"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="報名名單">${excelMainH}</td><td data-label="出團資訊">${depInfoH}</td><td data-label="匯出"><button class="btn btn-s" onclick="event.stopPropagation();exportSingleToWord('${t.id}')" style="font-size:11px;padding:3px 8px;white-space:nowrap">Word</button></td><td data-label="嚮導">${guideH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
@@ -5201,7 +5233,7 @@ async function editApplied(id){
   const next=Math.min(n,t.registered||0);
   store.upd(id,{applied:next});
 }
-async function setStatus(id,val){if(!await ensureEditor()){render();return}store.upd(id,{status:val})}
+async function setStatus(id,val){if(!await ensureEditor()){render();return}const _prev=(trips.find(x=>x.id===id)||{}).status;store.upd(id,{status:val});finCollapsedPrompt(id,_prev)}
 function toggleExpand(id){if(expandedIds.has(id))expandedIds.delete(id);else expandedIds.add(id);render()}
 // 手機版「更多資料」：顯示報名名單／出團資訊／匯出
 function toggleMore(id){if(moreIds.has(id))moreIds.delete(id);else moreIds.add(id);render()}
@@ -5640,7 +5672,7 @@ function saveTrip(e){
   data.equipment=Object.entries(eqMap).map(([item,qty])=>({item,quantity:qty,totalCost:qty*getEquipPrice(item)}));
   const nights=nightsOf(data);
   const lodgeD=collectLodgeDetailRows();
-  if(editId){const cur=trips.find(x=>x.id===editId);data.lodging=resizeLodging(cur&&cur.lodging,nights);for(let i=0;i<data.lodging.length;i++){if(lodgeD[i])Object.assign(data.lodging[i],lodgeD[i])}data.lodgeCost=data.lodging.reduce((s,l)=>s+(l.cost||0),0);data.meal=(cur&&cur.meal)||{book:'no',pay:'no'};store.upd(editId,data);toast('已更新')}else{data.id=genId();data.promoted=0;data.applied=0;data.lodging=resizeLodging(null,nights);for(let i=0;i<data.lodging.length;i++){if(lodgeD[i])Object.assign(data.lodging[i],lodgeD[i])}data.lodgeCost=data.lodging.reduce((s,l)=>s+(l.cost||0),0);data.meal={book:'no',pay:'no'};data.createdAt=Date.now();store.add(data);toast('已新增')}
+  if(editId){const cur=trips.find(x=>x.id===editId);const _prevSt=cur&&cur.status;data.lodging=resizeLodging(cur&&cur.lodging,nights);for(let i=0;i<data.lodging.length;i++){if(lodgeD[i])Object.assign(data.lodging[i],lodgeD[i])}data.lodgeCost=data.lodging.reduce((s,l)=>s+(l.cost||0),0);data.meal=(cur&&cur.meal)||{book:'no',pay:'no'};store.upd(editId,data);toast('已更新');finCollapsedPrompt(cur.id,_prevSt)}else{data.id=genId();data.promoted=0;data.applied=0;data.lodging=resizeLodging(null,nights);for(let i=0;i<data.lodging.length;i++){if(lodgeD[i])Object.assign(data.lodging[i],lodgeD[i])}data.lodgeCost=data.lodging.reduce((s,l)=>s+(l.cost||0),0);data.meal={book:'no',pay:'no'};data.createdAt=Date.now();store.add(data);toast('已新增')}
   closeTrip();
 }
 async function delTrip(id){if(!await ensureEditor())return;const t=trips.find(x=>x.id===id);if(!t)return;if(!confirm(`確定要刪除「${t.name}」嗎？`))return;store.del(id);toast('已刪除')}
@@ -6027,7 +6059,7 @@ function finRowHTML(d){
   const t=d.t,open=finOpen.has(t.id);
   const dr=fmtShort(t.date)+(t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):'')+`（${DAYS[parseD(t.date).getDay()]}）`;
   return`<tr class="fin-row${open?' open':''}" data-fid="${t.id}" onclick="finToggle('${t.id}')">
-      <td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${dr}<span class="fin-st-sm"> ${finStatusPill(t)}</span></span></td>
+      <td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${dr}<span class="fin-st-sm"> ${finStatusPill(t)}</span></span>${(s=>s&&s.k!=='done'?`<span class="fin-rf-tag">${QI.warn}${s.short}</span>`:'')(finRefundState(t))}</td>
       <td class="qt-hide-sm" onclick="event.stopPropagation()">${finStatusSel(t)}</td>
       <td class="r"><b>${d.reg}</b> 人</td>
       <td class="r qt-hide-sm">${finMoney(d.income)}${d.cx.n?`<span class="qt-sub">${d.cx.refundN?`退費 ${d.cx.refundN} 人`:''}${d.cx.refundN&&d.cx.transferN?'・':''}${d.cx.transferN?`轉團 ${d.cx.transferN} 人`:''}</span>`:''}</td>
@@ -6100,11 +6132,12 @@ function finCxRowHTML(t,e){
   const fk=f=>`cx:${e.id}:${f}`,on=f=>`onchange="finCxSet('${t.id}','${e.id}','${f}',this.value)"`;
   const targets=trips.filter(x=>x.id!==t.id&&x.date&&(daysUntil(x.dateEnd||x.date)>=0||x.id===e.to)).sort((a,b)=>a.date<b.date?-1:1);
   const money=(f,v,ph)=>`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${v||v===0&&f==='fee'?v:''}" placeholder="${ph||0}" data-fk="${fk(f)}" ${on(f)}></div>`;
-  return`<div class="fin-cx${tr?' tr':''}">
+  return`<div class="fin-cx${tr?' tr':''}${e.done?' done':''}">
     <div class="fin-cx-top">
       <input class="qt-cell fin-cx-name" value="${escAttr(e.name||'')}" placeholder="姓名" data-fk="${fk('name')}" ${on('name')}>
       <select class="qt-select sm" data-fk="${fk('reason')}" ${on('reason')}>${FIN_CX_REASONS.map(r=>`<option value="${r.k}"${e.reason===r.k?' selected':''}>${r.label}</option>`).join('')}</select>
       <div class="fin-seg"><button class="${tr?'':'on'}" onclick="finCxSet('${t.id}','${e.id}','action','refund')">退費</button><button class="${tr?'on':''}" onclick="finCxSet('${t.id}','${e.id}','action','transfer')">轉團</button></div>
+      <label class="fin-cx-done${e.done?' on':''}" title="${e.done&&e.doneAt?'完成日期 '+e.doneAt:''}"><input type="checkbox" ${e.done?'checked':''} onchange="finCxSet('${t.id}','${e.id}','done',this.checked)">${tr?'已轉團':'已退款'}${e.done&&e.doneAt?`<small>${e.doneAt.slice(5).replace('-','/')}</small>`:''}</label>
       <button class="qt-icon del" title="刪除" onclick="finCxDel('${t.id}','${e.id}')">${QI.trash}</button>
     </div>
     <div class="fin-cx-bot">
@@ -6124,7 +6157,9 @@ function finCxHTML(d){
       ${cx.transferN?`<span>轉團 ${cx.transferN} 人・轉出 <b>${finMoney(cx.transferOut)}</b></span>`:''}
     </div>`:'';
   const tin=trips.filter(x=>x.id!==t.id).flatMap(x=>finCxList(x).filter(e=>e.action==='transfer'&&e.to===t.id).map(e=>({e,x})));
-  return`<div class="fin-sub-h refund">退費／轉團${cx.deduct?`<span>-${finMoney(cx.deduct)}</span>`:''}</div>
+  const rs=finRefundState(t);
+  const stH=rs?`<div class="fin-cx-state ${rs.k}">${rs.k==='done'?QI.ok:QI.warn}<span>${rs.text}</span>${list.length?(rs.k==='done'?`<button class="qt-btn sm" onclick="finCxDoneAll('${t.id}',false)">取消全部完成</button>`:`<button class="qt-btn sm pri" onclick="finCxDoneAll('${t.id}',true)">${QI.ok}全部確認已完成</button>`):''}</div>`:'';
+  return`<div class="fin-sub-h refund">退費／轉團${cx.deduct?`<span>-${finMoney(cx.deduct)}</span>`:''}</div>${stH}
     <div class="qt-hint" style="margin-top:4px">抽籤未中、已中籤但天氣不佳：退費扣手續費 $${FIN_CX_FEE}／人；免抽籤天氣不佳：全額退。轉團不退錢，這筆團費從這團的收入扣掉。</div>
     ${list.map(e=>finCxRowHTML(t,e)).join('')}
     ${sumH}
@@ -6167,6 +6202,7 @@ async function finCxSet(id,eid,f,v){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;
   const e=finCxEnsure(t).find(x=>x.id===eid);if(!e)return;
+  if(f==='done'){if(v){e.done=true;e.doneAt=dateStr(today())}else{delete e.done;delete e.doneAt}finPersist(t);finRefreshTrip(id);renderRefundAlerts();return}
   if(f==='paid'||f==='fee')e[f]=fNum(v);
   else if(f==='name'||f==='note')e[f]=v.trim();
   else e[f]=v;
@@ -6180,6 +6216,65 @@ async function finCxDel(id,eid){
   const e=finCxEnsure(t).find(x=>x.id===eid);
   if(e&&(e.name||e.paid)&&!confirm(`刪除「${e.name||'未填姓名'}」的${e.action==='transfer'?'轉團':'退費'}紀錄？`))return;
   t.fin.refunds=t.fin.refunds.filter(x=>x.id!==eid);finPersist(t);finRefreshTrip(id);
+}
+// ── 倒團退費提醒：團務列表提醒、確認退費、跳到收支總覽 ──
+// 回傳 null＝不用提醒；todo＝倒團但還沒登記任何退費；pending＝有人還沒退／轉；done＝全部完成
+function finRefundState(t){
+  const list=finCxList(t),col=t.status==='collapsed';
+  if(!list.length){
+    if(!col||!((t.registered||0)>0||finCxNames(t).length))return null;
+    return{k:'todo',text:'倒團：還沒登記退費',short:'待退費'};
+  }
+  const done=list.filter(e=>e.done).length,left=list.length-done;
+  if(left)return{k:'pending',done,need:list.length,text:`退費／轉團還有 ${left} 人未完成（${done}/${list.length}）`,short:`待退費 ${left} 人`};
+  return{k:'done',done,need:list.length,text:'退費已完成',short:'已退費'};
+}
+function finRefundBadge(t){
+  const s=finRefundState(t);if(!s)return'';
+  return`<button class="rf-badge ${s.k}" onclick="event.stopPropagation();finGoTrip('${t.id}')" title="${escAttr(s.text)}，點一下到收支總覽">${s.k==='done'?'✓ ':''}${s.short}${s.k==='done'?'':' →'}</button>`;
+}
+function renderRefundAlerts(){
+  const list=trips.filter(t=>{const s=finRefundState(t);return s&&s.k!=='done'}).sort((a,b)=>a.date<b.date?-1:1);
+  const h=list.length?`<div class="rf-alert">
+      <div class="rf-alert-h"><b>⚠ 退費待處理</b><span>${list.length} 團</span></div>
+      ${list.map(t=>{const s=finRefundState(t);return`<div class="rf-alert-row">
+        <div class="rf-alert-t"><b>${esc(t.name)}</b><span>${fmtShort(t.date)}${t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):''}・${s.text}</span></div>
+        <button class="btn btn-s rf-go" onclick="finGoTrip('${t.id}')">前往收支總覽處理 →</button></div>`}).join('')}
+    </div>`:'';
+  ['refund-alert','refund-alert-s'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=h});
+}
+// 跳到收支總覽並展開這一團（月份、分頁、頁碼都切到看得到它的位置）
+function finGoTrip(id){
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  finMonth=finMonthKey(t)||null;finTab='all';finStatus='';finSearch='';finOpen.add(id);
+  const idx=finListData().findIndex(d=>d.t.id===id);
+  finPage=idx>=0?Math.floor(idx/FIN_PAGE_SIZE)+1:1;
+  setView('finance');
+  setTimeout(()=>{
+    const row=document.querySelector(`tr[data-fid="${id}"]`);if(!row)return;
+    const target=document.querySelector(`tr[data-fdet="${id}"] .fin-cx-box`)||row;
+    const y=target.getBoundingClientRect().top+window.scrollY-80;
+    window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
+    row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1800);
+  },60);
+}
+// 狀態剛改成倒團時，問要不要去登記退費
+function finCollapsedPrompt(id,prev){
+  setTimeout(()=>{
+    const t=trips.find(x=>x.id===id);if(!t||t.status!=='collapsed'||prev==='collapsed')return;
+    const s=finRefundState(t);if(!s||s.k==='done')return;
+    if(confirm(`「${t.name}」已改成倒團。\n要現在到收支總覽登記退費嗎？`))finGoTrip(id);
+  },300);
+}
+async function finCxDoneAll(id,on){
+  if(!await ensureEditor())return;
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  const list=finCxEnsure(t);if(!list.length)return;
+  const left=list.filter(e=>!e.done);
+  if(on&&!confirm(`確認 ${left.length} 位都已經退款／轉團完成？`))return;
+  const today_=dateStr(today());
+  list.forEach(e=>{if(on){if(!e.done){e.done=true;e.doneAt=today_}}else{delete e.done;delete e.doneAt}});
+  finPersist(t);finRefreshTrip(id);renderRefundAlerts();
 }
 // ── 展開的明細 ──
 function finInpHTML(t,fk,val,ph){return`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${val||''}" placeholder="${ph||0}" data-fk="${fk}" onchange="finSet('${t.id}','${fk}',this.value)"></div>`}
@@ -6213,6 +6308,7 @@ function finDetailHTML(d){
     return`<div class="fin-li"><span class="fin-li-l">${x.label}${x.ro?finSyncTag:''}</span><span class="fin-li-v">${val}${x.hint?`<span class="qt-sub">${x.hint}</span>`:''}</span></div>`;
   }).join('');
   return`<div class="fin-det-grid">
+    ${t.status==='collapsed'?`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`:''}
     <div class="fin-det-box">
       <div class="fin-det-h"><b>支出</b><span class="fin-det-tot exp">${finMoney(d.expense)}</span></div>
       ${expRows}
@@ -6232,7 +6328,7 @@ function finDetailHTML(d){
         <div class="qt-sum-row"><span>損益</span><b class="${d.profit<0?'exp':'inc'}">${finMoney(d.profit,true)}</b></div>
       </div>
     </div>
-    <div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>
+    ${t.status==='collapsed'?'':`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`}
     <div class="fin-det-box fin-det-wide">${finCompareHTML(d)}</div>
     <div class="fin-det-wide fin-det-acts"><button class="qt-btn sm" onclick="openEdit('${t.id}')">${FIN_I.edit}編輯團務（團費、住宿、裝備、代揹…）</button></div>
   </div>`;
