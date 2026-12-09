@@ -77,6 +77,15 @@ textarea.in{resize:vertical;min-height:64px}
 .add-ph{width:64px;height:64px;border-radius:8px;border:1.5px dashed var(--leaf);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--leaf);font-size:11px;background:#fff;cursor:pointer}
 .add-ph b{font-size:20px;line-height:1}
 .add-ph input{display:none}
+.cert-blk-h{margin-bottom:6px}.cert-blk-h b{color:var(--brand)}
+.link-x{border:none;background:none;color:var(--red);font:600 13px var(--font);cursor:pointer;padding:4px}
+.add-blk{border-style:dashed;margin-bottom:12px}
+.seg2{display:flex;gap:8px;margin-bottom:12px}.seg2 button{flex:1;height:42px;border-radius:999px;border:1px solid var(--border);background:#fff;font:600 14px var(--font);color:var(--ink-2);cursor:pointer}
+.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.opt{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font:500 13px var(--font);color:var(--ink-2);cursor:pointer}
+.opt.on{background:var(--mist);border-color:var(--green);color:var(--green);font-weight:700}
+.opt.on::before{content:'✓ '}
 .total{display:flex;align-items:baseline;justify-content:space-between;background:var(--brand);color:var(--cream);border-radius:12px;padding:12px 16px;margin:6px 0 14px}
 .total b{font-size:22px;color:var(--gold)}
 .money{font-variant-numeric:tabular-nums;font-weight:700}
@@ -477,6 +486,7 @@ function meHTML(){
     ${plans.map(x=>`<div class="card" onclick="editPlan('${x.id}')" style="cursor:pointer"><div class="row"><b>${esc(x.name)}</b><span class="sp"></span><span class="pill">準備中</span></div>
       <div class="cert-exp">${x.planned_month?`預計 ${esc(fm(x.planned_month))} 報考`:'報考時間未定'}</div>${x.note?`<div class="meta">${esc(x.note)}</div>`:''}</div>`).join('')}
     <button class="btn block" onclick="editPlan()">＋ 新增想考的證照</button>
+    ${photoHTML()}
     <h2>基本資料 <small>入園申請、保險會用到</small></h2>
     <div class="card"><form onsubmit="event.preventDefault();saveProfile(this)">
       <label class="f"><span>Email（登入帳號）</span><input class="in" value="${escAttr(g.email)}" disabled></label>
@@ -502,30 +512,66 @@ async function saveProfile(f){
   const b=f.querySelector('button');b.disabled=true;
   try{await api('me:profile',body);await refresh('已儲存')}catch(e){$('p-err').textContent=e.message;b.disabled=false}
 }
-let CERT=null;
+// 證照表單：修改一次一張；新增可以一次填好幾張（CERTS 陣列）
+let CERTS=null,CERT_EDIT=false;
+const blankCert=()=>({id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:'',permanent:false});
 function editCert(id){
   const c=id?D.certs.find(x=>x.id===id):null;
-  CERT=c?{...c,permanent:!c.expires_on}:{id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:'',permanent:false};
+  CERT_EDIT=!!c;CERTS=c?[{...c,permanent:!c.expires_on}]:[blankCert()];
   openView({html:certFormHTML});
 }
-function certFormHTML(){
-  const c=CERT,u=c.photo_path?(D.urls[c.photo_path]||LOCAL[c.photo_path]):'';
-  return subTop(c.id?'修改證照':'新增證照')+`<main><form onsubmit="event.preventDefault();saveCert(this)"><div class="card">
-    <label class="f"><span>證照名稱</span><input class="in" name="name" list="cert-names" maxlength="60" required value="${escAttr(c.name)}" placeholder="例：高山嚮導證、WFR 野外急救技術員"></label>
-    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
-    <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" name="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
-      <label class="f"><span>發證單位 <i>選填</i></span><input class="in" name="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
-    <div class="grid2"><label class="f"><span>發證日期</span><input class="in" name="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
-      <label class="f"><span>到期日</span><input class="in" name="expires_on" type="date" value="${c.permanent?'':escAttr(c.expires_on||'')}" ${c.permanent?'disabled':'required'}></label></div>
-    <label class="chk"><input type="checkbox" ${c.permanent?'checked':''} onchange="syncCert();CERT.permanent=this.checked;if(this.checked)CERT.expires_on='';render()">這張證照永久有效，沒有到期日</label>
+function certBlockHTML(c,i){
+  const u=c.photo_path?(D.urls[c.photo_path]||LOCAL[c.photo_path]):'',n=CERTS.length;
+  return`<div class="card cert-blk" data-i="${i}">
+    ${n>1?`<div class="row cert-blk-h"><b>第 ${i+1} 張</b><span class="sp"></span><button type="button" class="link-x" onclick="rmCertBlk(${i})">移除</button></div>`:''}
+    <label class="f"><span>證照名稱</span><input class="in" data-k="name" list="cert-names" maxlength="60" required value="${escAttr(c.name)}" placeholder="例：高山嚮導證、WFR 野外急救技術員"></label>
+    <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" data-k="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
+      <label class="f"><span>發證單位 <i>選填</i></span><input class="in" data-k="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
+    <div class="grid2"><label class="f"><span>發證日期</span><input class="in" data-k="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
+      <label class="f"><span>到期日</span><input class="in" data-k="expires_on" type="date" value="${c.permanent?'':escAttr(c.expires_on||'')}" ${c.permanent?'disabled':'required'}></label></div>
+    <label class="chk"><input type="checkbox" ${c.permanent?'checked':''} onchange="syncCert();CERTS[${i}].permanent=this.checked;if(this.checked)CERTS[${i}].expires_on='';render()">這張證照永久有效，沒有到期日</label>
     <span class="muted">證照照片</span>
-    <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="CERT.photo_path='';render()">×</button></div>`
-      :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this)"></label>`}</div>
-    <div class="err" id="c-err"></div>
-    <div class="acts">${c.id?`<button type="button" class="btn d" onclick="delCert()">刪除</button>`:''}<button class="btn p">儲存</button></div>
-  </div></form></main>`;
+    <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="syncCert();CERTS[${i}].photo_path='';render()">×</button></div>`
+      :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this,${i})"></label>`}</div>
+  </div>`;
 }
-function syncCert(){const f=document.querySelector('main form');if(!f)return;Object.assign(CERT,Object.fromEntries(new FormData(f).entries()))}
+function certFormHTML(){
+  const n=CERTS.length;
+  return subTop(CERT_EDIT?'修改證照':'新增證照')+`<main><form onsubmit="event.preventDefault();saveCert(this)">
+    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
+    ${CERTS.map(certBlockHTML).join('')}
+    ${CERT_EDIT?'':`<button type="button" class="btn block add-blk" onclick="addCertBlk()">＋ 再加一張證照</button>`}
+    <div class="err" id="c-err"></div>
+    <div class="acts">${CERT_EDIT?`<button type="button" class="btn d" onclick="delCert()">刪除</button>`:''}<button class="btn p">${!CERT_EDIT&&n>1?`儲存 ${n} 張證照`:'儲存'}</button></div>
+  </form></main>`;
+}
+function syncCert(){document.querySelectorAll('main .cert-blk').forEach(b=>{const c=CERTS[+b.dataset.i];if(!c)return;b.querySelectorAll('[data-k]').forEach(el=>{if(!el.disabled)c[el.dataset.k]=el.value})})}
+function addCertBlk(){syncCert();CERTS.push(blankCert());render();const bs=document.querySelectorAll('main .cert-blk');const last=bs[bs.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'start'});const i=last.querySelector('[data-k=name]');i&&setTimeout(()=>i.focus(),300)}}
+function rmCertBlk(i){syncCert();const c=CERTS[i];if((c.name||c.expires_on||c.photo_path)&&!confirm(`移除第 ${i+1} 張證照？`))return;CERTS.splice(i,1);render()}
+// ── 攝影 ──
+const PHOTO_GEAR_DEF=['手機','相機（單眼／微單）','運動攝影機（GoPro 等）','空拍機','360 相機','穩定器'];
+const PHOTO_SKILLS_DEF=['拍照','錄影','剪輯短影音','修圖','空拍'];
+let PH=null; // 編輯中的攝影資料
+function photoHTML(){
+  const g=D.guide;if(!PH)PH={photo_ok:g.photo_ok??null,photo_gear:[...(g.photo_gear||[])],photo_skills:[...(g.photo_skills||[])],photo_note:g.photo_note||''};
+  const gear=(CFG&&CFG.photo_gear)||PHOTO_GEAR_DEF,skills=(CFG&&CFG.photo_skills)||PHOTO_SKILLS_DEF;
+  const chip=(k,v)=>`<button type="button" class="opt${PH[k].includes(v)?' on':''}" onclick="phToggle('${k}',${js(v)})">${esc(v)}</button>`;
+  return`<h2>攝影</h2>
+    <p class="hint">帶團時可以幫忙拍照、錄影嗎？入野門會優先請你支援需要拍攝的團</p>
+    <div class="card">
+      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可以幫忙拍</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">先不用</button></div>
+      ${PH.photo_ok?`<span class="muted">有哪些器材 <i>可複選</i></span><div class="opts">${gear.map(v=>chip('photo_gear',v)).join('')}</div>
+        <span class="muted">會哪些 <i>可複選</i></span><div class="opts">${skills.map(v=>chip('photo_skills',v)).join('')}</div>
+        <label class="f"><span>補充 <i>選填</i></span><input class="in" id="ph-note" maxlength="300" value="${escAttr(PH.photo_note)}" placeholder="例：有空拍機操作證、作品集連結、擅長人像"></label>`:''}
+      <div class="err" id="ph-err"></div>
+      <button class="btn p block" onclick="savePhoto(this)" ${PH.photo_ok===null?'disabled':''}>儲存</button>
+    </div>`;
+}
+function phToggle(k,v){const n=$('ph-note');if(n)PH.photo_note=n.value;const a=PH[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()}
+async function savePhoto(b){
+  const n=$('ph-note');if(n)PH.photo_note=n.value;b.disabled=true;
+  try{await api('me:photo',PH);PH=null;await refresh('已儲存')}catch(e){$('ph-err').textContent=e.message;b.disabled=false}
+}
 // ── 進修計畫（準備考取的證照）──
 let PLAN=null;
 const fm=d=>{const[y,m]=String(d).split('-');return`${y} 年 ${+m} 月`};
@@ -553,17 +599,24 @@ async function delPlan(){
   if(!confirm('確定刪除？'))return;
   try{await api('me:planDelete',{id:PLAN.id});PLAN=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
 }
-async function certPhoto(input){
+async function certPhoto(input,i){
   const f=input.files[0];input.value='';if(!f)return;syncCert();toast('上傳中…');
-  try{CERT.photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
+  try{CERTS[i].photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
 }
+// 一張一張送出；送成功的就從表單拿掉，失敗的留著讓嚮導改完再按一次
 async function saveCert(f){
-  syncCert();const b=f.querySelector('.btn.p');b.disabled=true;
-  try{await api('me:cert',CERT);CERT=null;VIEW=null;await refresh('已儲存')}catch(e){$('c-err').textContent=e.message;b.disabled=false}
+  syncCert();const b=f.querySelector('.btn.p');b.disabled=true;$('c-err').textContent='';
+  const total=CERTS.length;let ok=0;
+  for(let i=0;i<CERTS.length;){
+    const c=CERTS[i];
+    try{await api('me:cert',c);ok++;if(CERT_EDIT)break;CERTS.splice(i,1)}
+    catch(e){if(ok)await load();else render();$('c-err').textContent=(total>1?`「${c.name||'第 '+(i+1)+' 張'}」：`:'')+e.message+(ok?`（另外 ${ok} 張已經存好了）`:'');const bl=document.querySelector(`main .cert-blk[data-i="${i}"]`);bl&&bl.scrollIntoView({block:'center'});return}
+  }
+  CERTS=null;VIEW=null;await refresh(ok>1?`已儲存 ${ok} 張證照`:'已儲存');
 }
 async function delCert(){
   if(!confirm('確定刪除這張證照？'))return;
-  try{await api('me:certDelete',{id:CERT.id});CERT=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
+  try{await api('me:certDelete',{id:CERTS[0].id});CERTS=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
 }
 </script>
 </body>

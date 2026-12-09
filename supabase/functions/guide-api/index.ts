@@ -4,6 +4,7 @@
 //   { action:'me', id_token }                  → 自己的資料、證照、排班、可出團日期、報帳單、可選的團
 //   { action:'me:profile', id_token, ... }     → 修改自己的基本資料與匯款帳戶
 //   { action:'me:cert' | 'me:certDelete' }     → 新增／修改／刪除自己的證照
+//   { action:'me:photo', photo_ok, photo_gear[], photo_skills[], photo_note } → 攝影能力
 //   { action:'me:plan' | 'me:planDelete' }     → 新增／修改／刪除準備考取的證照
 //   { action:'me:avail', days:[{day,status}] } → 標記可出團日期（status: ok / no / ''＝清除）
 //   { action:'me:shift', id, status, note }    → 回覆排班（confirmed / declined）
@@ -238,7 +239,10 @@ async function currentGuide(token: unknown) {
 }
 
 // ── 嚮導前台 ──
-const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level";
+const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level,photo_ok,photo_gear,photo_skills,photo_note";
+const PHOTO_GEAR = ["手機", "相機（單眼／微單）", "運動攝影機（GoPro 等）", "空拍機", "360 相機", "穩定器"];
+const PHOTO_SKILLS = ["拍照", "錄影", "剪輯短影音", "修圖", "空拍"];
+const pickList = (v: unknown, allow: string[]) => (Array.isArray(v) ? v : []).map((x) => str(x, 30)).filter((x, i, a) => allow.includes(x) && a.indexOf(x) === i);
 
 async function claimsWithItems(filter: { guideId?: string }) {
   let q = db.from("guide_claims").select("*").order("submitted_at", { ascending: false });
@@ -484,6 +488,14 @@ async function guideAction(action: string, b: Record<string, any>) {
     case "me:certDelete":
       await deleteCert(g.id, uuid(b.id));
       return { ok: true };
+    case "me:photo": {
+      const ok = b.photo_ok === true ? true : b.photo_ok === false ? false : null;
+      must(await db.from("guides").update({
+        photo_ok: ok, photo_gear: ok ? pickList(b.photo_gear, PHOTO_GEAR) : [], photo_skills: ok ? pickList(b.photo_skills, PHOTO_SKILLS) : [],
+        photo_note: ok ? strOrNull(b.photo_note, 300) : null, updated_at: new Date().toISOString(),
+      }).eq("id", g.id));
+      return { ok: true };
+    }
     case "me:plan":
       await savePlan(g.id, b);
       return { ok: true };
@@ -683,7 +695,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
-    if (action === "config") return json({ google_client_id: GOOGLE_CLIENT_ID, categories: CLAIM_CATEGORIES });
+    if (action === "config") return json({ google_client_id: GOOGLE_CLIENT_ID, categories: CLAIM_CATEGORIES, photo_gear: PHOTO_GEAR, photo_skills: PHOTO_SKILLS });
     if (action === "me" || action.startsWith("me:")) return json(await guideAction(action, body));
     if (action.startsWith("admin:")) {
       await checkAdmin(req);
