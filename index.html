@@ -5298,46 +5298,147 @@ function removeStartPointGroup(idx){
   existing.splice(idx,1);
   renderStartPoints({startPoints:existing});
 }
+// ── 參加者名單：轉團／待轉團／取消（報名表來的人會寫回報名回覆試算表＝雙向同步）──
+const WB_API=SB_URL+'/functions/v1/sheet-writeback';
+let plRows=[],plPending=[],plOps=[];
+async function wbApi(action,body={}){
+  let pw=adminPw();
+  if(!pw){pw=(prompt('請輸入後台密碼（寫回報名表用）')||'').trim();if(!pw)throw new Error('沒有輸入後台密碼');try{localStorage.setItem('hk-admin-pw',pw)}catch{}}
+  const res=await fetch(WB_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-admin-pw':pw},body:JSON.stringify({action,...body})});
+  const j=await res.json().catch(()=>({}));
+  if(res.status===401){try{localStorage.removeItem('hk-admin-pw')}catch{}throw new Error(j.error||'後台密碼錯誤')}
+  if(!res.ok)throw new Error(j.error||'連線失敗（'+res.status+'）');
+  return j;
+}
+// 報名表的「出團日期」寫法：2027/1/14、2027/1/14-16、2027/1/30-2/1、2026/12/31-2027/1/2
+function sheetDate(t){
+  const [y,m,d]=t.date.split('-').map(Number);let s=`${y}/${m}/${d}`;
+  const e=t.dateEnd&&t.dateEnd!==t.date?t.dateEnd.split('-').map(Number):null;
+  if(e)s+='-'+(e[0]!==y?`${e[0]}/${e[1]}/${e[2]}`:e[1]!==m?`${e[1]}/${e[2]}`:`${e[2]}`);
+  return s;
+}
+const OP_LABEL={transfer:'轉團',pending:'待轉團',cancel:'取消'};
+function opBadge(name){
+  const o=plOps.filter(x=>x.name===name).pop();if(!o)return'';
+  const what=OP_LABEL[o.op]+(o.value?` ${o.value}`:'');
+  if(o.status==='failed')return`<span style="color:var(--red);margin-left:6px">⚠️ ${esc(what)} 寫回報名表失敗：${esc(o.error||'')} <a href="#" onclick="wbDismiss(${o.id});return false">已手動處理</a></span>`;
+  return`<span style="color:var(--amber,#b7791f);margin-left:6px">⏳ ${esc(what)}，等待寫回報名表</span>`;
+}
 function renderParticipantList(t){
   const el=document.getElementById('f-participant-list');if(!el)return;
+  const cur=editId?trips.find(x=>x.id===editId):null;
+  const members=(cur&&cur.members)||[];
   const sp=t.startPoints||[];
-  const allNames=[];
-  sp.forEach((p,gi)=>p.names.forEach(n=>{if(n)allNames.push({name:n,place:p.place,gi})}));
-  if(!allNames.length){el.innerHTML='<div style="font-size:12px;color:var(--text-muted);margin-top:4px">尚無參加者（由報名表自動同步）</div>';return}
-  el.innerHTML=`<div style="margin-top:6px"><label style="font-size:13px;font-weight:600;color:var(--text)">參加者名單（${allNames.length} 人，自動同步）</label>`
+  plRows=[];
+  sp.forEach((p,gi)=>p.names.forEach(n=>{if(n)plRows.push({name:n,place:p.place,gi,m:members.find(x=>x.name===n)||null})}));
+  // 報名表沒有出發地點那題（例：富士山）→ 名單直接用同步來的報名名單
+  if(!sp.length)members.forEach(m=>plRows.push({name:m.name,place:'',gi:-1,m}));
+  plPending=(cur&&cur.transferPending)||[];
+  const btn=(fn,i,label,red)=>`<button type="button" class="btn btn-s" style="font-size:11px;padding:2px 8px${red?';color:var(--red)':''}" onclick="${fn}(${i})">${label}</button>`;
+  const row=(inner)=>`<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 8px;background:var(--surface);border:1px solid var(--border-sub);border-radius:6px;font-size:12px">${inner}</div>`;
+  let h='';
+  if(!plRows.length)h+='<div style="font-size:12px;color:var(--text-muted);margin-top:4px">尚無參加者（由報名表自動同步）</div>';
+  else h+=`<div style="margin-top:6px"><label style="font-size:13px;font-weight:600;color:var(--text)">參加者名單（${plRows.length} 人，自動同步）</label>`
+    +`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">報名表來的人按「轉團／待轉團／取消」會直接改報名回覆試算表（出團日期、刪除線）</div>`
     +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
-    +allNames.map(p=>`<div style="display:flex;align-items:center;gap:6px;padding:4px 8px;background:var(--surface);border:1px solid var(--border-sub);border-radius:6px;font-size:12px"><span style="flex:1"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span></span><button type="button" class="btn btn-s" style="font-size:11px;padding:2px 8px" onclick="transferParticipant('${esc(p.name)}',${p.gi})">轉團</button><button type="button" class="btn btn-s" style="font-size:11px;padding:2px 8px;color:var(--red)" onclick="cancelParticipant('${esc(p.name)}',${p.gi})">取消</button></div>`).join('')
+    +plRows.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span>${p.m?'':'<span style="color:var(--text-muted);margin-left:6px">（不在報名表）</span>'}${opBadge(p.name)}</span>`
+      +btn('transferParticipant',i,'轉團')+(p.m?btn('pendingParticipant',i,'待轉團'):'')+btn('cancelParticipant',i,p.m?'取消／退費':'取消',1))).join('')
     +`</div></div>`;
+  if(plPending.length)h+=`<div style="margin-top:10px"><label style="font-size:13px;font-weight:600;color:var(--text)">待轉團（${plPending.length} 人，不算人數）</label>`
+    +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
+    +plPending.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">出團日期 ${esc(p.mark)}・原報名 ${esc(p.from)}</span>${opBadge(p.name)}</span>`
+      +btn('transferPendingPerson',i,'轉團')+btn('cancelPendingPerson',i,'取消／退費',1))).join('')
+    +`</div></div>`;
+  el.innerHTML=h;
+  if(cur&&(members.length||plPending.length))loadWbOps(cur.id,t);
 }
-function transferParticipant(name,gi){
+async function loadWbOps(id,t){
+  if(!adminPw())return;   // 還沒輸入過後台密碼就不查（避免一打開就跳密碼視窗）
+  try{const j=await wbApi('list',{trip_id:id});if(editId!==id)return;const changed=JSON.stringify(j.ops||[])!==JSON.stringify(plOps);plOps=j.ops||[];if(changed)renderParticipantList(t)}
+  catch(e){console.warn('sheet-writeback list',e)}
+}
+async function wbDismiss(id){try{await wbApi('dismiss',{id});plOps=plOps.filter(o=>o.id!==id);renderParticipantList({startPoints:collectStartPoints()})}catch(e){alert(e.message)}}
+// 送出寫回：成功就重新載入（試算表已改好並重新同步，後台名單、人數、租借、餐食都更新了）
+async function wbSend(person,op,value,label){
+  const id=editId;
+  toast('寫回報名表中…');
+  let j;
+  try{j=await wbApi('queue',{trip_id:id,sheet:person.sheet,row:person.row,name:person.name,op,value})}
+  catch(e){alert('寫回報名表失敗：'+e.message);return}
+  if(j.status==='done'){
+    toast(`已更新報名表：${label}`);
+    await loadTrips();
+    if(editId===id&&document.getElementById('ov-trip').classList.contains('show'))openEdit(id);
+  }else if(j.status==='failed'){alert(`報名表沒有改成功：${j.error||''}\n請直接到試算表修改。`)}
+  else toast(`已記下「${label}」，報名表程式會在 10 分鐘內寫回`);
+  plOps=[];loadWbOps(id,{startPoints:collectStartPoints()});
+}
+function pickTarget(t,name,includeSelf){
+  const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
+  const list=trips.filter(x=>x.name===t.name&&(includeSelf||x.id!==t.id)&&(x.dateEnd||x.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
+  if(!list.length){alert('沒有同名稱、尚未出發的梯次可以轉入');return null}
+  const options=list.map((s,i)=>`${i+1}. ${fmtRange(s.date,s.dateEnd)}（${s.registered||0}/${s.capacity}人）`).join('\n');
+  const choice=prompt(`將「${name}」轉到哪一個梯次？\n\n${options}`,'1');
+  if(!choice)return null;
+  const idx=parseInt(choice)-1;
+  return list[idx]||null;
+}
+const RELOAD_NOTE='\n\n（改完後編輯視窗會重新載入，還沒儲存的修改請先儲存）';
+function transferParticipant(i){
   if(!editId)return;
   const t=trips.find(x=>x.id===editId);if(!t)return;
-  const sameName=trips.filter(x=>x.name===t.name&&x.id!==editId);
-  if(!sameName.length){alert('沒有同名稱的其他梯次可以轉入');return}
-  const options=sameName.map((s,i)=>`${i+1}. ${fmtRange(s.date,s.dateEnd)}（${s.registered||0}/${s.capacity}人）`).join('\n');
-  const choice=prompt(`將「${name}」轉到哪一個梯次？\n\n${options}`,'1');
-  if(!choice)return;
-  const idx=parseInt(choice)-1;
-  if(isNaN(idx)||idx<0||idx>=sameName.length)return;
-  const target=sameName[idx];
+  const p=plRows[i];if(!p)return;
+  const target=pickTarget(t,p.name,false);if(!target)return;
+  if(p.m){
+    const v=sheetDate(target);
+    if(!confirm(`把「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會改成 ${v}。`+RELOAD_NOTE))return;
+    wbSend(p.m,'transfer',v,`${p.name} 轉到 ${v}`);return;
+  }
+  // 不在報名表的人：只改後台
   const sp=collectStartPoints();
-  if(sp[gi]){sp[gi].names=sp[gi].names.filter(n=>n!==name);sp[gi].count=sp[gi].names.length;if(!sp[gi].names.length&&!sp[gi].place)sp.splice(gi,1)}
+  if(sp[p.gi]){sp[p.gi].names=sp[p.gi].names.filter(n=>n!==p.name);sp[p.gi].count=sp[p.gi].names.length;if(!sp[p.gi].names.length&&!sp[p.gi].place)sp.splice(p.gi,1)}
   renderStartPoints({startPoints:sp});
   const tsp=JSON.parse(JSON.stringify(target.startPoints||[]));
-  if(tsp.length){tsp[0].names.push(name);tsp[0].count=tsp[0].names.length}else{tsp.push({place:'待確認',count:1,names:[name]})}
-  const tReg=(target.registered||0)+1;
-  store.upd(target.id,{startPoints:tsp,registered:tReg});
+  if(tsp.length){tsp[0].names.push(p.name);tsp[0].count=tsp[0].names.length}else{tsp.push({place:'待確認',count:1,names:[p.name]})}
+  store.upd(target.id,{startPoints:tsp,registered:(target.registered||0)+1});
   renderParticipantList({startPoints:sp});
-  toast(`已將「${name}」轉到 ${fmtRange(target.date,target.dateEnd)}`);
+  toast(`已將「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}`);
 }
-function cancelParticipant(name,gi){
+function defaultPendingYear(){const d=new Date(Date.now()+8*3600000);return d.getUTCFullYear()+(d.getUTCMonth()>=9?1:0)}
+function pendingParticipant(i){
+  const p=plRows[i];if(!p||!p.m)return;
+  let v=prompt(`「${p.name}」確定要轉團、還沒決定哪一梯？\n報名表的出團日期會寫成下面的內容（年份加問號）：`,`${defaultPendingYear()}?`);
+  if(v==null)return;
+  v=v.trim().replace('？','?');
+  if(!/^\d{4}\?$/.test(v)){alert('請填年份加問號，例：2027?');return}
+  if(!confirm(`把「${p.name}」改成待轉團（出團日期 ${v}）？這梯人數會少 1。`+RELOAD_NOTE))return;
+  wbSend(p.m,'pending',v,`${p.name} 待轉團 ${v}`);
+}
+function cancelParticipant(i){
   if(!editId)return;
-  if(!confirm(`確定要取消「${name}」的報名嗎？`))return;
+  const p=plRows[i];if(!p)return;
+  if(p.m){
+    if(!confirm(`確定「${p.name}」取消／退費？\n報名表那一列會加上刪除線。`+RELOAD_NOTE))return;
+    wbSend(p.m,'cancel',null,`${p.name} 取消`);return;
+  }
+  if(!confirm(`確定要取消「${p.name}」的報名嗎？`))return;
   const sp=collectStartPoints();
-  if(sp[gi]){sp[gi].names=sp[gi].names.filter(n=>n!==name);sp[gi].count=sp[gi].names.length;if(!sp[gi].names.length&&!sp[gi].place)sp.splice(gi,1)}
+  if(sp[p.gi]){sp[p.gi].names=sp[p.gi].names.filter(n=>n!==p.name);sp[p.gi].count=sp[p.gi].names.length;if(!sp[p.gi].names.length&&!sp[p.gi].place)sp.splice(p.gi,1)}
   renderStartPoints({startPoints:sp});
   renderParticipantList({startPoints:sp});
-  toast(`已取消「${name}」的報名`);
+  toast(`已取消「${p.name}」的報名`);
+}
+function transferPendingPerson(i){
+  const t=trips.find(x=>x.id===editId);const p=plPending[i];if(!t||!p)return;
+  const target=pickTarget(t,p.name,true);if(!target)return;
+  const v=sheetDate(target);
+  if(!confirm(`把「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會從 ${p.mark} 改成 ${v}。`+RELOAD_NOTE))return;
+  wbSend(p,'transfer',v,`${p.name} 轉到 ${v}`);
+}
+function cancelPendingPerson(i){
+  const p=plPending[i];if(!p)return;
+  if(!confirm(`確定「${p.name}」取消／退費？\n報名表那一列會加上刪除線。`+RELOAD_NOTE))return;
+  wbSend(p,'cancel',null,`${p.name} 取消`);
 }
 function dietSummaryH(t){
   const d=t.diet;if(!d)return'';

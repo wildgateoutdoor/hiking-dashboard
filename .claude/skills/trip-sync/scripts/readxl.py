@@ -2,7 +2,7 @@
 
 用法：python3 -I readxl.py <manifest.json> > sheets.json
 manifest.json：[{"title": "試算表標題", "id": "Drive 檔案 id", "file": "下載的 xlsx 路徑"}, ...]
-輸出：[{"title", "url", "rows": [{ts, tripDate, date, name, equip, porter, diet, avoid, allergy, start, struck}]}]
+輸出：[{"title", "url", "rows": [{ts, tripDate, date, name, equip, porter, diet, avoid, allergy, start, row, struck}]}]
 只輸出同步需要的欄位；身分證、電話、地址等個資不讀。
 """
 import json, sys
@@ -48,6 +48,7 @@ def read(path):
             if j < len(r) and r[j].value not in (None, ''):
                 o['date'] = str(r[j].value)
                 break
+        o['row'] = name.row   # 試算表第幾列（寫回報名表用）
         o['struck'] = bool(name.font and name.font.strike) or (len(cells) > 0 and struck_n * 2 >= len(cells))
         out.append(o)
     return out
