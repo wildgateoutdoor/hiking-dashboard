@@ -96,6 +96,11 @@ textarea.in{resize:vertical;min-height:64px}
 .li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--soft)}
 .li:last-child{border-bottom:none}
 .note-box{background:var(--red-bg);color:var(--red);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+.welcome-page{text-align:center;padding:26px 20px 20px;margin-top:6px}.welcome-page h2{margin:6px 0 10px;font-size:20px;justify-content:center}
+.welcome-page p{font-size:14.5px;line-height:1.75;color:var(--ink-2);margin:0 0 8px}
+.wp-icon{font-size:38px;line-height:1}
+.wp-check{list-style:none;padding:0;margin:14px 0 18px;display:flex;justify-content:center;gap:16px;font-size:13.5px;color:var(--muted)}
+.wp-check li.ok{color:var(--green);font-weight:700}
 .steps{font-size:14px;line-height:1.7}.steps ol{margin:6px 0 0;padding-left:20px}.steps li{margin:2px 0}
 .note-box.ok{background:var(--mist);color:var(--green)}
 .note-box.welcome{margin:0 0 14px;line-height:1.6;font-size:14px}.note-box.welcome b{display:block;font-size:15px;margin-bottom:2px}
@@ -249,8 +254,20 @@ function render(){
   const rej=D.claims.filter(c=>c.status==='rejected').length;
   const tabs=[['shift','排班',pend],['avail','可出團日',D.pending?0:(D.recruit||[]).filter(t=>!t.applied).length],['claim','報帳',rej],['me','我的資料',certWarn]];
   app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>出團夥伴專區</h1><span class="who">${esc(D.guide.name)}</span></div>
-    <main id="main">${D.pending?`<div class="note-box ok welcome"><b>歡迎加入入野門！</b>請先在「我的資料」填好聯絡方式、匯款帳戶和證照，入野門確認後就可以開始排班和報帳。</div>`:''}${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}</main>
+    <main id="main">${D.pending&&(TAB==='shift'||TAB==='claim')?welcomeHTML():`${D.pending?`<div class="note-box ok welcome"><b>歡迎加入入野門！</b>填好「我的資料」後請告知入野門工作人員，確認身分後就會為您開通排班與報帳。</div>`:''}${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}`}</main>
     <nav class="tabs">${tabs.map(([k,l,n])=>`<button class="${TAB===k?'on':''}" onclick="setTab('${k}')">${ICON[k]}<span>${l}</span>${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
+}
+// 還沒確認身分的夥伴：排班、報帳先顯示歡迎頁
+function welcomeHTML(){
+  const done=[['聯絡方式',!!D.guide.phone],['匯款帳戶',!!(D.guide.bank_code&&D.guide.bank_account&&D.guide.account_name)],['證照',D.certs.length>0]];
+  return`<div class="card welcome-page">
+    <div class="wp-icon">🌿</div>
+    <h2>歡迎您加入入野門！</h2>
+    <p>很高興能與您一起合作。</p>
+    <p>請先到「我的資料」填寫聯絡方式、匯款帳戶與證照，完成後告知入野門工作人員。我們確認您的身分後，就會為您開通<b>排班</b>與<b>報帳</b>功能。</p>
+    <ul class="wp-check">${done.map(([l,ok])=>`<li class="${ok?'ok':''}">${ok?'✓':'○'} ${l}</li>`).join('')}</ul>
+    <button class="btn p block" onclick="setTab('me')">前往填寫我的資料</button>
+  </div>`;
 }
 function setTab(t){if(TAB==='avail'&&t!=='avail'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定離開？'))return;if(t!=='avail')AV_DIRTY={};TAB=t;try{localStorage.setItem('gd-tab',t)}catch{}render();scrollTo(0,0)}
 function openView(v){VIEW=v;render();scrollTo(0,0)}
@@ -378,8 +395,7 @@ function claimsHTML(){
   const s=st=>D.claims.filter(c=>c.status===st).reduce((a,c)=>a+Number(c.total),0);
   const paidY=D.claims.filter(c=>c.status==='paid'&&(c.paid_on||'').startsWith(yr)).reduce((a,c)=>a+Number(c.total),0);
   return`<div class="sum"><div><span>審核中</span><b class="money">${money(s('pending'))}</b></div><div><span>待付款</span><b class="money">${money(s('approved'))}</b></div><div><span>${yr} 已付款</span><b class="money">${money(paidY)}</b></div></div>
-    ${D.pending?`<button class="btn g block" disabled>＋ 新增代墊費用報帳</button><div class="note-box ok" style="margin-top:10px">入野門確認你的資料後，這個按鈕就能使用。</div>`
-      :`<button class="btn g block" onclick="newClaim()">＋ 新增代墊費用報帳</button>`}
+    <button class="btn g block" onclick="newClaim()">＋ 新增代墊費用報帳</button>
     ${D.claims.length?'':`<div class="card steps"><b>怎麼報帳？</b><ol>
       <li>按上面的「<b>＋ 新增代墊費用報帳</b>」</li>
       <li>選這筆費用是哪一團的</li>
