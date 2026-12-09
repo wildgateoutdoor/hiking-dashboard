@@ -320,7 +320,7 @@ function recHTML(){
     </div>
     <h2>${REC_DAY?`${esc(fd(REC_DAY))} 的團 <small><a href="#" onclick="pickRecDay('');return false">看全部</a></small>`:'徵嚮導中的團'}</h2>
     ${D.pending&&list.length?'<div class="note-box welcome" style="margin-bottom:10px">入野門確認你的嚮導資料後，就可以報名帶團。</div>':''}
-    ${list.length?list.map(recCard).join(''):`<div class="card empty">目前沒有在徵嚮導的團。可以到「填我的空檔」標記能帶團的日子，有符合的團會寄信通知你。</div>`}`;
+    ${list.length?list.map(recCard).join(''):`<div class="card empty">目前沒有在徵嚮導的團。可以到「填我的空檔」標記能帶團的日子，方便入野門安排。</div>`}`;
 }
 function recCard(t){
   const n=Math.round((pd(t.dateEnd||t.date)-pd(t.date))/864e5)+1;
@@ -346,13 +346,13 @@ function freeHTML(){
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後，入野門會把整團日期都在你空檔內的徵嚮導團寄到你的信箱。</p>
+  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後會幫你找出整團日期都在你空檔內的徵嚮導團。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
       <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
       <div class="acts"><button class="btn" onclick="fillMonth('ok')">本月剩下的都可以</button><button class="btn" onclick="fillMonth('')">清除本月</button></div>
     </div>
-    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天，寄給我符合的團</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
+    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
 }
 function avMonth(d){AV_MONTH=Math.max(0,Math.min(11,AV_MONTH+d));render()}
 function setDay(k,v){const orig=(D.availability.find(a=>a.day===k)||{}).status||'';if(v===orig)delete AV_DIRTY[k];else AV_DIRTY[k]=v}
@@ -365,8 +365,9 @@ function fillMonth(v){
 }
 async function saveAvail(b){
   b.disabled=true;
-  try{const r=await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status})),notify:true});AV_DIRTY={};
-    if(r.matches){AV_MODE='rec';REC_DAY='';await refresh(`已儲存，符合你空檔的團有 ${r.matches} 團${r.mailed?'，也寄到你的信箱了':''}`)}else await refresh('已儲存')}
+  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await load();
+    const n=(D.recruit||[]).filter(t=>!t.applied&&tripFits(t)).length;
+    if(n){AV_MODE='rec';REC_DAY='';render()}toast(n?`已儲存，符合你空檔的徵嚮導團有 ${n} 團`:'已儲存')}
   catch(e){b.disabled=false;toast(e.message)}
 }
 
