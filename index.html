@@ -283,6 +283,9 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .collapse-toggle.open::before{transform:rotate(90deg)}
 .collapse-body{background:var(--surface-alt);border-radius:6px;padding:8px 10px;margin-top:6px;font-size:12px;color:var(--text-2);line-height:1.6}
 .fin-summary-val{font-size:20px;font-weight:700;line-height:1.3}
+.fin-go-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:4px}
+.fin-go-btn{white-space:nowrap;font-weight:700!important;color:var(--accent)!important;background:var(--surface)!important;border:1px solid color-mix(in srgb,var(--accent) 45%,transparent)!important}
+.fin-go-btn:hover{background:var(--accent-bg)!important}
 .fin-profit{color:#e28929}
 .fin-loss{color:#6480e2}
 .meal-card{margin-bottom:24px;display:flex;gap:0;align-items:stretch}
@@ -5305,7 +5308,7 @@ function render(){
         +`<div class="detail-grid-bottom">`
         +`<div class="dcol"><div class="detail-item"><b>裝備租借統計</b><div style="font-size:12px;margin-top:4px">所有租借項目｜${eqItemSummary}</div><div style="font-size:12px;margin-top:4px">所有租借收入｜<span class="eq-collapse-toggle${eqRenterH?' ':' '}" onclick="toggleCollapse2('${eqCollapseId}',this)"><span style="color:#e28929;font-weight:700">SUM（${eqTotalInc.toLocaleString()}）</span>${eqRenterH?'<span class="arr">▶</span>':''}</span></div>${eqRenterH?`<div class="eq-collapse-body" id="${eqCollapseId}" hidden>${eqRenterH}</div>`:''}</div></div>`
         +`<div class="dcol"><div class="detail-item"><b>代揹服務</b><div style="font-size:12px;margin-top:4px">代揹總重量｜${ptTotalWeight} kg</div><div style="font-size:12px;margin-top:4px">所有代揹收入｜<span class="eq-collapse-toggle" onclick="toggleCollapse2('${ptCollapseId}',this)"><span style="color:#e28929;font-weight:700">SUM（${ptTotalInc.toLocaleString()}）</span>${ptBuyerH?'<span class="arr">▶</span>':''}</span></div>${ptBuyerH?`<div class="eq-collapse-body" id="${ptCollapseId}" hidden>${ptBuyerH}</div>`:''}</div></div>`
-        +`<div class="dcol"><div class="detail-item"><b>參加者名單</b>${participantsH}</div><div class="detail-item notes-overview" style="margin-top:14px"><b>備註總覽</b>${notesH}</div><div class="detail-item" style="margin-top:14px"><b>收支統計</b><div class="fin-summary-val ${netCls}" style="margin-top:4px">${netSign}$${Math.abs(net).toLocaleString()}</div></div></div>`
+        +`<div class="dcol"><div class="detail-item"><b>參加者名單</b>${participantsH}</div><div class="detail-item notes-overview" style="margin-top:14px"><b>備註總覽</b>${notesH}</div><div class="detail-item" style="margin-top:14px"><b>收支統計</b><div class="fin-go-row"><div class="fin-summary-val ${netCls}">${netSign}$${Math.abs(net).toLocaleString()}</div><button class="btn btn-s fin-go-btn" onclick="event.stopPropagation();finGoTrip('${t.id}')">查看收支總覽 →</button></div></div></div>`
         +`</div>`
         +`</td></tr>`;
     }
@@ -6472,7 +6475,7 @@ function finGoTrip(id){
   setView('finance');
   setTimeout(()=>{
     const row=document.querySelector(`tr[data-fid="${id}"]`);if(!row)return;
-    const target=document.querySelector(`tr[data-fdet="${id}"] .fin-cx-box`)||row;
+    const target=(t.status==='collapsed'&&document.querySelector(`tr[data-fdet="${id}"] .fin-cx-box`))||row;
     const y=target.getBoundingClientRect().top+window.scrollY-80;
     window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
     row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1800);
