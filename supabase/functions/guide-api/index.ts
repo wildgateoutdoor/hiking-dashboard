@@ -1,6 +1,6 @@
 // 嚮導管理 API（Supabase Edge Function）
 //
-// 嚮導前台（guide.html，用 Google 登入；Email 必須在後台的嚮導名單裡、且沒有停用）：
+// 嚮導前台（guide.html，用 Google 登入；第一次登入自動建檔，後台「確認加入」前不能報帳；停用的不能登入）：
 //   { action:'me', id_token }                  → 自己的資料、證照、排班、可出團日期、報帳單、可選的團
 //   { action:'me:profile', id_token, ... }     → 修改自己的基本資料與匯款帳戶
 //   { action:'me:cert' | 'me:certDelete' }     → 新增／修改／刪除自己的證照
@@ -194,7 +194,7 @@ async function loadTrips(): Promise<Trip[]> {
 const tripBrief = (t: Trip) => ({ id: t.id, name: t.name, date: t.date, dateEnd: t.dateEnd || null, status: t.status || null });
 
 // ── Google 登入 ──
-async function googleEmail(token: unknown) {
+async function googleIdentity(token: unknown) {
   const t = str(token, 4000);
   if (!t) throw new HttpError(401, "請先登入");
   let info: any = null;
@@ -205,7 +205,7 @@ async function googleEmail(token: unknown) {
   const ok = info && info.aud === GOOGLE_CLIENT_ID && ["accounts.google.com", "https://accounts.google.com"].includes(info.iss) &&
     String(info.email_verified) === "true" && Number(info.exp) * 1000 > Date.now() && info.email;
   if (!ok) throw new HttpError(401, "登入已過期，請重新登入");
-  return String(info.email).toLowerCase();
+  return { email: String(info.email).toLowerCase(), name: String(info.name || "").trim().slice(0, 50) };
 }
 // Google 登入「跳轉模式」：Google 把登入結果（credential）用表單 POST 到這裡，確認後放在網址 # 後面帶回嚮導前台
 async function googleRedirect(req: Request) {
@@ -213,15 +213,25 @@ async function googleRedirect(req: Request) {
   try { cred = String((await req.formData()).get("credential") || ""); } catch { /* 表單格式不對 */ }
   let to = GUIDE_SITE + "#login";
   if (cred) {
-    try { await googleEmail(cred); to = GUIDE_SITE + "#cred=" + encodeURIComponent(cred); }
+    try { await googleIdentity(cred); to = GUIDE_SITE + "#cred=" + encodeURIComponent(cred); }
     catch { to = GUIDE_SITE + "#login-err"; }
   }
   return new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
+// 第一次登入的人自動建檔（pending），後台確認加入前只能填自己的資料
 async function currentGuide(token: unknown) {
-  const me = await googleEmail(token);
-  const g: any = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
-  if (!g) throw new HttpError(403, `${me} 還不在入野門的嚮導名單裡，請聯絡入野門幫你加入`);
+  const id = await googleIdentity(token);
+  const me = id.email;
+  let g: any = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
+  if (!g) {
+    const r = await db.from("guides").insert({ email: me, name: id.name || me.split("@")[0], pending: true, active: true }).select("*").single();
+    if (r.error?.code === "23505") g = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
+    else {
+      g = must(r);
+      await sendMail(`【嚮導專區】新嚮導加入：${g.name}`, [["姓名", g.name], ["Gmail", me]],
+        "有新的嚮導用 Google 登入嚮導專區。請到團務系統「嚮導管理 → 嚮導名單」看他的資料，確認後按「確認加入」。", me);
+    }
+  }
   if (!g.active) throw new HttpError(403, "你的嚮導帳號已停用，請聯絡入野門");
   return g;
 }
@@ -277,14 +287,14 @@ async function me(b: Record<string, any>) {
   const pick = new Map<string, Trip>();
   for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && t.status !== "collapsed") pick.set(t.id, t);
   for (const id of myTripIds) { const t = tripMap.get(id); if (t) pick.set(id, t); }
-  const tripsOut = [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
+  const tripsOut = g.pending ? [] : [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
 
   const paths = [...certs.map((c) => c.photo_path), ...claims.flatMap((c) => c.items.flatMap((i: any) => i.receipts))];
   const urls = await signedUrls(paths);
   const pub: Record<string, unknown> = {};
   for (const k of PUBLIC_GUIDE_FIELDS.split(",")) pub[k] = g[k];
   return {
-    today, guide: pub, certs, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
+    today, guide: pub, pending: !!g.pending, certs, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
     claims: claims.map(({ guide_id: _g, ...c }) => c),
   };
 }
@@ -474,6 +484,7 @@ async function guideAction(action: string, b: Record<string, any>) {
     case "me:upload":
       return await uploadUrl(g.id, b);
     case "me:claim":
+      if (g.pending) throw new HttpError(403, "入野門確認你的嚮導資料後，就可以開始報帳");
       return await saveClaim(g, b);
     case "me:claimDelete":
       await deleteClaim(g.id, uuid(b.id));
@@ -544,6 +555,9 @@ async function admin(action: string, b: Record<string, any>) {
       }
       return { ok: true };
     }
+    case "admin:approveGuide":
+      must(await db.from("guides").update({ pending: false, active: true }).eq("id", uuid(b.id)));
+      return { ok: true };
     case "admin:deleteGuide": {
       const id = uuid(b.id);
       const { count } = await db.from("guide_claims").select("id", { count: "exact", head: true }).eq("guide_id", id);
