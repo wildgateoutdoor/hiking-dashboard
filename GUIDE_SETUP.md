@@ -42,9 +42,15 @@
 - 「匯出 CSV」會依目前篩選匯出每一筆費用（含匯款帳戶），方便對帳或做批次匯款
 - 金額一律是整數元（資料庫 `numeric(12,0)`），合計在伺服器重新計算，不採用前端送來的數字
 
+## 嚮導怎麼加入
+
+嚮導直接用 Google 登入嚮導專區就會自動建檔（不用先由後台輸入），登入後填自己的聯絡方式、匯款帳戶、證照。
+後台「嚮導名單」上方會出現「新加入，待確認」，按「確認加入」後才能被排班、報帳；不是嚮導的人按「刪除」。
+（有設定寄信的話，有人新加入會寄信到內部信箱。）後台也還是可以自己輸入 Gmail 先建檔，這種不用再確認。
+
 ## 1. 建立資料表（已完成）
 
-已套用 `supabase/migrations/20261209000000_guides.sql`（資料表＋私有 bucket `guide-files`）。
+已套用 `supabase/migrations/20261209000000_guides.sql`（資料表＋私有 bucket `guide-files`）與 `20261210000000_guides_self_signup.sql`（自己登入建檔的 `pending` 欄位）。
 
 ## 2. 部署 Edge Function（已完成）
 
@@ -54,7 +60,7 @@
 supabase functions deploy guide-api --no-verify-jwt
 ```
 
-## 3. Google 登入設定（需要做）
+## 3. Google 登入設定（已完成）
 
 嚮導專區和許願池用同一個 Google OAuth 用戶端。到 [Google Cloud Console](https://console.cloud.google.com/) →「API 和服務」→「憑證」→ 那個 OAuth 用戶端：
 

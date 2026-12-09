@@ -820,6 +820,8 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-alert-list{display:flex;flex-direction:column;gap:6px}
 .gd-alert-row{display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:12px;border:none;background:var(--surface);font:14px var(--font);color:var(--text);cursor:pointer;text-align:left}
 .gd-alert-row:hover{background:var(--surface-hover)}
+.gd-pend{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
+.gd-pend-bar{background:var(--amber-bg)}
 .gd-alert-row .muted{color:var(--text-muted);font-variant-numeric:tabular-nums}
 .qt-table tbody tr.gd-off td{opacity:.55}
 .qt-table tbody tr.gd-divider td{padding:14px 14px 6px;font-size:12px;font-weight:700;color:var(--text-muted);cursor:default}
@@ -3999,6 +4001,8 @@ async function gdAct(action,body,ok){
 const gdMoney=n=>'$'+Number(n||0).toLocaleString();
 const gdGuide=id=>gdData.guides.find(g=>g.id===id);
 const gdName=id=>(gdGuide(id)||{}).name||'（已刪除）';
+const gdPendN=()=>gdData.guides.filter(g=>g.pending&&g.active).length;
+async function gdApprove(id){const g=gdGuide(id);if(!g)return;await gdAct('admin:approveGuide',{id},`已確認「${g.name}」加入，可以排班和報帳了`)}
 const gdD=s=>s?s.replace(/-/g,'/'):'';
 const gdPill=([l,c])=>`<span class="qt-pill ${c}">${l}</span>`;
 function gdTripDays(t){const out=[];if(!t||!t.date)return out;for(let d=parseD(t.date),e=parseD(t.dateEnd||t.date);d<=e&&out.length<40;d.setDate(d.getDate()+1))out.push(dateStr(d));return out}
@@ -4035,7 +4039,7 @@ function renderGuides(){
       <aside class="qt-nav">
         <button class="qt-nav-item${gdTab==='shift'?' on':''}" onclick="gdGo('shift')">${GI.cal}<span>排班</span>${unstaffed?`<small title="60 天內還沒排嚮導的活動">${unstaffed}</small>`:''}</button>
         <button class="qt-nav-item${gdTab==='claims'?' on':''}" onclick="gdGo('claims')">${GI.receipt}<span>報帳審核</span>${pend?`<small title="待審核">${pend}</small>`:''}</button>
-        <button class="qt-nav-item${gdTab==='roster'?' on':''}" onclick="gdGo('roster')">${GI.users}<span>嚮導名單</span><small>${active}</small></button>
+        <button class="qt-nav-item${gdTab==='roster'?' on':''}" onclick="gdGo('roster')">${GI.users}<span>嚮導名單</span>${gdPendN()?`<small class="gd-badge warn" title="新加入、待確認">新 ${gdPendN()}</small>`:`<small>${active}</small>`}</button>
         <div class="qt-nav-sep">嚮導</div>
         <label class="qt-search">${QI.search}<input type="search" placeholder="搜尋嚮導" value="${escAttr(gdNavQ)}" oninput="gdNavQ=this.value;gdRenderNavList()"></label>
         <div class="qt-nav-list" id="gd-nav-list"></div>
@@ -4053,7 +4057,7 @@ function gdRenderNavList(){
   const q=gdNavQ.trim().toLowerCase();
   const gs=gdData.guides.filter(g=>!q||[g.name,g.email,g.phone].some(x=>x&&x.toLowerCase().includes(q)));
   el.innerHTML=gs.map(g=>{const w=gdCertWarn(g.id);
-    return`<button class="qt-nav-item${gdTab==='guide'&&gdGuideId===g.id?' on':''}${g.active?'':' gd-off'}" onclick="gdGo('guide','${g.id}')" title="${escAttr(g.name+'　'+g.email)}">${GI.user}<span>${esc(g.name)}</span>${w.out?`<small class="gd-badge bad" title="證照已過期">${w.out}</small>`:w.soon?`<small class="gd-badge warn" title="證照 60 天內到期">${w.soon}</small>`:''}</button>`}).join('')
+    return`<button class="qt-nav-item${gdTab==='guide'&&gdGuideId===g.id?' on':''}${g.active?'':' gd-off'}" onclick="gdGo('guide','${g.id}')" title="${escAttr(g.name+'　'+g.email)}">${GI.user}<span>${esc(g.name)}</span>${g.pending&&g.active?'<small class="gd-badge warn" title="新加入、待確認">新</small>':w.out?`<small class="gd-badge bad" title="證照已過期">${w.out}</small>`:w.soon?`<small class="gd-badge warn" title="證照 60 天內到期">${w.soon}</small>`:''}</button>`}).join('')
     ||`<div class="qt-nav-none">${q?'找不到符合的嚮導':'還沒有嚮導'}</div>`;
   const on=el.querySelector('.qt-nav-item.on');if(on&&el.scrollWidth>el.clientWidth)el.scrollLeft=Math.max(0,on.offsetLeft-el.offsetLeft-12);
 }
@@ -4108,7 +4112,7 @@ function gdSetShiftView(v){gdShiftView=v;try{localStorage.setItem('hk-gd-sv',v)}
 function gdCalPick(id){gdSetShiftView('list');setTimeout(()=>{const el=document.getElementById('gd-trip-'+id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)},30)}
 function gdShiftHTML(){
   const R=gdMonthRange(),am=gdAvailMap(),sm=gdShiftDays(),td=dateStr(today());
-  const active=gdData.guides.filter(g=>g.active);
+  const active=gdData.guides.filter(g=>g.active&&!g.pending);
   const mTrips=trips.filter(t=>t.date&&t.status!=='collapsed'&&t.date<=R.to&&(t.dateEnd||t.date)>=R.from).sort((a,b)=>a.date.localeCompare(b.date));
   const byTrip={};gdData.shifts.forEach(s=>(byTrip[s.trip_id]=byTrip[s.trip_id]||[]).push(s));
   const inM=s=>mTrips.some(t=>t.id===s.trip_id);
@@ -4289,7 +4293,7 @@ function gdRosterHTML(){
   const alerts=gdData.certs.map(c=>({c,g:gdGuide(c.guide_id),st:gdCertState(c)})).filter(x=>x.g&&x.g.active&&x.st);
   const q=gdRosterQ.trim().toLowerCase();
   const list=G.filter(g=>(gdShowOff||g.active)&&(!q||[g.name,g.email,g.phone,g.level].some(x=>x&&x.toLowerCase().includes(q))));
-  const off=G.filter(g=>!g.active).length;
+  const off=G.filter(g=>!g.active).length,pendG=G.filter(g=>g.pending&&g.active);
   const noBank=G.filter(g=>g.active&&!g.bank_account).length,never=G.filter(g=>g.active&&!g.last_login_at).length;
   return`<div class="qt-stats qt-stats4">
       <div class="qt-stat"><div class="qt-stat-l">啟用中的嚮導</div><div class="qt-stat-v">${G.length-off}</div><div class="qt-stat-s">${off?`停用 ${off} 位`:'&nbsp;'}</div></div>
@@ -4297,6 +4301,9 @@ function gdRosterHTML(){
       <div class="qt-stat"><div class="qt-stat-l">沒填匯款帳戶</div><div class="qt-stat-v">${noBank}</div><div class="qt-stat-s">報帳時嚮導可以補填</div></div>
       <div class="qt-stat"><div class="qt-stat-l">還沒登入過</div><div class="qt-stat-v">${never}</div><div class="qt-stat-s">記得把嚮導專區連結傳給他們</div></div>
     </div>
+    ${pendG.length?`<div class="qt-card gd-alert gd-pend"><div class="qt-card-h"><h4>新加入，待確認</h4><span class="qt-sub">用 Google 登入嚮導專區就會自動建檔；確認後才能排班、報帳</span></div>
+      <div class="gd-alert-list">${pendG.map(g=>`<div class="gd-alert-row" onclick="gdGo('guide','${g.id}')"><b>${esc(g.name)}</b><span class="muted">${esc(g.email)}</span><span class="muted qt-hide-sm">${g.phone?esc(g.phone):'還沒填手機'}・證照 ${gdData.certs.filter(c=>c.guide_id===g.id).length} 張</span><span class="qt-sp"></span>
+        <button class="qt-btn sm danger" onclick="event.stopPropagation();gdDelGuide('${g.id}')">刪除</button><button class="qt-btn sm pri" onclick="event.stopPropagation();gdApprove('${g.id}')">確認加入</button></div>`).join('')}</div></div>`:''}
     ${alerts.length?`<div class="qt-card gd-alert"><div class="qt-card-h"><h4>證照到期提醒</h4></div>
       <div class="gd-alert-list">${alerts.map(({c,g,st})=>`<button class="gd-alert-row" onclick="gdGo('guide','${g.id}')"><span class="qt-pill ${st==='out'?'bad':'warn'}">${st==='out'?'已過期':'60 天內到期'}</span><b>${esc(g.name)}</b><span>${esc(c.name)}</span><span class="qt-sp"></span><span class="muted">${esc(gdD(c.expires_on))}</span></button>`).join('')}</div></div>`:''}
     <div class="qt-card">
@@ -4305,7 +4312,7 @@ function gdRosterHTML(){
         ${off?`<label class="gd-check"><input type="checkbox" ${gdShowOff?'checked':''} onchange="gdShowOff=this.checked;renderGuides()">顯示停用</label>`:''}</div>
       ${list.length?`<div class="qt-tbl-wrap"><table class="qt-table qt-list-tbl"><thead><tr><th>嚮導</th><th>等級</th><th class="qt-hide-sm">手機</th><th>證照</th><th class="r">未來排班</th><th class="qt-hide-sm">匯款帳戶</th><th class="qt-hide-sm">最後登入</th></tr></thead><tbody>
       ${list.map(g=>{const w=gdCertWarn(g.id);return`<tr class="${g.active?'':'gd-off'}" onclick="gdGo('guide','${g.id}')">
-        <td><span class="qt-route-name">${esc(g.name)}</span>${g.active?'':' <span class="qt-pill bad">停用</span>'}<span class="qt-sub">${esc(g.email)}</span></td>
+        <td><span class="qt-route-name">${esc(g.name)}</span>${g.active?(g.pending?' <span class="qt-pill warn">待確認</span>':''):' <span class="qt-pill bad">停用</span>'}<span class="qt-sub">${esc(g.email)}</span></td>
         <td>${g.level?`<span class="qt-pill tag">${esc(g.level)}</span>`:'<span class="muted">—</span>'}</td>
         <td class="qt-hide-sm">${esc(g.phone||'—')}</td>
         <td>${w.n} 張 ${w.out?`<span class="qt-pill bad">${w.out} 過期</span>`:''}${w.soon?`<span class="qt-pill warn">${w.soon} 快到期</span>`:''}</td>
@@ -4353,6 +4360,7 @@ function gdGuideHTML(){
   const ce=gdCertEdit&&gdCertEdit.guide_id===g.id?gdCertEdit:null;
   const shiftRow=({s,t})=>`<tr onclick="jumpToCard('${t.id}')"><td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${esc(wishRange(t.date,t.dateEnd))}</span></td><td>${GD_ROLE[s.role]}</td><td>${gdPill(GD_SHIFT_ST[s.status])}${s.status==='declined'&&s.guide_note?`<span class="qt-sub">${esc(s.guide_note)}</span>`:''}</td></tr>`;
   return`<button class="qt-back" onclick="gdGo('roster')">${QI.back}嚮導名單</button>
+    ${g.pending&&g.active?`<div class="gd-batch gd-pend-bar"><b>${esc(g.name)} 自己用 Google 登入建檔，還沒確認</b><span class="qt-sub">確認前只能填資料，不能排班、報帳</span><span class="qt-sp"></span><button class="qt-btn sm danger" onclick="gdDelGuide('${g.id}')">不是嚮導，刪除</button><button class="qt-btn sm pri" onclick="gdApprove('${g.id}')">確認加入</button></div>`:''}
     <div class="qt-card">
       <div class="qt-card-h"><h4>${esc(g.name)}</h4>${g.level?`<span class="qt-pill tag">${esc(g.level)}</span>`:''}${g.active?'':'<span class="qt-pill bad">停用</span>'}
         <span class="qt-sp"></span><span class="qt-sub">${g.last_login_at?'最後登入 '+esc(wishTime(g.last_login_at)):'還沒登入過嚮導專區'}</span></div>
