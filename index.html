@@ -5111,7 +5111,9 @@ function render(){
     const dateCol=fmtRange(t.date,t.dateEnd);
     const isOpen=expandedIds.has(t.id);
     const expandBtn=`<button class="act-btn expand${isOpen?' open':''}" onclick="toggleExpand('${t.id}')" title="更多資訊"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`;
-    const guideH=tripNeedsGuide(t)
+    const guideH=(tripNeedsGuide(t)&&t.guide)
+      ?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`
+      :tripNeedsGuide(t)
       ?`<div class="need-g"><button class="need-g-btn on" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="已確定要找嚮導，點一下取消">✓ 要找嚮導</button><button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班安排嚮導">${t.guide?esc(t.guide):'<span class="need-g-todo">還沒排 ›</span>'}</button></div>`
       :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>${t.guide?`<div>${esc(t.guide)}</div>`:''}`;
     const deadlineDays=t.deadline?daysUntil(t.deadline):null;
