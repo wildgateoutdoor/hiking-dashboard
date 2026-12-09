@@ -5225,7 +5225,7 @@ function collectPorterBuyers(){
 
 // ── Finance（收支總覽，版面沿用報價系統的 qt- 樣式）──
 // 團務列表填的數字（住宿、餐食、包車、接駁、保險、嚮導費、團費、裝備、代揹）直接讀寫 trip 本身的欄位，兩邊永遠同步；
-// 收支總覽才有的資料（申請費、雜支、嚮導分潤、訂金、其他收支、退費、對應報價、車數）存在 trip.fin。
+// 收支總覽才有的資料（申請費、雜支、嚮導分潤、其他收支、退費、對應報價、車數）存在 trip.fin。
 function finAutoLodge(t){return(t.lodging||[]).reduce((s,l)=>s+(l.cost||0),0)}
 function finAutoMeal(t){return(t.mealDetails||[]).reduce((s,m)=>s+((m.unitPrice||0)*(m.quantity||0)),0)}
 function finAutoTripFee(t){return(t.tripFees&&t.tripFees.length)?t.tripFees.reduce((s,f)=>s+(f.fee||0)*(f.count||0),0):(t.tripFee||0)*(t.registered||0)}
@@ -5249,7 +5249,6 @@ const FIN_INC=[
   {k:'tripFee',label:'團費',ro:true,hint:'團務的團費明細（單價 × 人數）'},
   {k:'equip',label:'裝備租借',ro:true,hint:'團務的裝備租借'},
   {k:'porter',label:'代揹',ro:true,hint:'團務的代揹服務（依公斤數計價）'},
-  {k:'deposit',label:'訂金（另收、未含在團費）',src:'fin',field:'deposit',hint:'例：倒團沒退的訂金'},
   {k:'otherInc',label:'其他收入',list:'extraInc'},
 ];
 function finCalc(t){
@@ -5261,7 +5260,7 @@ function finCalc(t){
     else d.exp[x.k]=t[x.field]||(x.auto?x.auto(t):0);
   });
   d.inc.tripFee=finAutoTripFee(t);d.inc.equip=finAutoEquip(t);d.inc.porter=calcPorterIncome(t);
-  d.inc.deposit=fNum(f.deposit);d.inc.otherInc=sum(f.extraInc);
+  d.inc.otherInc=sum(f.extraInc);
   d.gross=Object.values(d.inc).reduce((a,b)=>a+b,0);
   d.refund=sum(f.refunds);
   d.income=d.gross-d.refund;
@@ -5505,7 +5504,7 @@ function finDetailHTML(d){
       ${incRows}
       <div class="fin-sub-h">其他收入${d.inc.otherInc?`<span>${finMoney(d.inc.otherInc)}</span>`:''}</div>
       ${finListRowsHTML(t,'extraInc','項目，例：手續費')}
-      ${finAddBtns(t,'extraInc',['手續費','訂金',''])}
+      ${finAddBtns(t,'extraInc',['手續費',''])}
       <div class="fin-sub-h refund">退費${d.refund?`<span>-${finMoney(d.refund)}</span>`:''}</div>
       ${finListRowsHTML(t,'refunds','退給誰',true)}
       ${finAddBtns(t,'refunds',['退費'])}
