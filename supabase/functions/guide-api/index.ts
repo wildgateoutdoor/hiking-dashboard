@@ -4,6 +4,7 @@
 //   { action:'me', id_token }                  → 自己的資料、證照、排班、可出團日期、報帳單、可選的團
 //   { action:'me:profile', id_token, ... }     → 修改自己的基本資料與匯款帳戶
 //   { action:'me:cert' | 'me:certDelete' }     → 新增／修改／刪除自己的證照
+//   { action:'me:plan' | 'me:planDelete' }     → 新增／修改／刪除準備考取的證照
 //   { action:'me:avail', days:[{day,status}] } → 標記可出團日期（status: ok / no / ''＝清除）
 //   { action:'me:shift', id, status, note }    → 回覆排班（confirmed / declined）
 //   { action:'me:upload', kind, type }         → 拿一個上傳單據／證照照片的短時效連結
@@ -258,13 +259,14 @@ async function me(b: Record<string, any>) {
   const g = await currentGuide(b.id_token);
   must(await db.from("guides").update({ last_login_at: new Date().toISOString() }).eq("id", g.id));
   const today = todayTW();
-  const [certs, shifts, avail, claims, allTrips] = await Promise.all([
+  const [certs, shifts, avail, claims, allTrips, plans] = await Promise.all([
     db.from("guide_certs").select("*").eq("guide_id", g.id).order("expires_on", { ascending: true, nullsFirst: false }).then(must),
     db.from("guide_shifts").select("*").eq("guide_id", g.id).then(must),
     db.from("guide_availability").select("day,status").eq("guide_id", g.id).gte("day", addDays(today, -31)).then(must),
     claimsWithItems({ guideId: g.id }),
     loadTrips(),
-  ]) as [any[], any[], any[], any[], Trip[]];
+    db.from("guide_cert_plans").select("id,name,planned_month,note").eq("guide_id", g.id).order("planned_month", { ascending: true, nullsFirst: false }).then(must),
+  ]) as [any[], any[], any[], any[], Trip[], any[]];
   const tripMap = new Map(allTrips.map((t) => [t.id, t]));
 
   // 同一團的其他嚮導（名字、角色、電話，方便聯絡）
@@ -294,7 +296,7 @@ async function me(b: Record<string, any>) {
   const pub: Record<string, unknown> = {};
   for (const k of PUBLIC_GUIDE_FIELDS.split(",")) pub[k] = g[k];
   return {
-    today, guide: pub, pending: !!g.pending, certs, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
+    today, guide: pub, pending: !!g.pending, certs, plans, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
     claims: claims.map(({ guide_id: _g, ...c }) => c),
   };
 }
@@ -326,8 +328,9 @@ function certFields(b: Record<string, any>, guideId: string) {
   if (f.issued_on && f.expires_on && f.expires_on < f.issued_on) throw new HttpError(400, "到期日不能早於發證日期");
   return f;
 }
-async function saveCert(guideId: string, b: Record<string, any>) {
+async function saveCert(guideId: string, b: Record<string, any>, needExpiry = false) {
   const f = certFields(b, guideId);
+  if (needExpiry && !f.expires_on && !b.permanent) throw new HttpError(400, "請填寫到期日；沒有期限的證照請勾選「永久有效」");
   if (b.id) {
     const id = uuid(b.id);
     const old: any = await maybe(db.from("guide_certs").select("photo_path").eq("id", id).eq("guide_id", guideId).maybeSingle());
@@ -345,6 +348,26 @@ async function deleteCert(guideId: string, id: string) {
   if (!old) throw new HttpError(404, "找不到這張證照，請重新整理");
   must(await db.from("guide_certs").delete().eq("id", id));
   if (old.photo_path) await removeFiles([old.photo_path]);
+}
+
+// 準備考取的證照
+function monthOrNull(v: unknown) {
+  const s = str(v, 10);
+  if (!s) return null;
+  const m = s.match(/^(\d{4})-(\d{2})(-\d{2})?$/);
+  if (!m || +m[2] < 1 || +m[2] > 12) throw new HttpError(400, "預計報考時間請選年月");
+  return `${m[1]}-${m[2]}-01`;
+}
+async function savePlan(guideId: string, b: Record<string, any>) {
+  const f = { name: reqStr(b.name, "證照名稱", 60), planned_month: monthOrNull(b.planned_month), note: strOrNull(b.note, 200), updated_at: new Date().toISOString() };
+  if (b.id) {
+    const r: any[] = must(await db.from("guide_cert_plans").update(f).eq("id", uuid(b.id)).eq("guide_id", guideId).select("id"));
+    if (!r.length) throw new HttpError(404, "找不到這筆資料，請重新整理");
+  } else {
+    const { count } = await db.from("guide_cert_plans").select("id", { count: "exact", head: true }).eq("guide_id", guideId);
+    if ((count || 0) >= 20) throw new HttpError(400, "最多 20 筆");
+    must(await db.from("guide_cert_plans").insert({ ...f, guide_id: guideId }));
+  }
 }
 
 async function setAvail(guideId: string, days: unknown) {
@@ -456,10 +479,16 @@ async function guideAction(action: string, b: Record<string, any>) {
       must(await db.from("guides").update(profileFields(b)).eq("id", g.id));
       return { ok: true };
     case "me:cert":
-      await saveCert(g.id, b);
+      await saveCert(g.id, b, true);
       return { ok: true };
     case "me:certDelete":
       await deleteCert(g.id, uuid(b.id));
+      return { ok: true };
+    case "me:plan":
+      await savePlan(g.id, b);
+      return { ok: true };
+    case "me:planDelete":
+      must(await db.from("guide_cert_plans").delete().eq("id", uuid(b.id)).eq("guide_id", g.id));
       return { ok: true };
     case "me:avail":
       await setAvail(g.id, b.days);
@@ -526,14 +555,15 @@ async function admin(action: string, b: Record<string, any>) {
 
     case "admin:list": {
       const today = todayTW();
-      const [guides, certs, shifts, availability, claims] = await Promise.all([
+      const [guides, certs, shifts, availability, claims, plans] = await Promise.all([
         db.from("guides").select("*").order("active", { ascending: false }).order("name").then(must),
         db.from("guide_certs").select("*").order("expires_on", { ascending: true, nullsFirst: false }).then(must),
         db.from("guide_shifts").select("*").then(must),
         db.from("guide_availability").select("guide_id,day,status").gte("day", addDays(today, -62)).lte("day", addDays(today, 400)).then(must),
         claimsWithItems({}),
+        db.from("guide_cert_plans").select("*").order("planned_month", { ascending: true, nullsFirst: false }).then(must),
       ]);
-      return { today, mail: mailConfigured(), categories: CLAIM_CATEGORIES, guides, certs, shifts, availability, claims };
+      return { today, mail: mailConfigured(), categories: CLAIM_CATEGORIES, guides, certs, shifts, availability, claims, plans };
     }
 
     case "admin:saveGuide": {

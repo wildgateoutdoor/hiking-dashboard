@@ -822,6 +822,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-alert-row:hover{background:var(--surface-hover)}
 .gd-pend{background:color-mix(in srgb,var(--accent) 6%,var(--surface));border-color:color-mix(in srgb,var(--accent) 25%,transparent)}
 .gd-pend-bar{background:var(--amber-bg)}
+.gd-plan{background:var(--q-field);cursor:default}.gd-plan:hover{background:var(--q-field)}
 .gd-alert-row .muted{color:var(--text-muted);font-variant-numeric:tabular-nums}
 .qt-table tbody tr.gd-off td{opacity:.55}
 .qt-table tbody tr.gd-divider td{padding:14px 14px 6px;font-size:12px;font-weight:700;color:var(--text-muted);cursor:default}
@@ -4399,6 +4400,8 @@ function gdGuideHTML(){
         </div>
         <datalist id="gd-cert-names">${['山岳嚮導證','高山嚮導證','健行嚮導證','WFR 野外急救','WFA 野外急救','EMT-1','EMT-2','紅十字會急救證','CPR+AED','攀岩教練證','溯溪嚮導證','山難搜救'].map(n=>`<option value="${n}">`).join('')}</datalist>
         <div class="gd-acts"><span class="qt-sp"></span><button class="qt-btn" onclick="gdCertEdit=null;renderGuides()">取消</button><button class="qt-btn pri" onclick="gdSaveCert()">儲存證照</button></div></div>`:''}
+      ${(()=>{const ps=(gdData.plans||[]).filter(x=>x.guide_id===g.id);return`<div class="gd-sec">進修計畫<span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區填的「想考的證照」</span></div>
+        ${ps.length?`<div class="gd-alert-list">${ps.map(x=>`<div class="gd-alert-row gd-plan"><span class="qt-pill info">準備中</span><b>${esc(x.name)}</b>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}<span class="qt-sp"></span><span class="muted">${x.planned_month?`預計 ${x.planned_month.slice(0,4)} 年 ${+x.planned_month.slice(5,7)} 月`:'時間未定'}</span></div>`).join('')}</div>`:'<div class="qt-sub">還沒有填</div>'}`})()}
     </div>
 
     <div class="gd-2col">
