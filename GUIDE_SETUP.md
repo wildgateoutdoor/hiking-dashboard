@@ -42,17 +42,13 @@
 - 「匯出 CSV」會依目前篩選匯出每一筆費用（含匯款帳戶），方便對帳或做批次匯款
 - 金額一律是整數元（資料庫 `numeric(12,0)`），合計在伺服器重新計算，不採用前端送來的數字
 
-## 1. 建立資料表（需要執行）
+## 1. 建立資料表（已完成）
 
-套用 `supabase/migrations/20261209000000_guides.sql`（資料表＋私有 bucket `guide-files`）：
+已套用 `supabase/migrations/20261209000000_guides.sql`（資料表＋私有 bucket `guide-files`）。
 
-```bash
-supabase db push
-```
+## 2. 部署 Edge Function（已完成）
 
-或把檔案內容貼到 Supabase SQL editor 執行。
-
-## 2. 部署 Edge Function（需要執行）
+`guide-api` 已部署（verify_jwt 關閉，函式自己驗證身分）。修改後重新部署：
 
 ```bash
 supabase functions deploy guide-api --no-verify-jwt
