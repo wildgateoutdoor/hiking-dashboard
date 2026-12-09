@@ -5357,6 +5357,8 @@ function renderParticipantList(t){
   const el=document.getElementById('f-participant-list');if(!el)return;
   const cur=editId?trips.find(x=>x.id===editId):null;
   const members=(cur&&cur.members)||[];
+  // 還沒用新版同步過（沒有 members）→ 不知道誰在報名表，先不標「不在報名表」
+  const synced=!!(cur&&Array.isArray(cur.members));
   const sp=t.startPoints||[];
   plRows=[];
   sp.forEach((p,gi)=>p.names.forEach(n=>{if(n)plRows.push({name:n,place:p.place,gi,m:members.find(x=>x.name===n)||null})}));
@@ -5368,9 +5370,10 @@ function renderParticipantList(t){
   let h='';
   if(!plRows.length)h+='<div style="font-size:12px;color:var(--text-muted);margin-top:4px">尚無參加者（由報名表自動同步）</div>';
   else h+=`<div style="margin-top:6px"><label style="font-size:13px;font-weight:600;color:var(--text)">參加者名單（${plRows.length} 人，自動同步）</label>`
-    +`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">報名表來的人按「轉團／待轉團／取消」會直接改報名回覆試算表（出團日期、刪除線）</div>`
+    +(synced?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">報名表來的人按「轉團／待轉團／取消」會直接改報名回覆試算表（出團日期、刪除線）</div>`
+      :`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">下次從報名表同步後，這裡就會出現「待轉團」按鈕，轉團／取消也會直接改報名回覆試算表</div>`)
     +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
-    +plRows.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span>${p.m?'':'<span style="color:var(--text-muted);margin-left:6px">（不在報名表）</span>'}${opBadge(p.name)}</span>`
+    +plRows.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span>${p.m||!synced?'':'<span style="color:var(--text-muted);margin-left:6px" title="報名回覆試算表裡沒有這個人（例如後台手動加的），轉團／取消只改團務列表">（手動加的，只改團務列表）</span>'}${opBadge(p.name)}</span>`
       +btn('transferParticipant',i,'轉團')+(p.m?btn('pendingParticipant',i,'待轉團'):'')+btn('cancelParticipant',i,p.m?'取消／退費':'取消',1))).join('')
     +`</div></div>`;
   if(plPending.length)h+=`<div style="margin-top:10px"><label style="font-size:13px;font-weight:600;color:var(--text)">待轉團（${plPending.length} 人，不算人數）</label>`
