@@ -1,10 +1,13 @@
 // 嚮導管理 API（Supabase Edge Function）
 //
-// 嚮導前台（guide.html，用 Google 登入；Email 必須在後台的嚮導名單裡、且沒有停用）：
+// 嚮導前台（guide.html，用 Google 登入；第一次登入自動建檔，後台「確認加入」前不能報帳；停用的不能登入）：
 //   { action:'me', id_token }                  → 自己的資料、證照、排班、可出團日期、報帳單、可選的團
 //   { action:'me:profile', id_token, ... }     → 修改自己的基本資料與匯款帳戶
 //   { action:'me:cert' | 'me:certDelete' }     → 新增／修改／刪除自己的證照
-//   { action:'me:avail', days:[{day,status}] } → 標記可出團日期（status: ok / no / ''＝清除）
+//   { action:'me:photo', photo_ok, photo_gear[], photo_skills[], photo_note } → 攝影能力
+//   { action:'me:plan' | 'me:planDelete' }     → 新增／修改／刪除準備考取的證照
+//   { action:'me:avail', days:[{day,status}], notify } → 標記可出團日期（status: ok / no / ''＝清除）；notify 時寄信告訴嚮導符合空檔的徵嚮導團
+//   { action:'me:apply', trip_id, on }         → 報名／取消報名徵嚮導中的團
 //   { action:'me:shift', id, status, note }    → 回覆排班（confirmed / declined）
 //   { action:'me:upload', kind, type }         → 拿一個上傳單據／證照照片的短時效連結
 //   { action:'me:claim' | 'me:claimDelete' }   → 送出／修改／撤回報帳單（只有待審核、已退回的可以改）
@@ -155,12 +158,13 @@ async function removeFiles(paths: string[]) {
 function mailConfigured() {
   return !!(Deno.env.get("RESEND_API_KEY") && Deno.env.get("NOTIFY_EMAIL"));
 }
-async function sendMail(subject: string, rows: [string, unknown][], intro: string, replyTo?: string) {
+// toGuide：寄給嚮導本人（沒給就寄到內部信箱 NOTIFY_EMAIL）
+async function sendMail(subject: string, rows: [string, unknown][], intro: string, replyTo?: string, toGuide?: string) {
   const key = Deno.env.get("RESEND_API_KEY");
-  const to = (Deno.env.get("NOTIFY_EMAIL") || "").split(",").map((s) => s.trim()).filter(Boolean);
+  const to = toGuide ? [toGuide] : (Deno.env.get("NOTIFY_EMAIL") || "").split(",").map((s) => s.trim()).filter(Boolean);
   if (!key || !to.length) { console.warn("mail not configured, skip:", subject); return false; }
   const html = `<div style="font-family:-apple-system,'PingFang TC','Microsoft JhengHei',sans-serif;color:#253D33;max-width:560px">
-    <div style="background:#2e3c26;color:#F3EFE6;padding:14px 18px;border-radius:8px 8px 0 0;font-weight:700">入野門嚮導報帳</div>
+    <div style="background:#2e3c26;color:#F3EFE6;padding:14px 18px;border-radius:8px 8px 0 0;font-weight:700">${toGuide ? "入野門出團夥伴專區" : "入野門嚮導報帳"}</div>
     <div style="border:1px solid #E2DED5;border-top:none;padding:18px;border-radius:0 0 8px 8px">
       <p style="margin:0 0 14px;font-size:15px">${esc(intro)}</p>
       <table style="border-collapse:collapse;font-size:14px;width:100%">
@@ -191,10 +195,19 @@ async function loadTrips(): Promise<Trip[]> {
   const rows = must(await db.from("trips").select("id,data"));
   return rows.map((r: any) => ({ ...r.data, id: r.id }));
 }
+// 徵嚮導中的團：團務列表按了「找嚮導」、還沒排到嚮導、還沒出發
+function isRecruiting(t: any, today: string) {
+  return t.needGuide === true && !String(t.guide || "").trim() && !!t.date && t.date >= today && !["collapsed", "done"].includes(t.status);
+}
+function tripDays(t: Trip) {
+  const out: string[] = [];
+  for (let d = t.date; d <= (t.dateEnd || t.date) && out.length < 60; d = addDays(d, 1)) out.push(d);
+  return out;
+}
 const tripBrief = (t: Trip) => ({ id: t.id, name: t.name, date: t.date, dateEnd: t.dateEnd || null, status: t.status || null });
 
 // ── Google 登入 ──
-async function googleEmail(token: unknown) {
+async function googleIdentity(token: unknown) {
   const t = str(token, 4000);
   if (!t) throw new HttpError(401, "請先登入");
   let info: any = null;
@@ -205,7 +218,7 @@ async function googleEmail(token: unknown) {
   const ok = info && info.aud === GOOGLE_CLIENT_ID && ["accounts.google.com", "https://accounts.google.com"].includes(info.iss) &&
     String(info.email_verified) === "true" && Number(info.exp) * 1000 > Date.now() && info.email;
   if (!ok) throw new HttpError(401, "登入已過期，請重新登入");
-  return String(info.email).toLowerCase();
+  return { email: String(info.email).toLowerCase(), name: String(info.name || "").trim().slice(0, 50) };
 }
 // Google 登入「跳轉模式」：Google 把登入結果（credential）用表單 POST 到這裡，確認後放在網址 # 後面帶回嚮導前台
 async function googleRedirect(req: Request) {
@@ -213,21 +226,34 @@ async function googleRedirect(req: Request) {
   try { cred = String((await req.formData()).get("credential") || ""); } catch { /* 表單格式不對 */ }
   let to = GUIDE_SITE + "#login";
   if (cred) {
-    try { await googleEmail(cred); to = GUIDE_SITE + "#cred=" + encodeURIComponent(cred); }
+    try { await googleIdentity(cred); to = GUIDE_SITE + "#cred=" + encodeURIComponent(cred); }
     catch { to = GUIDE_SITE + "#login-err"; }
   }
   return new Response(null, { status: 303, headers: { Location: to, "Cache-Control": "no-store", "Referrer-Policy": "no-referrer" } });
 }
+// 第一次登入的人自動建檔（pending），後台確認加入前只能填自己的資料
 async function currentGuide(token: unknown) {
-  const me = await googleEmail(token);
-  const g: any = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
-  if (!g) throw new HttpError(403, `${me} 還不在入野門的嚮導名單裡，請聯絡入野門幫你加入`);
+  const id = await googleIdentity(token);
+  const me = id.email;
+  let g: any = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
+  if (!g) {
+    const r = await db.from("guides").insert({ email: me, name: id.name || me.split("@")[0], pending: true, active: true }).select("*").single();
+    if (r.error?.code === "23505") g = await maybe(db.from("guides").select("*").eq("email", me).maybeSingle());
+    else {
+      g = must(r);
+      await sendMail(`【嚮導專區】新嚮導加入：${g.name}`, [["姓名", g.name], ["Gmail", me]],
+        "有新的嚮導用 Google 登入嚮導專區。請到團務系統「嚮導管理 → 嚮導名單」看他的資料，確認後按「確認加入」。", me);
+    }
+  }
   if (!g.active) throw new HttpError(403, "你的嚮導帳號已停用，請聯絡入野門");
   return g;
 }
 
 // ── 嚮導前台 ──
-const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level";
+const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level,photo_ok,photo_gear,photo_skills,photo_note";
+const PHOTO_GEAR = ["手機", "相機（單眼／微單）", "運動攝影機（GoPro 等）", "空拍機", "360 相機", "穩定器"];
+const PHOTO_SKILLS = ["拍照", "錄影", "剪輯短影音", "空拍"];
+const pickList = (v: unknown, allow: string[]) => (Array.isArray(v) ? v : []).map((x) => str(x, 30)).filter((x, i, a) => allow.includes(x) && a.indexOf(x) === i);
 
 async function claimsWithItems(filter: { guideId?: string }) {
   let q = db.from("guide_claims").select("*").order("submitted_at", { ascending: false });
@@ -248,13 +274,15 @@ async function me(b: Record<string, any>) {
   const g = await currentGuide(b.id_token);
   must(await db.from("guides").update({ last_login_at: new Date().toISOString() }).eq("id", g.id));
   const today = todayTW();
-  const [certs, shifts, avail, claims, allTrips] = await Promise.all([
+  const [certs, shifts, avail, claims, allTrips, plans, apps] = await Promise.all([
     db.from("guide_certs").select("*").eq("guide_id", g.id).order("expires_on", { ascending: true, nullsFirst: false }).then(must),
     db.from("guide_shifts").select("*").eq("guide_id", g.id).then(must),
     db.from("guide_availability").select("day,status").eq("guide_id", g.id).gte("day", addDays(today, -31)).then(must),
     claimsWithItems({ guideId: g.id }),
     loadTrips(),
-  ]) as [any[], any[], any[], any[], Trip[]];
+    db.from("guide_cert_plans").select("id,name,planned_month,note").eq("guide_id", g.id).order("planned_month", { ascending: true, nullsFirst: false }).then(must),
+    db.from("guide_applications").select("trip_id").eq("guide_id", g.id).then(must),
+  ]) as [any[], any[], any[], any[], Trip[], any[], any[]];
   const tripMap = new Map(allTrips.map((t) => [t.id, t]));
 
   // 同一團的其他嚮導（名字、角色、電話，方便聯絡）
@@ -277,14 +305,19 @@ async function me(b: Record<string, any>) {
   const pick = new Map<string, Trip>();
   for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && t.status !== "collapsed") pick.set(t.id, t);
   for (const id of myTripIds) { const t = tripMap.get(id); if (t) pick.set(id, t); }
-  const tripsOut = [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
+  const tripsOut = g.pending ? [] : [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
+
+  const applied = new Set(apps.map((a) => a.trip_id)), mine = new Set(myTripIds);
+  const recruit = allTrips.filter((t) => isRecruiting(t, today) && !mine.has(t.id))
+    .map((t) => ({ ...tripBrief(t), registered: t.registered || 0, capacity: t.capacity || 0, applied: applied.has(t.id) }))
+    .sort((a, c) => String(a.date).localeCompare(String(c.date)));
 
   const paths = [...certs.map((c) => c.photo_path), ...claims.flatMap((c) => c.items.flatMap((i: any) => i.receipts))];
   const urls = await signedUrls(paths);
   const pub: Record<string, unknown> = {};
   for (const k of PUBLIC_GUIDE_FIELDS.split(",")) pub[k] = g[k];
   return {
-    today, guide: pub, certs, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
+    today, guide: pub, pending: !!g.pending, certs, plans, recruit, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
     claims: claims.map(({ guide_id: _g, ...c }) => c),
   };
 }
@@ -316,8 +349,9 @@ function certFields(b: Record<string, any>, guideId: string) {
   if (f.issued_on && f.expires_on && f.expires_on < f.issued_on) throw new HttpError(400, "到期日不能早於發證日期");
   return f;
 }
-async function saveCert(guideId: string, b: Record<string, any>) {
+async function saveCert(guideId: string, b: Record<string, any>, needExpiry = false) {
   const f = certFields(b, guideId);
+  if (needExpiry && !f.expires_on && !b.permanent) throw new HttpError(400, "請填寫到期日；沒有期限的證照請勾選「永久有效」");
   if (b.id) {
     const id = uuid(b.id);
     const old: any = await maybe(db.from("guide_certs").select("photo_path").eq("id", id).eq("guide_id", guideId).maybeSingle());
@@ -337,6 +371,26 @@ async function deleteCert(guideId: string, id: string) {
   if (old.photo_path) await removeFiles([old.photo_path]);
 }
 
+// 準備考取的證照
+function monthOrNull(v: unknown) {
+  const s = str(v, 10);
+  if (!s) return null;
+  const m = s.match(/^(\d{4})-(\d{2})(-\d{2})?$/);
+  if (!m || +m[2] < 1 || +m[2] > 12) throw new HttpError(400, "預計報考時間請選年月");
+  return `${m[1]}-${m[2]}-01`;
+}
+async function savePlan(guideId: string, b: Record<string, any>) {
+  const f = { name: reqStr(b.name, "證照名稱", 60), planned_month: monthOrNull(b.planned_month), note: strOrNull(b.note, 200), updated_at: new Date().toISOString() };
+  if (b.id) {
+    const r: any[] = must(await db.from("guide_cert_plans").update(f).eq("id", uuid(b.id)).eq("guide_id", guideId).select("id"));
+    if (!r.length) throw new HttpError(404, "找不到這筆資料，請重新整理");
+  } else {
+    const { count } = await db.from("guide_cert_plans").select("id", { count: "exact", head: true }).eq("guide_id", guideId);
+    if ((count || 0) >= 20) throw new HttpError(400, "最多 20 筆");
+    must(await db.from("guide_cert_plans").insert({ ...f, guide_id: guideId }));
+  }
+}
+
 async function setAvail(guideId: string, days: unknown) {
   if (!Array.isArray(days) || !days.length) return;
   if (days.length > 400) throw new HttpError(400, "一次最多 400 天");
@@ -351,6 +405,49 @@ async function setAvail(guideId: string, days: unknown) {
   }
   if (up.length) must(await db.from("guide_availability").upsert(up));
   if (del.length) must(await db.from("guide_availability").delete().eq("guide_id", guideId).in("day", del));
+}
+
+// 符合嚮導空檔（整團每一天都標「可以」）的徵嚮導團，寄信通知嚮導本人；10 分鐘內只寄一次
+async function mailMatches(g: any) {
+  const today = todayTW();
+  const [avail, trips, apps, shifts] = await Promise.all([
+    db.from("guide_availability").select("day").eq("guide_id", g.id).eq("status", "ok").gte("day", today).then(must),
+    loadTrips(),
+    db.from("guide_applications").select("trip_id").eq("guide_id", g.id).then(must),
+    db.from("guide_shifts").select("trip_id").eq("guide_id", g.id).then(must),
+  ]) as [any[], Trip[], any[], any[]];
+  const ok = new Set(avail.map((a) => a.day));
+  const skip = new Set([...apps, ...shifts].map((x) => x.trip_id));
+  const hits = trips.filter((t) => isRecruiting(t, today) && !skip.has(t.id) && tripDays(t).every((d) => ok.has(d)))
+    .sort((a, c) => a.date.localeCompare(c.date));
+  if (!hits.length) return { matches: 0, mailed: false };
+  if (g.match_mail_at && Date.now() - Date.parse(g.match_mail_at) < 10 * 60e3) return { matches: hits.length, mailed: false };
+  const fmt = (d: string) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${"日一二三四五六"[x.getUTCDay()]}）`; };
+  const mailed = await sendMail(`【入野門】符合你空檔的團有 ${hits.length} 團`, [
+    ...hits.map((t, i) => [`${i + 1}.`, `${t.name}　${fmt(t.date)}${t.dateEnd && t.dateEnd !== t.date ? " ~ " + fmt(t.dateEnd) : ""}`] as [string, unknown]),
+    ["出團夥伴專區", GUIDE_SITE],
+  ], `${g.name} 你好，謝謝你填寫可出團日期！目前正在徵嚮導、而且整團日期都在你空檔內的團有 ${hits.length} 團。想帶的團，請到出團夥伴專區「可出團日 → 徵嚮導的團」按「我想帶這團」。`, undefined, g.email);
+  if (mailed) must(await db.from("guides").update({ match_mail_at: new Date().toISOString() }).eq("id", g.id));
+  return { matches: hits.length, mailed };
+}
+
+async function apply(g: any, b: Record<string, any>) {
+  const tid = tripId(b.trip_id);
+  if (!tid) throw new HttpError(400, "請選擇活動");
+  if (b.on === false) {
+    must(await db.from("guide_applications").delete().eq("trip_id", tid).eq("guide_id", g.id));
+    return { ok: true };
+  }
+  if (g.pending) throw new HttpError(403, "入野門確認你的嚮導資料後，就可以報名帶團");
+  const r: any = await maybe(db.from("trips").select("id,data").eq("id", tid).maybeSingle());
+  if (!r || !isRecruiting({ ...r.data, id: r.id }, todayTW())) throw new HttpError(409, "這團已經不在徵嚮導了，請重新整理");
+  const ins = await db.from("guide_applications").insert({ trip_id: tid, guide_id: g.id, note: strOrNull(b.note, 300) });
+  if (ins.error?.code === "23505") return { ok: true };
+  must(ins);
+  await sendMail(`【嚮導報名】${g.name} 想帶：${r.data?.name || tid}`, [
+    ["嚮導", `${g.name}（${g.email}）`], ["活動", `${r.data?.name || ""}（${r.data?.date || ""}${r.data?.dateEnd && r.data.dateEnd !== r.data.date ? " ~ " + r.data.dateEnd : ""}）`],
+  ], "有嚮導報名帶團，請到團務系統「嚮導管理 → 排班」安排。", g.email);
+  return { ok: true };
 }
 
 async function uploadUrl(guideId: string, b: Record<string, any>) {
@@ -446,14 +543,30 @@ async function guideAction(action: string, b: Record<string, any>) {
       must(await db.from("guides").update(profileFields(b)).eq("id", g.id));
       return { ok: true };
     case "me:cert":
-      await saveCert(g.id, b);
+      await saveCert(g.id, b, true);
       return { ok: true };
     case "me:certDelete":
       await deleteCert(g.id, uuid(b.id));
       return { ok: true };
+    case "me:photo": {
+      const ok = b.photo_ok === true ? true : b.photo_ok === false ? false : null;
+      must(await db.from("guides").update({
+        photo_ok: ok, photo_gear: ok ? pickList(b.photo_gear, PHOTO_GEAR) : [], photo_skills: ok ? pickList(b.photo_skills, PHOTO_SKILLS) : [],
+        photo_note: ok ? strOrNull(b.photo_note, 300) : null, updated_at: new Date().toISOString(),
+      }).eq("id", g.id));
+      return { ok: true };
+    }
+    case "me:plan":
+      await savePlan(g.id, b);
+      return { ok: true };
+    case "me:planDelete":
+      must(await db.from("guide_cert_plans").delete().eq("id", uuid(b.id)).eq("guide_id", g.id));
+      return { ok: true };
     case "me:avail":
       await setAvail(g.id, b.days);
-      return { ok: true };
+      return b.notify ? { ok: true, ...(await mailMatches(g)) } : { ok: true };
+    case "me:apply":
+      return await apply(g, b);
     case "me:shift": {
       const st = str(b.status, 12);
       if (!["confirmed", "declined"].includes(st)) throw new HttpError(400, "請選擇可以或不行");
@@ -474,6 +587,7 @@ async function guideAction(action: string, b: Record<string, any>) {
     case "me:upload":
       return await uploadUrl(g.id, b);
     case "me:claim":
+      if (g.pending) throw new HttpError(403, "入野門確認你的嚮導資料後，就可以開始報帳");
       return await saveClaim(g, b);
     case "me:claimDelete":
       await deleteClaim(g.id, uuid(b.id));
@@ -515,14 +629,16 @@ async function admin(action: string, b: Record<string, any>) {
 
     case "admin:list": {
       const today = todayTW();
-      const [guides, certs, shifts, availability, claims] = await Promise.all([
+      const [guides, certs, shifts, availability, claims, plans, applications] = await Promise.all([
         db.from("guides").select("*").order("active", { ascending: false }).order("name").then(must),
         db.from("guide_certs").select("*").order("expires_on", { ascending: true, nullsFirst: false }).then(must),
         db.from("guide_shifts").select("*").then(must),
         db.from("guide_availability").select("guide_id,day,status").gte("day", addDays(today, -62)).lte("day", addDays(today, 400)).then(must),
         claimsWithItems({}),
+        db.from("guide_cert_plans").select("*").order("planned_month", { ascending: true, nullsFirst: false }).then(must),
+        db.from("guide_applications").select("*").order("created_at").then(must),
       ]);
-      return { today, mail: mailConfigured(), categories: CLAIM_CATEGORIES, guides, certs, shifts, availability, claims };
+      return { today, mail: mailConfigured(), categories: CLAIM_CATEGORIES, guides, certs, shifts, availability, claims, plans, applications };
     }
 
     case "admin:saveGuide": {
@@ -544,6 +660,9 @@ async function admin(action: string, b: Record<string, any>) {
       }
       return { ok: true };
     }
+    case "admin:approveGuide":
+      must(await db.from("guides").update({ pending: false, active: true }).eq("id", uuid(b.id)));
+      return { ok: true };
     case "admin:deleteGuide": {
       const id = uuid(b.id);
       const { count } = await db.from("guide_claims").select("id", { count: "exact", head: true }).eq("guide_id", id);
@@ -639,7 +758,7 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json().catch(() => ({}));
     const action = String(body.action || "");
-    if (action === "config") return json({ google_client_id: GOOGLE_CLIENT_ID, categories: CLAIM_CATEGORIES });
+    if (action === "config") return json({ google_client_id: GOOGLE_CLIENT_ID, categories: CLAIM_CATEGORIES, photo_gear: PHOTO_GEAR, photo_skills: PHOTO_SKILLS });
     if (action === "me" || action.startsWith("me:")) return json(await guideAction(action, body));
     if (action.startsWith("admin:")) {
       await checkAdmin(req);

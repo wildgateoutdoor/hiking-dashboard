@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>入野門嚮導專區</title>
+<title>入野門出團夥伴專區</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2e3c26">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -39,6 +39,7 @@ h2:first-child{margin-top:2px}
 .card h3{font-size:16px;font-weight:700;line-height:1.35}
 .meta{font-size:13px;color:var(--ink-2);margin-top:3px}
 .muted{color:var(--muted);font-size:12.5px}
+.hint{color:var(--muted);font-size:12.5px;margin:-4px 2px 10px;line-height:1.55}
 .row{display:flex;align-items:center;gap:8px}
 .sp{flex:1}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--ink-2)}
@@ -76,6 +77,15 @@ textarea.in{resize:vertical;min-height:64px}
 .add-ph{width:64px;height:64px;border-radius:8px;border:1.5px dashed var(--leaf);display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--leaf);font-size:11px;background:#fff;cursor:pointer}
 .add-ph b{font-size:20px;line-height:1}
 .add-ph input{display:none}
+.cert-blk-h{margin-bottom:6px}.cert-blk-h b{color:var(--brand)}
+.link-x{border:none;background:none;color:var(--red);font:600 13px var(--font);cursor:pointer;padding:4px}
+.add-blk{border-style:dashed;margin-bottom:12px}
+.seg2{display:flex;gap:8px;margin-bottom:12px}.seg2 button{flex:1;height:42px;border-radius:999px;border:1px solid var(--border);background:#fff;font:600 14px var(--font);color:var(--ink-2);cursor:pointer}
+.seg2 button.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 14px}
+.opt{height:34px;padding:0 14px;border-radius:999px;border:1px solid var(--border);background:#fff;font:500 13px var(--font);color:var(--ink-2);cursor:pointer}
+.opt.on{background:var(--mist);border-color:var(--green);color:var(--green);font-weight:700}
+.opt.on::before{content:'✓ '}
 .total{display:flex;align-items:baseline;justify-content:space-between;background:var(--brand);color:var(--cream);border-radius:12px;padding:12px 16px;margin:6px 0 14px}
 .total b{font-size:22px;color:var(--gold)}
 .money{font-variant-numeric:tabular-nums;font-weight:700}
@@ -86,14 +96,21 @@ textarea.in{resize:vertical;min-height:64px}
 .li{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;padding:7px 0;border-bottom:1px solid var(--soft)}
 .li:last-child{border-bottom:none}
 .note-box{background:var(--red-bg);color:var(--red);border-radius:10px;padding:8px 12px;font-size:13px;margin-top:10px}
+.welcome-page{text-align:center;padding:26px 20px 20px;margin-top:6px}.welcome-page h2{margin:6px 0 10px;font-size:20px;justify-content:center}
+.welcome-page p{font-size:14.5px;line-height:1.75;color:var(--ink-2);margin:0 0 8px}
+.wp-icon{font-size:38px;line-height:1}
+.wp-check{list-style:none;padding:0;margin:14px 0 18px;display:flex;justify-content:center;gap:16px;font-size:13.5px;color:var(--muted)}
+.wp-check li.ok{color:var(--green);font-weight:700}
+.steps{font-size:14px;line-height:1.7}.steps ol{margin:6px 0 0;padding-left:20px}.steps li{margin:2px 0}
 .note-box.ok{background:var(--mist);color:var(--green)}
+.note-box.welcome{margin:0 0 14px;line-height:1.6;font-size:14px}.note-box.welcome b{display:block;font-size:15px;margin-bottom:2px}
 /* 日曆 */
 .cal{background:#fff;border:1px solid var(--border);border-radius:var(--r);padding:12px}
 .cal-h{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
 .cal-h b{font-size:15px}
 .cal-h button{border:1px solid var(--border);background:#fff;border-radius:999px;width:34px;height:34px;font-size:16px}
 .cal-h button:disabled{opacity:.3}
-.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-w{text-align:center;font-size:11px;color:var(--muted);padding:2px 0}
 .cal-d{position:relative;aspect-ratio:1/1;border-radius:9px;border:1px solid var(--soft);background:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
 .cal-d.past{opacity:.35}
@@ -102,6 +119,13 @@ textarea.in{resize:vertical;min-height:64px}
 .cal-d .mk{font-size:9.5px;line-height:1;margin-top:2px}
 .cal-d.shift::after{content:'';position:absolute;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
 .cal-d.dirty{outline:2px solid var(--gold);outline-offset:-2px}
+.cal-d.rec{background:#fbf1d3;border-color:#ecd38a;color:#7a5a00;font-weight:700}
+.cal-d.rec.ap{background:var(--mist);border-color:#bfd0b0;color:var(--green)}
+.cal-d.sel{outline:2px solid var(--brand);outline-offset:-2px}
+.cal-d .mk.nm{max-width:100%;padding:0 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rec-card .row{gap:6px;flex-wrap:wrap}
+.rec-card .acts .btn{flex:1}
+.rec-fit{font-size:12.5px;color:var(--green);font-weight:600;margin-top:4px}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--border)}
 .save-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px;z-index:3}
@@ -138,7 +162,8 @@ const API=SB_URL+'/functions/v1/guide-api';
 const ROLE={lead:'領隊嚮導',assist:'協作嚮導',trainee:'實習'};
 const SHIFT_ST={assigned:['待回覆','wait'],confirmed:['已確認','ok'],declined:['無法出團','no']};
 const CLAIM_ST={pending:['待審核','wait'],approved:['已核准','blue'],paid:['已付款','ok'],rejected:['已退回','no']};
-const CERT_NAMES=['山岳嚮導證','高山嚮導證','健行嚮導證','WFR 野外急救','WFA 野外急救','EMT-1','EMT-2','紅十字會急救證','CPR+AED','攀岩教練證','溯溪嚮導證','山難搜救','救生員證','職業駕駛執照'];
+// 台灣常見證照（下拉建議，嚮導也可以自己輸入其他名稱）：登山、攀岩、溯溪／水上、急救、其他
+const CERT_NAMES=['山域嚮導證（郊山／健行）', '山域嚮導證（中級山）', '山域嚮導證（高山）', '高山嚮導證', '健行嚮導證', '登山教練證', '登山領隊證', '無痕山林（LNT）教師', '山難搜救訓練', '繩索救援技術（Rope Rescue）', '運動攀登教練證', '攀岩指導員證', '攀樹師證照', '溯溪嚮導證', '溯溪教練證', '激流救援技術員（SRT）', '激流救生員', '救生員證', '開放水域救生員證', '獨木舟教練證', '獨木舟指導員證', 'SUP 立式划槳教練證', '浮潛教練證', '潛水證照（OW／AOW）', '潛水教練證', '動力小船駕駛執照', 'WFR 野外急救技術員', 'WFA 野外急救員', 'WAFA 進階野外急救員', 'EMT-1 初級救護技術員', 'EMT-2 中級救護技術員', '紅十字會急救員證', 'CPR＋AED 證書', '職場急救人員證', '高山症與野外醫學訓練', '導遊執照（華語）', '導遊執照（外語）', '領隊執照（華語）', '領隊執照（外語）', '職業小客車駕駛執照', '職業大客車駕駛執照'];
 const DAYS='日一二三四五六';
 
 let CFG=null,TOKEN='',D=null,TAB='shift',VIEW=null,ERR='';
@@ -178,8 +203,8 @@ function logout(msg){setToken('');D=null;VIEW=null;ERR=msg||'';try{google.accoun
   if(TOKEN)await load();else render();
 })();
 async function load(){
-  try{D=await api('me');ERR=''}
-  catch(e){if(TOKEN){D=null;ERR=e.message;if(/名單|停用/.test(e.message))setToken('')}}
+  try{const first=!D;D=await api('me');ERR='';if(first&&D.pending&&!D.guide.phone)TAB='me'}
+  catch(e){if(TOKEN){D=null;ERR=e.message;if(/停用/.test(e.message))setToken('')}}
   render();
 }
 async function refresh(msg){await load();if(msg)toast(msg)}
@@ -191,7 +216,7 @@ function inAppBrowser(){return /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|Mi
 function loginHTML(){
   const inapp=inAppBrowser();
   return`<div class="login"><img src="images/logo-wide.png" alt="入野門" onerror="this.remove()">
-    <h1>入野門嚮導專區</h1><p>排班、可出團日期、代墊費用報帳、證照資料<br>請用入野門登記的 Gmail 登入</p>
+    <h1>入野門出團夥伴專區</h1>
     <div class="box">${inapp?(/\bLine\//i.test(navigator.userAgent)
       ?`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入</p><button class="btn p block" onclick="location.href=location.origin+location.pathname+'?openExternalBrowser=1'">用瀏覽器開啟</button>`
       :`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入<br>請點右上角「⋯」→「用瀏覽器開啟」</p><button class="btn p block" onclick="copyLink(this)">複製網址</button>`)
@@ -227,10 +252,22 @@ function render(){
   const pend=D.shifts.filter(s=>s.status==='assigned'&&s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today).length;
   const certWarn=D.certs.filter(c=>c.expires_on&&daysLeft(c.expires_on)<=60).length;
   const rej=D.claims.filter(c=>c.status==='rejected').length;
-  const tabs=[['shift','排班',pend],['avail','可出團日',0],['claim','報帳',rej],['me','我的資料',certWarn]];
-  app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>嚮導專區</h1><span class="who">${esc(D.guide.name)}</span></div>
-    <main id="main">${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}</main>
+  const tabs=[['shift','排班',pend],['avail','可出團日',D.pending?0:(D.recruit||[]).filter(t=>!t.applied).length],['claim','報帳',rej],['me','我的資料',certWarn]];
+  app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>出團夥伴專區</h1><span class="who">${esc(D.guide.name)}</span></div>
+    <main id="main">${D.pending&&(TAB==='shift'||TAB==='claim')?welcomeHTML():`${D.pending?`<div class="note-box ok welcome"><b>歡迎加入入野門！</b>填好「我的資料」後請告知入野門工作人員，確認身分後就會為您開通排班與報帳。</div>`:''}${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}`}</main>
     <nav class="tabs">${tabs.map(([k,l,n])=>`<button class="${TAB===k?'on':''}" onclick="setTab('${k}')">${ICON[k]}<span>${l}</span>${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
+}
+// 還沒確認身分的夥伴：排班、報帳先顯示歡迎頁
+function welcomeHTML(){
+  const done=[['聯絡方式',!!D.guide.phone],['匯款帳戶',!!(D.guide.bank_code&&D.guide.bank_account&&D.guide.account_name)],['證照',D.certs.length>0]];
+  return`<div class="card welcome-page">
+    <div class="wp-icon">🌿</div>
+    <h2>歡迎您加入入野門！</h2>
+    <p>很高興能與您一起合作。</p>
+    <p>請先到「我的資料」填寫聯絡方式、匯款帳戶與證照，完成後告知入野門工作人員。我們確認您的身分後，就會為您開通<b>排班</b>與<b>報帳</b>功能。</p>
+    <ul class="wp-check">${done.map(([l,ok])=>`<li class="${ok?'ok':''}">${ok?'✓':'○'} ${l}</li>`).join('')}</ul>
+    <button class="btn p block" onclick="setTab('me')">前往填寫我的資料</button>
+  </div>`;
 }
 function setTab(t){if(TAB==='avail'&&t!=='avail'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定離開？'))return;if(t!=='avail')AV_DIRTY={};TAB=t;try{localStorage.setItem('gd-tab',t)}catch{}render();scrollTo(0,0)}
 function openView(v){VIEW=v;render();scrollTo(0,0)}
@@ -272,7 +309,51 @@ async function replyShift(id,status){
 let AV_MONTH=0,AV_DIRTY={};
 function availMap(){const m={};D.availability.forEach(a=>m[a.day]=a.status);Object.assign(m,AV_DIRTY);return m}
 function shiftDays(){const s=new Set();D.shifts.filter(x=>x.status!=='declined'&&x.trip.date).forEach(x=>{for(let d=pd(x.trip.date),e=pd(x.trip.dateEnd||x.trip.date);d<=e;d.setDate(d.getDate()+1))s.add(ymd(d))});return s}
+let AV_MODE=null,REC_DAY='';
+function recDays(){const m={};(D.recruit||[]).forEach(t=>{for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))(m[ymd(d)]=m[ymd(d)]||[]).push(t)});return m}
+function tripFits(t){const am=availMap();for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))if(am[ymd(d)]!=='ok')return false;return true}
 function availHTML(){
+  const R=D.recruit||[];if(!AV_MODE)AV_MODE=R.length?'rec':'free';
+  return`<h2>可出團日</h2>
+    <div class="seg2"><button class="${AV_MODE==='rec'?'on':''}" onclick="setAvMode('rec')">徵嚮導的團${R.length?`（${R.length}）`:''}</button><button class="${AV_MODE==='free'?'on':''}" onclick="setAvMode('free')">填我的空檔</button></div>
+    ${AV_MODE==='rec'?recHTML():freeHTML()}`;
+}
+function setAvMode(m){if(AV_MODE==='free'&&m!=='free'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定切換？'))return;if(m!=='free')AV_DIRTY={};AV_MODE=m;REC_DAY='';render()}
+function recHTML(){
+  const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
+  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const rd=recDays();
+  let cells=DAYS.split('').map(w=>`<div class="cal-w">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
+  for(let i=1;i<=dim;i++){
+    const k=ymd(new Date(first.getFullYear(),first.getMonth(),i)),ts=rd[k]||[],past=k<D.today;
+    const ap=ts.length&&ts.every(t=>t.applied);
+    cells+=`<button class="cal-d ${past?'past':''} ${ts.length?'rec':''} ${ap?'ap':''} ${REC_DAY===k?'sel':''}" ${past||!ts.length?'disabled':''} onclick="pickRecDay('${k}')">${i}<span class="mk nm">${ts.length>1?ts.length+' 團':ts.length?esc(ts[0].name):''}</span></button>`;
+  }
+  const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
+  const list=REC_DAY?(rd[REC_DAY]||[]):(D.recruit||[]);
+  return`<p class="hint" style="margin:0 4px 10px">標黃色的日子有團在徵嚮導，點日期可以只看那天的團。想帶的團按「我想帶這團」，入野門會再跟你確認。</p>
+    <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
+      <div class="cal-g">${cells}</div>
+      <div class="legend"><span><i style="background:#fbf1d3;border-color:#ecd38a"></i>徵嚮導中</span><span><i style="background:var(--mist);border-color:#bfd0b0"></i>已報名</span></div>
+    </div>
+    <h2>${REC_DAY?`${esc(fd(REC_DAY))} 的團 <small><a href="#" onclick="pickRecDay('');return false">看全部</a></small>`:'徵嚮導中的團'}</h2>
+    ${D.pending&&list.length?'<div class="note-box welcome" style="margin-bottom:10px">入野門確認你的嚮導資料後，就可以報名帶團。</div>':''}
+    ${list.length?list.map(recCard).join(''):`<div class="card empty">目前沒有在徵嚮導的團。可以到「填我的空檔」標記能帶團的日子，方便入野門安排。</div>`}`;
+}
+function recCard(t){
+  const n=Math.round((pd(t.dateEnd||t.date)-pd(t.date))/864e5)+1;
+  return`<div class="card rec-card"><div class="row">${t.applied?'<span class="pill ok">已報名</span>':'<span class="pill wait">徵嚮導</span>'}<span class="muted">${n} 天${t.capacity?`・報名 ${t.registered}/${t.capacity} 人`:''}</span></div>
+    <h3 style="margin-top:6px">${esc(t.name)}</h3><div class="meta">${esc(fr(t.date,t.dateEnd))}・${daysLeft(t.date)>0?daysLeft(t.date)+' 天後出發':'今天出發'}</div>
+    ${tripFits(t)?'<div class="rec-fit">✓ 這幾天你都標了「可以」</div>':''}
+    <div class="acts">${t.applied?`<button class="btn" onclick="applyTrip(${js(t.id)},false,this)">取消報名</button>`:`<button class="btn p" ${D.pending?'disabled':''} onclick="applyTrip(${js(t.id)},true,this)">我想帶這團</button>`}</div></div>`;
+}
+function pickRecDay(k){REC_DAY=REC_DAY===k?'':k;render()}
+async function applyTrip(id,on,b){
+  if(!on&&!confirm('確定取消報名這團？'))return;
+  b.disabled=true;
+  try{await api('me:apply',{trip_id:id,on});await refresh(on?'已報名，入野門會再跟你確認':'已取消報名')}catch(e){b.disabled=false;toast(e.message)}
+}
+function freeHTML(){
   const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
   const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const am=availMap(),sd=shiftDays();
@@ -283,7 +364,7 @@ function availHTML(){
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<h2>可出團日期 <small>點日期切換：可以 → 不行 → 未填</small></h2>
+  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後會幫你找出整團日期都在你空檔內的徵嚮導團。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
       <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
@@ -302,7 +383,9 @@ function fillMonth(v){
 }
 async function saveAvail(b){
   b.disabled=true;
-  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await refresh('已儲存')}
+  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await load();
+    const n=(D.recruit||[]).filter(t=>!t.applied&&tripFits(t)).length;
+    if(n){AV_MODE='rec';REC_DAY='';render()}toast(n?`已儲存，符合你空檔的徵嚮導團有 ${n} 團`:'已儲存')}
   catch(e){b.disabled=false;toast(e.message)}
 }
 
@@ -313,6 +396,11 @@ function claimsHTML(){
   const paidY=D.claims.filter(c=>c.status==='paid'&&(c.paid_on||'').startsWith(yr)).reduce((a,c)=>a+Number(c.total),0);
   return`<div class="sum"><div><span>審核中</span><b class="money">${money(s('pending'))}</b></div><div><span>待付款</span><b class="money">${money(s('approved'))}</b></div><div><span>${yr} 已付款</span><b class="money">${money(paidY)}</b></div></div>
     <button class="btn g block" onclick="newClaim()">＋ 新增代墊費用報帳</button>
+    ${D.claims.length?'':`<div class="card steps"><b>怎麼報帳？</b><ol>
+      <li>按上面的「<b>＋ 新增代墊費用報帳</b>」</li>
+      <li>選這筆費用是哪一團的</li>
+      <li>一筆一筆填：類別、日期、金額，並拍下收據或發票（可以一次加好幾筆）</li>
+      <li>確認匯款帳戶後按「送出」，入野門審核通過就會匯款給你</li></ol></div>`}
     <h2>我的報帳單</h2>
     ${D.claims.length?D.claims.map(c=>{const[l,cl]=CLAIM_ST[c.status];return`<div class="card" onclick="viewClaim('${c.id}')" style="cursor:pointer">
       <div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:17px">${money(c.total)}</span></div>
@@ -463,10 +551,18 @@ function certExp(c){
 }
 function meHTML(){
   const g=D.guide;
+  const plans=D.plans||[];
   return`<h2>證照 <small>${D.certs.length} 張</small></h2>
+    <p class="hint">請填上每張證照的到期日，到期前 60 天會提醒你更新</p>
     ${D.certs.map(c=>`<div class="card" onclick="editCert('${c.id}')" style="cursor:pointer"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span>${c.photo_path?'<span class="pill">有照片</span>':''}</div>
       ${c.cert_no||c.issuer?`<div class="meta">${esc([c.issuer,c.cert_no].filter(Boolean).join('・'))}</div>`:''}${certExp(c)}</div>`).join('')}
     <button class="btn block" onclick="editCert()">＋ 新增證照</button>
+    <h2>進修計畫 <small>${plans.length?plans.length+' 張':''}</small></h2>
+    <p class="hint">接下來有打算考哪些證照嗎？填上預計報考的時間，入野門可以幫忙留意課程、安排帶團經驗</p>
+    ${plans.map(x=>`<div class="card" onclick="editPlan('${x.id}')" style="cursor:pointer"><div class="row"><b>${esc(x.name)}</b><span class="sp"></span><span class="pill">準備中</span></div>
+      <div class="cert-exp">${x.planned_month?`預計 ${esc(fm(x.planned_month))} 報考`:'報考時間未定'}</div>${x.note?`<div class="meta">${esc(x.note)}</div>`:''}</div>`).join('')}
+    <button class="btn block" onclick="editPlan()">＋ 新增想考的證照</button>
+    ${photoHTML()}
     <h2>基本資料 <small>入園申請、保險會用到</small></h2>
     <div class="card"><form onsubmit="event.preventDefault();saveProfile(this)">
       <label class="f"><span>Email（登入帳號）</span><input class="in" value="${escAttr(g.email)}" disabled></label>
@@ -492,40 +588,111 @@ async function saveProfile(f){
   const b=f.querySelector('button');b.disabled=true;
   try{await api('me:profile',body);await refresh('已儲存')}catch(e){$('p-err').textContent=e.message;b.disabled=false}
 }
-let CERT=null;
+// 證照表單：修改一次一張；新增可以一次填好幾張（CERTS 陣列）
+let CERTS=null,CERT_EDIT=false;
+const blankCert=()=>({id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:'',permanent:false});
 function editCert(id){
   const c=id?D.certs.find(x=>x.id===id):null;
-  CERT=c?{...c}:{id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:''};
+  CERT_EDIT=!!c;CERTS=c?[{...c,permanent:!c.expires_on}]:[blankCert()];
   openView({html:certFormHTML});
 }
-function certFormHTML(){
-  const c=CERT,u=c.photo_path?(D.urls[c.photo_path]||LOCAL[c.photo_path]):'';
-  return subTop(c.id?'修改證照':'新增證照')+`<main><form onsubmit="event.preventDefault();saveCert(this)"><div class="card">
-    <label class="f"><span>證照名稱</span><input class="in" name="name" list="cert-names" maxlength="60" required value="${escAttr(c.name)}" placeholder="例：山岳嚮導證、WFR 野外急救"></label>
-    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
-    <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" name="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
-      <label class="f"><span>發證單位 <i>選填</i></span><input class="in" name="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
-    <div class="grid2"><label class="f"><span>發證日期</span><input class="in" name="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
-      <label class="f"><span>到期日 <i>永久有效免填</i></span><input class="in" name="expires_on" type="date" value="${escAttr(c.expires_on||'')}"></label></div>
+function certBlockHTML(c,i){
+  const u=c.photo_path?(D.urls[c.photo_path]||LOCAL[c.photo_path]):'',n=CERTS.length;
+  return`<div class="card cert-blk" data-i="${i}">
+    ${n>1?`<div class="row cert-blk-h"><b>第 ${i+1} 張</b><span class="sp"></span><button type="button" class="link-x" onclick="rmCertBlk(${i})">移除</button></div>`:''}
+    <label class="f"><span>證照名稱</span><input class="in" data-k="name" list="cert-names" maxlength="60" required value="${escAttr(c.name)}" placeholder="例：高山嚮導證、WFR 野外急救技術員"></label>
+    <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" data-k="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
+      <label class="f"><span>發證單位 <i>選填</i></span><input class="in" data-k="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
+    <div class="grid2"><label class="f"><span>發證日期</span><input class="in" data-k="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
+      <label class="f"><span>到期日</span><input class="in" data-k="expires_on" type="date" value="${c.permanent?'':escAttr(c.expires_on||'')}" ${c.permanent?'disabled':'required'}></label></div>
+    <label class="chk"><input type="checkbox" ${c.permanent?'checked':''} onchange="syncCert();CERTS[${i}].permanent=this.checked;if(this.checked)CERTS[${i}].expires_on='';render()">這張證照永久有效，沒有到期日</label>
     <span class="muted">證照照片</span>
-    <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="CERT.photo_path='';render()">×</button></div>`
-      :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this)"></label>`}</div>
+    <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="syncCert();CERTS[${i}].photo_path='';render()">×</button></div>`
+      :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this,${i})"></label>`}</div>
+  </div>`;
+}
+function certFormHTML(){
+  const n=CERTS.length;
+  return subTop(CERT_EDIT?'修改證照':'新增證照')+`<main><form onsubmit="event.preventDefault();saveCert(this)">
+    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
+    ${CERTS.map(certBlockHTML).join('')}
+    ${CERT_EDIT?'':`<button type="button" class="btn block add-blk" onclick="addCertBlk()">＋ 再加一張證照</button>`}
     <div class="err" id="c-err"></div>
-    <div class="acts">${c.id?`<button type="button" class="btn d" onclick="delCert()">刪除</button>`:''}<button class="btn p">儲存</button></div>
+    <div class="acts">${CERT_EDIT?`<button type="button" class="btn d" onclick="delCert()">刪除</button>`:''}<button class="btn p">${!CERT_EDIT&&n>1?`儲存 ${n} 張證照`:'儲存'}</button></div>
+  </form></main>`;
+}
+function syncCert(){document.querySelectorAll('main .cert-blk').forEach(b=>{const c=CERTS[+b.dataset.i];if(!c)return;b.querySelectorAll('[data-k]').forEach(el=>{if(!el.disabled)c[el.dataset.k]=el.value})})}
+function addCertBlk(){syncCert();CERTS.push(blankCert());render();const bs=document.querySelectorAll('main .cert-blk');const last=bs[bs.length-1];if(last){last.scrollIntoView({behavior:'smooth',block:'start'});const i=last.querySelector('[data-k=name]');i&&setTimeout(()=>i.focus(),300)}}
+function rmCertBlk(i){syncCert();const c=CERTS[i];if((c.name||c.expires_on||c.photo_path)&&!confirm(`移除第 ${i+1} 張證照？`))return;CERTS.splice(i,1);render()}
+// ── 攝影 ──
+const PHOTO_GEAR_DEF=['手機','相機（單眼／微單）','運動攝影機（GoPro 等）','空拍機','360 相機','穩定器'];
+const PHOTO_SKILLS_DEF=['拍照','錄影','剪輯短影音','空拍'];
+let PH=null; // 編輯中的攝影資料
+function photoHTML(){
+  const g=D.guide;if(!PH)PH={photo_ok:g.photo_ok??null,photo_gear:[...(g.photo_gear||[])],photo_skills:[...(g.photo_skills||[])],photo_note:g.photo_note||''};
+  const gear=(CFG&&CFG.photo_gear)||PHOTO_GEAR_DEF,skills=(CFG&&CFG.photo_skills)||PHOTO_SKILLS_DEF;
+  const chip=(k,v)=>`<button type="button" class="opt${PH[k].includes(v)?' on':''}" onclick="phToggle('${k}',${js(v)})">${esc(v)}</button>`;
+  return`<h2>攝影</h2>
+    <p class="hint">帶團期間是否能協助拍照或錄影？有拍攝需求的團，入野門將優先邀請你支援</p>
+    <div class="card">
+      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可協助拍攝</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">無相關經驗</button></div>
+      ${PH.photo_ok?`<span class="muted">可使用的器材 <i>可複選</i></span><div class="opts">${gear.map(v=>chip('photo_gear',v)).join('')}</div>
+        <span class="muted">具備的技能 <i>可複選</i></span><div class="opts">${skills.map(v=>chip('photo_skills',v)).join('')}</div>
+        <label class="f"><span>補充說明 <i>選填</i></span><input class="in" id="ph-note" maxlength="300" value="${escAttr(PH.photo_note)}" placeholder="例：持有無人機操作證、作品集連結、擅長人像攝影"></label>`:''}
+      <div class="err" id="ph-err"></div>
+      <button class="btn p block" onclick="savePhoto(this)" ${PH.photo_ok===null?'disabled':''}>儲存</button>
+    </div>`;
+}
+function phToggle(k,v){const n=$('ph-note');if(n)PH.photo_note=n.value;const a=PH[k],i=a.indexOf(v);i<0?a.push(v):a.splice(i,1);render()}
+async function savePhoto(b){
+  const n=$('ph-note');if(n)PH.photo_note=n.value;b.disabled=true;
+  try{await api('me:photo',PH);PH=null;await refresh('已儲存')}catch(e){$('ph-err').textContent=e.message;b.disabled=false}
+}
+// ── 進修計畫（準備考取的證照）──
+let PLAN=null;
+const fm=d=>{const[y,m]=String(d).split('-');return`${y} 年 ${+m} 月`};
+function editPlan(id){
+  const x=id?(D.plans||[]).find(p=>p.id===id):null;
+  PLAN=x?{...x,planned_month:x.planned_month?x.planned_month.slice(0,7):''}:{id:null,name:'',planned_month:'',note:''};
+  openView({html:planFormHTML});
+}
+function planFormHTML(){
+  const x=PLAN;
+  return subTop(x.id?'修改進修計畫':'新增想考的證照')+`<main><form onsubmit="event.preventDefault();savePlan(this)"><div class="card">
+    <label class="f"><span>想考的證照</span><input class="in" name="name" list="cert-names" maxlength="60" required value="${escAttr(x.name)}" placeholder="例：溯溪教練證、EMT-1 初級救護技術員"></label>
+    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
+    <label class="f"><span>預計報考時間 <i>還沒確定可以先空著</i></span><input class="in" name="planned_month" type="month" value="${escAttr(x.planned_month||'')}" placeholder="2027-05"></label>
+    <label class="f"><span>備註 <i>選填</i></span><input class="in" name="note" maxlength="200" value="${escAttr(x.note||'')}" placeholder="例：已報名 3 月的課程、還缺帶團時數"></label>
+    <div class="err" id="pl-err"></div>
+    <div class="acts">${x.id?`<button type="button" class="btn d" onclick="delPlan()">刪除</button>`:''}<button class="btn p">儲存</button></div>
   </div></form></main>`;
 }
-function syncCert(){const f=document.querySelector('main form');if(!f)return;Object.assign(CERT,Object.fromEntries(new FormData(f).entries()))}
-async function certPhoto(input){
-  const f=input.files[0];input.value='';if(!f)return;syncCert();toast('上傳中…');
-  try{CERT.photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
+async function savePlan(f){
+  Object.assign(PLAN,Object.fromEntries(new FormData(f).entries()));const b=f.querySelector('.btn.p');b.disabled=true;
+  try{await api('me:plan',PLAN);PLAN=null;VIEW=null;await refresh('已儲存')}catch(e){$('pl-err').textContent=e.message;b.disabled=false}
 }
+async function delPlan(){
+  if(!confirm('確定刪除？'))return;
+  try{await api('me:planDelete',{id:PLAN.id});PLAN=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
+}
+async function certPhoto(input,i){
+  const f=input.files[0];input.value='';if(!f)return;syncCert();toast('上傳中…');
+  try{CERTS[i].photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
+}
+// 一張一張送出；送成功的就從表單拿掉，失敗的留著讓嚮導改完再按一次
 async function saveCert(f){
-  syncCert();const b=f.querySelector('.btn.p');b.disabled=true;
-  try{await api('me:cert',CERT);CERT=null;VIEW=null;await refresh('已儲存')}catch(e){$('c-err').textContent=e.message;b.disabled=false}
+  syncCert();const b=f.querySelector('.btn.p');b.disabled=true;$('c-err').textContent='';
+  const total=CERTS.length;let ok=0;
+  for(let i=0;i<CERTS.length;){
+    const c=CERTS[i];
+    try{await api('me:cert',c);ok++;if(CERT_EDIT)break;CERTS.splice(i,1)}
+    catch(e){if(ok)await load();else render();$('c-err').textContent=(total>1?`「${c.name||'第 '+(i+1)+' 張'}」：`:'')+e.message+(ok?`（另外 ${ok} 張已經存好了）`:'');const bl=document.querySelector(`main .cert-blk[data-i="${i}"]`);bl&&bl.scrollIntoView({block:'center'});return}
+  }
+  CERTS=null;VIEW=null;await refresh(ok>1?`已儲存 ${ok} 張證照`:'已儲存');
 }
 async function delCert(){
   if(!confirm('確定刪除這張證照？'))return;
-  try{await api('me:certDelete',{id:CERT.id});CERT=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
+  try{await api('me:certDelete',{id:CERTS[0].id});CERTS=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
 }
 </script>
 </body>
