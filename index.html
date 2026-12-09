@@ -3962,7 +3962,9 @@ function quoteDel(id){
 const GUIDE_API=SB_URL+'/functions/v1/guide-api';
 const GUIDE_SITE='https://admin.wildgateoutdoor.com/guide.html';
 // 這團要不要找嚮導：團務列表「嚮導」欄的按鈕設定（needGuide）；舊資料有填嚮導名字的視為要找；已經有排班的一律列入
-function tripNeedsGuide(t){if(t.needGuide===true||(t.needGuide===undefined&&!!t.guide))return true;try{return!!gdData&&gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')}catch{return false}}
+// 排班只列出：按了「找嚮導」的團、已經有嚮導的團（團務填了嚮導名字，或在排班系統排了嚮導）
+const tripHasGuideName=t=>!!String(t.guide||'').trim();
+function tripNeedsGuide(t){if(t.needGuide===true||tripHasGuideName(t))return true;try{return!!gdData&&gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')}catch{return false}}
 function setNeedGuide(id,on){
   const t=trips.find(x=>x.id===id);if(!t)return;
   if(!on){let n=0;try{n=gdData?gdData.shifts.filter(s=>s.trip_id===id&&s.status!=='declined').length:0}catch{}
@@ -4053,7 +4055,7 @@ function renderGuides(){
   if(!gdData){el.innerHTML='<div class="empty"><p>讀取中…</p></div>';return}
   const td=dateStr(today());
   const pend=gdData.claims.filter(c=>c.status==='pending').length;
-  const unstaffed=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date>=td&&daysUntil(t.date)<=60&&!gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')).length;
+  const unstaffed=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date>=td&&daysUntil(t.date)<=60&&!tripHasGuideName(t)&&!gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')).length;
   const active=gdData.guides.filter(g=>g.active).length;
   const sub={shift:'把嚮導排進團務列表的活動，嚮導會在嚮導專區回覆',claims:'嚮導送出的代墊費用：待審核 → 已核准 → 已付款',roster:'嚮導資料、證照與到期提醒',guide:'嚮導資料、證照與到期提醒',new:'用嚮導的 Gmail 新增，嚮導用這個帳號登入嚮導專區'}[gdTab];
   el.innerHTML=`
@@ -4125,10 +4127,11 @@ function gdCalHTML(R,mTrips,byTrip,td){
       html+=`<div class="gd-cal-day${o?' other':''}${d===td?' today':''}${i===6?' last':''}" style="grid-column:${i+1};grid-row:1/-1"></div><div class="gd-cal-num${d===td?' today':''}${o?' other':''}${i>4?' gd-we':''}" style="grid-column:${i+1}">${n}</div>`});
     segs.forEach(g=>{const t=g.t,ss=(byTrip[t.id]||[]).filter(x=>x.status!=='declined').sort((a,b)=>GD_ROLE_ORDER[a.role]-GD_ROLE_ORDER[b.role]);
       const past=(t.dateEnd||t.date)<td,dec=(byTrip[t.id]||[]).some(x=>x.status==='declined');
-      const cls=past?'past':!ss.length?'none':ss.some(x=>x.status==='assigned')?'wait':'ok';
-      const who=ss.length?ss.map(x=>`<span class="${x.status==='assigned'?'q':''}">${esc(gdName(x.guide_id))}</span>`).join('、'):(past?'沒有排班':(()=>{const n=(gdData.applications||[]).filter(a=>a.trip_id===t.id).length;return n?`還沒排嚮導・🙋 ${n} 人報名`:'還沒排嚮導'})());
+      const nm=!ss.length&&tripHasGuideName(t);
+      const cls=past?'past':nm?'ok':!ss.length?'none':ss.some(x=>x.status==='assigned')?'wait':'ok';
+      const who=ss.length?ss.map(x=>`<span class="${x.status==='assigned'?'q':''}">${esc(gdName(x.guide_id))}</span>`).join('、'):nm?esc(t.guide):(past?'沒有排班':(()=>{const n=(gdData.applications||[]).filter(a=>a.trip_id===t.id).length;return n?`還沒排嚮導・🙋 ${n} 人報名`:'還沒排嚮導'})());
       const cont=(g.s===0&&t.date<days[0]?' cl':'')+((t.dateEnd||t.date)>days[6]?' cr':'');
-      const tip=`${t.name}｜${wishRange(t.date,t.dateEnd)}｜${ss.length?ss.map(x=>`${GD_ROLE[x.role]} ${gdName(x.guide_id)}（${GD_SHIFT_ST[x.status][0]}）`).join('、'):'還沒排嚮導'}${dec?'｜有嚮導回覆無法出團':''}`;
+      const tip=`${t.name}｜${wishRange(t.date,t.dateEnd)}｜${ss.length?ss.map(x=>`${GD_ROLE[x.role]} ${gdName(x.guide_id)}（${GD_SHIFT_ST[x.status][0]}）`).join('、'):nm?t.guide:'還沒排嚮導'}${dec?'｜有嚮導回覆無法出團':''}`;
       html+=`<button class="gd-cal-bar ${cls}${cont}" style="grid-column:${g.s+1}/${g.e+2};grid-row:${g.lane+2}" title="${escAttr(tip)}" onclick="gdCalPick('${t.id}')"><b>${esc(t.name)}</b><small>${dec&&!past?'⚠️ ':''}${who}</small></button>`});
     html+='</div>';
   }
@@ -4142,7 +4145,7 @@ function gdShiftHTML(){
   const mTrips=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date<=R.to&&(t.dateEnd||t.date)>=R.from).sort((a,b)=>a.date.localeCompare(b.date));
   const byTrip={};gdData.shifts.forEach(s=>(byTrip[s.trip_id]=byTrip[s.trip_id]||[]).push(s));
   const inM=s=>mTrips.some(t=>t.id===s.trip_id);
-  const unstaffed=mTrips.filter(t=>!(byTrip[t.id]||[]).some(s=>s.status!=='declined')&&(t.dateEnd||t.date)>=td).length;
+  const unstaffed=mTrips.filter(t=>!tripHasGuideName(t)&&!(byTrip[t.id]||[]).some(s=>s.status!=='declined')&&(t.dateEnd||t.date)>=td).length;
   const waiting=gdData.shifts.filter(s=>s.status==='assigned'&&inM(s)).length;
   const declined=gdData.shifts.filter(s=>s.status==='declined'&&inM(s)).length;
   const days=[];for(let d=new Date(R.first);d<=R.last;d.setDate(d.getDate()+1))days.push(dateStr(d));
@@ -4163,13 +4166,13 @@ function gdShiftHTML(){
         <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}
         ${w.map(x=>`<span class="qt-pill warn">⚠️ ${esc(x)}</span>`).join('')}${s.status==='declined'&&s.guide_note?`<span class="qt-sub gd-note">${esc(s.guide_note)}</span>`:''}
         ${s.status!=='assigned'?`<button class="qt-icon" title="改回待回覆" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
-    return`<div class="gd-trip${!live.length&&!past?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
+    return`<div class="gd-trip${!live.length&&!past&&!tripHasGuideName(t)?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
       <div class="gd-trip-h"><div class="gd-trip-date">${esc(wishRange(t.date,t.dateEnd))}</div>
         <div class="gd-trip-t"><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">報名 ${t.registered||0}/${t.capacity||0}${t.guide&&!ss.length?`・團務列表嚮導：${esc(t.guide)}`:''}</span></div>
         <span class="pill ${st.cls}">${st.label}</span><span class="qt-sp"></span>
         <button class="qt-btn sm" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
-      <div class="gd-chips">${chips||(past?'':'<span class="qt-sub gd-none">還沒排嚮導</span>')}
+      <div class="gd-chips">${chips||(past||tripHasGuideName(t)?'':'<span class="qt-sub gd-none">還沒排嚮導</span>')}
         ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
           <select id="gd-addr-${t.id}" class="qt-select sm">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===(live.some(s=>s.role==='lead')?'assist':'lead')?'selected':''}>${v}</option>`).join('')}</select>
           <button class="qt-btn sm pri" onclick="gdAssign('${t.id}')">加入</button></div>`:''}</div></div>`;
@@ -5119,11 +5122,11 @@ function render(){
     const dateCol=fmtRange(t.date,t.dateEnd);
     const isOpen=expandedIds.has(t.id);
     const expandBtn=`<button class="act-btn expand${isOpen?' open':''}" onclick="toggleExpand('${t.id}')" title="更多資訊"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`;
-    const guideH=(tripNeedsGuide(t)&&t.guide)
+    const guideH=t.guide
       ?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`
-      :tripNeedsGuide(t)
+      :t.needGuide===true
       ?`<button class="need-g-btn wait" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="這團確定要找嚮導但還沒排到人，按一下取消找嚮導">取消找嚮導</button>`
-      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>${t.guide?`<div>${esc(t.guide)}</div>`:''}`;
+      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>`;
     const deadlineDays=t.deadline?daysUntil(t.deadline):null;
     const deadlineH=deadlineDays===null?fmtDate(t.deadline):deadlineDays<0?'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已截止</span>':deadlineDays===0?'<span class="cd cd-urgent">今天截止</span>':`<span style="font-weight:600">${fmtDate(t.deadline)}</span>`;
     const excelMainH=t.excelLink?`<a href="${escAttr(t.excelLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">未設定</span>';
