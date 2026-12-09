@@ -550,7 +550,7 @@ function addCertBlk(){syncCert();CERTS.push(blankCert());render();const bs=docum
 function rmCertBlk(i){syncCert();const c=CERTS[i];if((c.name||c.expires_on||c.photo_path)&&!confirm(`移除第 ${i+1} 張證照？`))return;CERTS.splice(i,1);render()}
 // ── 攝影 ──
 const PHOTO_GEAR_DEF=['手機','相機（單眼／微單）','運動攝影機（GoPro 等）','空拍機','360 相機','穩定器'];
-const PHOTO_SKILLS_DEF=['拍照','錄影','剪輯短影音','修圖','空拍'];
+const PHOTO_SKILLS_DEF=['拍照','錄影','剪輯短影音','空拍'];
 let PH=null; // 編輯中的攝影資料
 function photoHTML(){
   const g=D.guide;if(!PH)PH={photo_ok:g.photo_ok??null,photo_gear:[...(g.photo_gear||[])],photo_skills:[...(g.photo_skills||[])],photo_note:g.photo_note||''};
@@ -559,7 +559,7 @@ function photoHTML(){
   return`<h2>攝影</h2>
     <p class="hint">帶團期間是否能協助拍照或錄影？有拍攝需求的團，入野門將優先邀請你支援</p>
     <div class="card">
-      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可協助拍攝</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">暫不提供</button></div>
+      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可協助拍攝</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">無相關經驗</button></div>
       ${PH.photo_ok?`<span class="muted">可使用的器材 <i>可複選</i></span><div class="opts">${gear.map(v=>chip('photo_gear',v)).join('')}</div>
         <span class="muted">具備的技能 <i>可複選</i></span><div class="opts">${skills.map(v=>chip('photo_skills',v)).join('')}</div>
         <label class="f"><span>補充說明 <i>選填</i></span><input class="in" id="ph-note" maxlength="300" value="${escAttr(PH.photo_note)}" placeholder="例：持有無人機操作證、作品集連結、擅長人像攝影"></label>`:''}

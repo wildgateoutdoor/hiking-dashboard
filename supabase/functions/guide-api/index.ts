@@ -241,7 +241,7 @@ async function currentGuide(token: unknown) {
 // ── 嚮導前台 ──
 const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level,photo_ok,photo_gear,photo_skills,photo_note";
 const PHOTO_GEAR = ["手機", "相機（單眼／微單）", "運動攝影機（GoPro 等）", "空拍機", "360 相機", "穩定器"];
-const PHOTO_SKILLS = ["拍照", "錄影", "剪輯短影音", "修圖", "空拍"];
+const PHOTO_SKILLS = ["拍照", "錄影", "剪輯短影音", "空拍"];
 const pickList = (v: unknown, allow: string[]) => (Array.isArray(v) ? v : []).map((x) => str(x, 30)).filter((x, i, a) => allow.includes(x) && a.indexOf(x) === i);
 
 async function claimsWithItems(filter: { guideId?: string }) {

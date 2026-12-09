@@ -4401,7 +4401,7 @@ function gdGuideHTML(){
         ${f('bank_code','銀行代碼',{ph:'822',im:'numeric'})}${f('bank_name','銀行／分行',{ph:'中國信託 南京分行'})}${f('bank_account','帳號',{im:'numeric'})}${f('account_name','戶名')}
       </div>
       <div class="gd-sec">攝影 <span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區自己填</span></div>
-      <div class="gd-photo">${g.photo_ok===true?`<span class="qt-pill ok">📷 可協助拍攝</span>${(g.photo_gear||[]).map(x=>`<span class="qt-pill tag">${esc(x)}</span>`).join('')}${(g.photo_skills||[]).map(x=>`<span class="qt-pill info">${esc(x)}</span>`).join('')}${g.photo_note?`<span class="qt-sub">${esc(g.photo_note)}</span>`:''}`:g.photo_ok===false?'<span class="qt-sub">暫不提供拍攝</span>':'<span class="qt-sub">還沒填</span>'}</div>
+      <div class="gd-photo">${g.photo_ok===true?`<span class="qt-pill ok">📷 可協助拍攝</span>${(g.photo_gear||[]).map(x=>`<span class="qt-pill tag">${esc(x)}</span>`).join('')}${(g.photo_skills||[]).map(x=>`<span class="qt-pill info">${esc(x)}</span>`).join('')}${g.photo_note?`<span class="qt-sub">${esc(g.photo_note)}</span>`:''}`:g.photo_ok===false?'<span class="qt-sub">無攝影相關經驗</span>':'<span class="qt-sub">還沒填</span>'}</div>
       <div class="gd-sec">後台備註</div>
       <textarea class="qt-area" id="gf-admin_note" placeholder="嚮導看不到">${esc(g.admin_note||'')}</textarea>
       <div class="gd-acts"><button class="qt-btn danger" onclick="gdDelGuide('${g.id}')">${QI.trash}刪除嚮導</button><span class="qt-sp"></span><button class="qt-btn pri" onclick="gdSaveGuide('${g.id}')">儲存</button></div>
