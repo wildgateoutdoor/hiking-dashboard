@@ -332,8 +332,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .need-g-who:hover{color:var(--accent);text-decoration:underline}
 .need-g-btn.wait{border:1px solid transparent;background:var(--red-bg);color:var(--red)}
 .need-g-btn.wait:hover{border-color:var(--red)}
-.need-g-x{border:none;background:none;padding:0 2px;font:12px var(--font);color:var(--text-muted);cursor:pointer;text-decoration:underline}
-.need-g-x:hover{color:var(--red)}
 .need-g-todo{color:var(--amber-on,#9a6700);font-size:12px;font-weight:600}
 .st-na{background:var(--surface-alt);color:var(--text-muted)}
 
@@ -5118,7 +5116,7 @@ function render(){
     const guideH=(tripNeedsGuide(t)&&t.guide)
       ?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`
       :tripNeedsGuide(t)
-      ?`<div class="need-g"><button class="need-g-btn wait" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班安排嚮導">待排嚮導 ›</button><button class="need-g-x" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)">取消找嚮導</button></div>`
+      ?`<button class="need-g-btn wait" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="這團確定要找嚮導但還沒排到人，按一下取消找嚮導">取消找嚮導</button>`
       :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>${t.guide?`<div>${esc(t.guide)}</div>`:''}`;
     const deadlineDays=t.deadline?daysUntil(t.deadline):null;
     const deadlineH=deadlineDays===null?fmtDate(t.deadline):deadlineDays<0?'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已截止</span>':deadlineDays===0?'<span class="cd cd-urgent">今天截止</span>':`<span style="font-weight:600">${fmtDate(t.deadline)}</span>`;
