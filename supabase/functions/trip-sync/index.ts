@@ -323,8 +323,10 @@ Deno.serve(async (req) => {
   // 包團報名表：整份表的人都算進標題日期那一團；只寫入狀態是「包團」的梯次
   const pv = privateTitle(source);
   if (pv) {
+    // 標題可能同時含好幾條路線（例：「玉山主峰/雪山主東峰」）→ 每條都試，找有包團梯次的那條
     const name = resolveRoute(names, pv.route, pv.route);
-    const routeTrips = name ? all.filter((t) => clean(t.name) === name) : [];
+    const cands = names.filter((x) => norm(x) && (norm(pv.route).includes(norm(x)) || norm(x) === norm(name)));
+    const routeTrips = all.filter((t) => cands.some((c) => norm(c) === norm(t.name)));
     const trip = findTrip(routeTrips.filter(isPrivate), pv.start, pv.end);
     const other = trip ? null : findTrip(routeTrips, pv.start, pv.end);
     if (pv.end < today) return json({ ok: true, route: pv.route, results: [], unmatched: [], note: "包團已結束" });
@@ -366,7 +368,8 @@ Deno.serve(async (req) => {
     const name = resolveRoute(names, prefix, route);
     // 出團日期優先；空白或看不出日期（例：0）才用行程日期。
     // 出團日期對不到梯次（多半是打錯，例：2027/12/31 應為 2026）→ 退回行程日期，並列進「需要確認」
-    const routeTrips = name ? all.filter((t) => clean(t.name) === name && !isPrivate(t)) : [];
+    // 名稱比對忽略「&」「＆」等（例：「司馬庫斯&鎮西堡」＝「司馬庫斯＆鎮西堡」）
+    const routeTrips = name ? all.filter((t) => norm(t.name) === norm(name) && !isPrivate(t)) : [];
     const r2 = rowRange(text.slice(prefix ? prefix.length : 0), r.ts || "");
     // 待轉團（出團日期寫「2027?」）：掛在原本報名的那一梯（已結束的話掛在下一梯）讓後台看得到，但不算人數
     if (pendingYear(r.tripDate)) {
