@@ -3948,6 +3948,8 @@ function quoteDel(id){
 // 版面沿用報價系統（qt-*）：左側導覽＋嚮導清單，右側內容
 const GUIDE_API=SB_URL+'/functions/v1/guide-api';
 const GUIDE_SITE='https://admin.wildgateoutdoor.com/guide.html';
+// 台灣常見證照（和 guide.html 的 CERT_NAMES 相同）
+const GD_CERT_NAMES=['山域嚮導證（郊山／健行）', '山域嚮導證（中級山）', '山域嚮導證（高山）', '高山嚮導證', '健行嚮導證', '登山教練證', '登山領隊證', '無痕山林（LNT）教師', '山難搜救訓練', '繩索救援技術（Rope Rescue）', '運動攀登教練證', '攀岩指導員證', '攀樹師證照', '溯溪嚮導證', '溯溪教練證', '激流救援技術員（SRT）', '激流救生員', '救生員證', '開放水域救生員證', '獨木舟教練證', '獨木舟指導員證', 'SUP 立式划槳教練證', '浮潛教練證', '潛水證照（OW／AOW）', '潛水教練證', '動力小船駕駛執照', 'WFR 野外急救技術員', 'WFA 野外急救員', 'WAFA 進階野外急救員', 'EMT-1 初級救護技術員', 'EMT-2 中級救護技術員', '紅十字會急救員證', 'CPR＋AED 證書', '職場急救人員證', '高山症與野外醫學訓練', '導遊執照（華語）', '導遊執照（外語）', '領隊執照（華語）', '領隊執照（外語）', '職業小客車駕駛執照', '職業大客車駕駛執照'];
 const GD_ROLE={lead:'領隊',assist:'協作',trainee:'實習'};
 const GD_ROLE_ORDER={lead:0,assist:1,trainee:2};
 const GD_SHIFT_ST={assigned:['待回覆','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
@@ -4392,13 +4394,13 @@ function gdGuideHTML(){
       </tbody></table></div>`:(ce?'':'<div class="qt-none">還沒有證照</div>')}
       ${ce?`<div class="gd-subform"><div class="gd-sec" style="margin-top:0">${ce.id?'修改證照':'新增證照'}</div>
         <div class="gd-form">
-          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" list="gd-cert-names" value="${escAttr(ce.name||'')}" placeholder="山岳嚮導證、WFR 野外急救…"></div>
+          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" list="gd-cert-names" value="${escAttr(ce.name||'')}" placeholder="高山嚮導證、WFR 野外急救技術員…"></div>
           <div class="qt-field"><label>證號</label><input class="qt-input" id="gc-no" value="${escAttr(ce.cert_no||'')}"></div>
           <div class="qt-field"><label>發證單位</label><input class="qt-input" id="gc-issuer" value="${escAttr(ce.issuer||'')}"></div>
           <div class="qt-field"><label>發證日期</label><input class="qt-input" id="gc-issued" type="date" value="${escAttr(ce.issued_on||'')}"></div>
           <div class="qt-field"><label>到期日（永久有效免填）</label><input class="qt-input" id="gc-exp" type="date" value="${escAttr(ce.expires_on||'')}"></div>
         </div>
-        <datalist id="gd-cert-names">${['山岳嚮導證','高山嚮導證','健行嚮導證','WFR 野外急救','WFA 野外急救','EMT-1','EMT-2','紅十字會急救證','CPR+AED','攀岩教練證','溯溪嚮導證','山難搜救'].map(n=>`<option value="${n}">`).join('')}</datalist>
+        <datalist id="gd-cert-names">${GD_CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
         <div class="gd-acts"><span class="qt-sp"></span><button class="qt-btn" onclick="gdCertEdit=null;renderGuides()">取消</button><button class="qt-btn pri" onclick="gdSaveCert()">儲存證照</button></div></div>`:''}
       ${(()=>{const ps=(gdData.plans||[]).filter(x=>x.guide_id===g.id);return`<div class="gd-sec">進修計畫<span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區填的「想考的證照」</span></div>
         ${ps.length?`<div class="gd-alert-list">${ps.map(x=>`<div class="gd-alert-row gd-plan"><span class="qt-pill info">準備中</span><b>${esc(x.name)}</b>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}<span class="qt-sp"></span><span class="muted">${x.planned_month?`預計 ${x.planned_month.slice(0,4)} 年 ${+x.planned_month.slice(5,7)} 月`:'時間未定'}</span></div>`).join('')}</div>`:'<div class="qt-sub">還沒有填</div>'}`})()}
