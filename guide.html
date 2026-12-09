@@ -39,6 +39,7 @@ h2:first-child{margin-top:2px}
 .card h3{font-size:16px;font-weight:700;line-height:1.35}
 .meta{font-size:13px;color:var(--ink-2);margin-top:3px}
 .muted{color:var(--muted);font-size:12.5px}
+.hint{color:var(--muted);font-size:12.5px;margin:-4px 2px 10px;line-height:1.55}
 .row{display:flex;align-items:center;gap:8px}
 .sp{flex:1}
 .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:700;white-space:nowrap;background:var(--soft);color:var(--ink-2)}
@@ -464,10 +465,17 @@ function certExp(c){
 }
 function meHTML(){
   const g=D.guide;
+  const plans=D.plans||[];
   return`<h2>證照 <small>${D.certs.length} 張</small></h2>
+    <p class="hint">請填上每張證照的到期日，到期前 60 天會提醒你更新</p>
     ${D.certs.map(c=>`<div class="card" onclick="editCert('${c.id}')" style="cursor:pointer"><div class="row"><b>${esc(c.name)}</b><span class="sp"></span>${c.photo_path?'<span class="pill">有照片</span>':''}</div>
       ${c.cert_no||c.issuer?`<div class="meta">${esc([c.issuer,c.cert_no].filter(Boolean).join('・'))}</div>`:''}${certExp(c)}</div>`).join('')}
     <button class="btn block" onclick="editCert()">＋ 新增證照</button>
+    <h2>進修計畫 <small>${plans.length?plans.length+' 張':''}</small></h2>
+    <p class="hint">接下來有打算考哪些證照嗎？填上預計報考的時間，入野門可以幫忙留意課程、安排帶團經驗</p>
+    ${plans.map(x=>`<div class="card" onclick="editPlan('${x.id}')" style="cursor:pointer"><div class="row"><b>${esc(x.name)}</b><span class="sp"></span><span class="pill">準備中</span></div>
+      <div class="cert-exp">${x.planned_month?`預計 ${esc(fm(x.planned_month))} 報考`:'報考時間未定'}</div>${x.note?`<div class="meta">${esc(x.note)}</div>`:''}</div>`).join('')}
+    <button class="btn block" onclick="editPlan()">＋ 新增想考的證照</button>
     <h2>基本資料 <small>入園申請、保險會用到</small></h2>
     <div class="card"><form onsubmit="event.preventDefault();saveProfile(this)">
       <label class="f"><span>Email（登入帳號）</span><input class="in" value="${escAttr(g.email)}" disabled></label>
@@ -496,7 +504,7 @@ async function saveProfile(f){
 let CERT=null;
 function editCert(id){
   const c=id?D.certs.find(x=>x.id===id):null;
-  CERT=c?{...c}:{id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:''};
+  CERT=c?{...c,permanent:!c.expires_on}:{id:null,name:'',cert_no:'',issuer:'',issued_on:'',expires_on:'',photo_path:'',permanent:false};
   openView({html:certFormHTML});
 }
 function certFormHTML(){
@@ -507,7 +515,8 @@ function certFormHTML(){
     <div class="grid2"><label class="f"><span>證號 <i>選填</i></span><input class="in" name="cert_no" maxlength="60" value="${escAttr(c.cert_no||'')}"></label>
       <label class="f"><span>發證單位 <i>選填</i></span><input class="in" name="issuer" maxlength="60" value="${escAttr(c.issuer||'')}"></label></div>
     <div class="grid2"><label class="f"><span>發證日期</span><input class="in" name="issued_on" type="date" value="${escAttr(c.issued_on||'')}"></label>
-      <label class="f"><span>到期日 <i>永久有效免填</i></span><input class="in" name="expires_on" type="date" value="${escAttr(c.expires_on||'')}"></label></div>
+      <label class="f"><span>到期日</span><input class="in" name="expires_on" type="date" value="${c.permanent?'':escAttr(c.expires_on||'')}" ${c.permanent?'disabled':'required'}></label></div>
+    <label class="chk"><input type="checkbox" ${c.permanent?'checked':''} onchange="syncCert();CERT.permanent=this.checked;if(this.checked)CERT.expires_on='';render()">這張證照永久有效，沒有到期日</label>
     <span class="muted">證照照片</span>
     <div class="thumbs">${c.photo_path?`<div class="thumb">${/\.pdf$/.test(c.photo_path)?'PDF':u?`<img src="${escAttr(u)}" alt="" onclick="showImg(${js(u)})">`:'…'}<button type="button" class="x" onclick="CERT.photo_path='';render()">×</button></div>`
       :`<label class="add-ph"><b>＋</b>上傳<input type="file" accept="image/*,application/pdf" onchange="certPhoto(this)"></label>`}</div>
@@ -516,6 +525,33 @@ function certFormHTML(){
   </div></form></main>`;
 }
 function syncCert(){const f=document.querySelector('main form');if(!f)return;Object.assign(CERT,Object.fromEntries(new FormData(f).entries()))}
+// ── 進修計畫（準備考取的證照）──
+let PLAN=null;
+const fm=d=>{const[y,m]=String(d).split('-');return`${y} 年 ${+m} 月`};
+function editPlan(id){
+  const x=id?(D.plans||[]).find(p=>p.id===id):null;
+  PLAN=x?{...x,planned_month:x.planned_month?x.planned_month.slice(0,7):''}:{id:null,name:'',planned_month:'',note:''};
+  openView({html:planFormHTML});
+}
+function planFormHTML(){
+  const x=PLAN;
+  return subTop(x.id?'修改進修計畫':'新增想考的證照')+`<main><form onsubmit="event.preventDefault();savePlan(this)"><div class="card">
+    <label class="f"><span>想考的證照</span><input class="in" name="name" list="cert-names" maxlength="60" required value="${escAttr(x.name)}" placeholder="例：高山嚮導證、WFR 野外急救"></label>
+    <datalist id="cert-names">${CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
+    <label class="f"><span>預計報考時間 <i>還沒確定可以先空著</i></span><input class="in" name="planned_month" type="month" value="${escAttr(x.planned_month||'')}" placeholder="2027-05"></label>
+    <label class="f"><span>備註 <i>選填</i></span><input class="in" name="note" maxlength="200" value="${escAttr(x.note||'')}" placeholder="例：已報名 3 月的課程、還缺帶團時數"></label>
+    <div class="err" id="pl-err"></div>
+    <div class="acts">${x.id?`<button type="button" class="btn d" onclick="delPlan()">刪除</button>`:''}<button class="btn p">儲存</button></div>
+  </div></form></main>`;
+}
+async function savePlan(f){
+  Object.assign(PLAN,Object.fromEntries(new FormData(f).entries()));const b=f.querySelector('.btn.p');b.disabled=true;
+  try{await api('me:plan',PLAN);PLAN=null;VIEW=null;await refresh('已儲存')}catch(e){$('pl-err').textContent=e.message;b.disabled=false}
+}
+async function delPlan(){
+  if(!confirm('確定刪除？'))return;
+  try{await api('me:planDelete',{id:PLAN.id});PLAN=null;VIEW=null;await refresh('已刪除')}catch(e){toast(e.message)}
+}
 async function certPhoto(input){
   const f=input.files[0];input.value='';if(!f)return;syncCert();toast('上傳中…');
   try{CERT.photo_path=await uploadFile(f,'c');render()}catch(e){toast(e.message)}
