@@ -4336,7 +4336,7 @@ function gdRosterHTML(){
         ${off?`<label class="gd-check"><input type="checkbox" ${gdShowOff?'checked':''} onchange="gdShowOff=this.checked;renderGuides()">顯示停用</label>`:''}</div>
       ${list.length?`<div class="qt-tbl-wrap"><table class="qt-table qt-list-tbl"><thead><tr><th>嚮導</th><th>等級</th><th class="qt-hide-sm">手機</th><th>證照</th><th class="r">未來排班</th><th class="qt-hide-sm">匯款帳戶</th><th class="qt-hide-sm">最後登入</th></tr></thead><tbody>
       ${list.map(g=>{const w=gdCertWarn(g.id);return`<tr class="${g.active?'':'gd-off'}" onclick="gdGo('guide','${g.id}')">
-        <td><span class="qt-route-name">${esc(g.name)}</span>${g.active?(g.pending?' <span class="qt-pill warn">待確認</span>':''):' <span class="qt-pill bad">停用</span>'}${g.photo_ok?' <span title="可以幫忙拍攝">📷</span>':''}<span class="qt-sub">${esc(g.email)}</span></td>
+        <td><span class="qt-route-name">${esc(g.name)}</span>${g.active?(g.pending?' <span class="qt-pill warn">待確認</span>':''):' <span class="qt-pill bad">停用</span>'}${g.photo_ok?' <span title="可協助拍攝">📷</span>':''}<span class="qt-sub">${esc(g.email)}</span></td>
         <td>${g.level?`<span class="qt-pill tag">${esc(g.level)}</span>`:'<span class="muted">—</span>'}</td>
         <td class="qt-hide-sm">${esc(g.phone||'—')}</td>
         <td>${w.n} 張 ${w.out?`<span class="qt-pill bad">${w.out} 過期</span>`:''}${w.soon?`<span class="qt-pill warn">${w.soon} 快到期</span>`:''}</td>
@@ -4401,7 +4401,7 @@ function gdGuideHTML(){
         ${f('bank_code','銀行代碼',{ph:'822',im:'numeric'})}${f('bank_name','銀行／分行',{ph:'中國信託 南京分行'})}${f('bank_account','帳號',{im:'numeric'})}${f('account_name','戶名')}
       </div>
       <div class="gd-sec">攝影 <span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區自己填</span></div>
-      <div class="gd-photo">${g.photo_ok===true?`<span class="qt-pill ok">📷 可以幫忙拍</span>${(g.photo_gear||[]).map(x=>`<span class="qt-pill tag">${esc(x)}</span>`).join('')}${(g.photo_skills||[]).map(x=>`<span class="qt-pill info">${esc(x)}</span>`).join('')}${g.photo_note?`<span class="qt-sub">${esc(g.photo_note)}</span>`:''}`:g.photo_ok===false?'<span class="qt-sub">不幫忙拍攝</span>':'<span class="qt-sub">還沒填</span>'}</div>
+      <div class="gd-photo">${g.photo_ok===true?`<span class="qt-pill ok">📷 可協助拍攝</span>${(g.photo_gear||[]).map(x=>`<span class="qt-pill tag">${esc(x)}</span>`).join('')}${(g.photo_skills||[]).map(x=>`<span class="qt-pill info">${esc(x)}</span>`).join('')}${g.photo_note?`<span class="qt-sub">${esc(g.photo_note)}</span>`:''}`:g.photo_ok===false?'<span class="qt-sub">暫不提供拍攝</span>':'<span class="qt-sub">還沒填</span>'}</div>
       <div class="gd-sec">後台備註</div>
       <textarea class="qt-area" id="gf-admin_note" placeholder="嚮導看不到">${esc(g.admin_note||'')}</textarea>
       <div class="gd-acts"><button class="qt-btn danger" onclick="gdDelGuide('${g.id}')">${QI.trash}刪除嚮導</button><span class="qt-sp"></span><button class="qt-btn pri" onclick="gdSaveGuide('${g.id}')">儲存</button></div>

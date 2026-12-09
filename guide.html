@@ -557,12 +557,12 @@ function photoHTML(){
   const gear=(CFG&&CFG.photo_gear)||PHOTO_GEAR_DEF,skills=(CFG&&CFG.photo_skills)||PHOTO_SKILLS_DEF;
   const chip=(k,v)=>`<button type="button" class="opt${PH[k].includes(v)?' on':''}" onclick="phToggle('${k}',${js(v)})">${esc(v)}</button>`;
   return`<h2>攝影</h2>
-    <p class="hint">帶團時可以幫忙拍照、錄影嗎？入野門會優先請你支援需要拍攝的團</p>
+    <p class="hint">帶團期間是否能協助拍照或錄影？有拍攝需求的團，入野門將優先邀請你支援</p>
     <div class="card">
-      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可以幫忙拍</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">先不用</button></div>
-      ${PH.photo_ok?`<span class="muted">有哪些器材 <i>可複選</i></span><div class="opts">${gear.map(v=>chip('photo_gear',v)).join('')}</div>
-        <span class="muted">會哪些 <i>可複選</i></span><div class="opts">${skills.map(v=>chip('photo_skills',v)).join('')}</div>
-        <label class="f"><span>補充 <i>選填</i></span><input class="in" id="ph-note" maxlength="300" value="${escAttr(PH.photo_note)}" placeholder="例：有空拍機操作證、作品集連結、擅長人像"></label>`:''}
+      <div class="seg2"><button type="button" class="${PH.photo_ok===true?'on':''}" onclick="PH.photo_ok=true;render()">📷 可協助拍攝</button><button type="button" class="${PH.photo_ok===false?'on':''}" onclick="PH.photo_ok=false;render()">暫不提供</button></div>
+      ${PH.photo_ok?`<span class="muted">可使用的器材 <i>可複選</i></span><div class="opts">${gear.map(v=>chip('photo_gear',v)).join('')}</div>
+        <span class="muted">具備的技能 <i>可複選</i></span><div class="opts">${skills.map(v=>chip('photo_skills',v)).join('')}</div>
+        <label class="f"><span>補充說明 <i>選填</i></span><input class="in" id="ph-note" maxlength="300" value="${escAttr(PH.photo_note)}" placeholder="例：持有無人機操作證、作品集連結、擅長人像攝影"></label>`:''}
       <div class="err" id="ph-err"></div>
       <button class="btn p block" onclick="savePhoto(this)" ${PH.photo_ok===null?'disabled':''}>儲存</button>
     </div>`;
