@@ -3962,7 +3962,8 @@ function quoteDel(id){
 const GUIDE_API=SB_URL+'/functions/v1/guide-api';
 const GUIDE_SITE='https://admin.wildgateoutdoor.com/guide.html';
 // 這團要不要找嚮導：團務列表「嚮導」欄的按鈕設定（needGuide）；舊資料有填嚮導名字的視為要找；已經有排班的一律列入
-function tripNeedsGuide(t){if(t.needGuide===true||(t.needGuide===undefined&&!!t.guide))return true;try{return!!gdData&&gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')}catch{return false}}
+// 排班只列出：按了「找嚮導」的團，或已經在排班系統排了嚮導的團（只在團務手動填嚮導名字的不算）
+function tripNeedsGuide(t){if(t.needGuide===true)return true;try{return!!gdData&&gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')}catch{return false}}
 function setNeedGuide(id,on){
   const t=trips.find(x=>x.id===id);if(!t)return;
   if(!on){let n=0;try{n=gdData?gdData.shifts.filter(s=>s.trip_id===id&&s.status!=='declined').length:0}catch{}
@@ -5119,11 +5120,11 @@ function render(){
     const dateCol=fmtRange(t.date,t.dateEnd);
     const isOpen=expandedIds.has(t.id);
     const expandBtn=`<button class="act-btn expand${isOpen?' open':''}" onclick="toggleExpand('${t.id}')" title="更多資訊"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`;
-    const guideH=(tripNeedsGuide(t)&&t.guide)
-      ?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`
-      :tripNeedsGuide(t)
+    const guideH=t.guide
+      ?(tripNeedsGuide(t)?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`:esc(t.guide))
+      :t.needGuide===true
       ?`<button class="need-g-btn wait" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="這團確定要找嚮導但還沒排到人，按一下取消找嚮導">取消找嚮導</button>`
-      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>${t.guide?`<div>${esc(t.guide)}</div>`:''}`;
+      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>`;
     const deadlineDays=t.deadline?daysUntil(t.deadline):null;
     const deadlineH=deadlineDays===null?fmtDate(t.deadline):deadlineDays<0?'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已截止</span>':deadlineDays===0?'<span class="cd cd-urgent">今天截止</span>':`<span style="font-weight:600">${fmtDate(t.deadline)}</span>`;
     const excelMainH=t.excelLink?`<a href="${escAttr(t.excelLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">未設定</span>';
