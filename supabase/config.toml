@@ -13,3 +13,7 @@ verify_jwt = false
 # dash-api 戰情室：自己驗證戰情室密碼（x-dash-pw）
 [functions.dash-api]
 verify_jwt = false
+
+# guide-api 嚮導管理：嚮導用 Google 登入 token、後台用後台密碼，函式自己驗證
+[functions.guide-api]
+verify_jwt = false
