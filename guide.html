@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>入野門嚮導專區</title>
+<title>入野門出團夥伴專區</title>
 <meta name="robots" content="noindex,nofollow">
 <meta name="theme-color" content="#2e3c26">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -104,7 +104,7 @@ textarea.in{resize:vertical;min-height:64px}
 .cal-h b{font-size:15px}
 .cal-h button{border:1px solid var(--border);background:#fff;border-radius:999px;width:34px;height:34px;font-size:16px}
 .cal-h button:disabled{opacity:.3}
-.cal-g{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal-g{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
 .cal-w{text-align:center;font-size:11px;color:var(--muted);padding:2px 0}
 .cal-d{position:relative;aspect-ratio:1/1;border-radius:9px;border:1px solid var(--soft);background:#fff;font-size:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0}
 .cal-d.past{opacity:.35}
@@ -113,6 +113,13 @@ textarea.in{resize:vertical;min-height:64px}
 .cal-d .mk{font-size:9.5px;line-height:1;margin-top:2px}
 .cal-d.shift::after{content:'';position:absolute;bottom:4px;width:6px;height:6px;border-radius:50%;background:var(--gold)}
 .cal-d.dirty{outline:2px solid var(--gold);outline-offset:-2px}
+.cal-d.rec{background:#fbf1d3;border-color:#ecd38a;color:#7a5a00;font-weight:700}
+.cal-d.rec.ap{background:var(--mist);border-color:#bfd0b0;color:var(--green)}
+.cal-d.sel{outline:2px solid var(--brand);outline-offset:-2px}
+.cal-d .mk.nm{max-width:100%;padding:0 2px;box-sizing:border-box;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.rec-card .row{gap:6px;flex-wrap:wrap}
+.rec-card .acts .btn{flex:1}
+.rec-fit{font-size:12.5px;color:var(--green);font-weight:600;margin-top:4px}
 .legend{display:flex;flex-wrap:wrap;gap:10px;font-size:12px;color:var(--muted);margin-top:10px}
 .legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px;border:1px solid var(--border)}
 .save-bar{position:sticky;bottom:calc(76px + env(safe-area-inset-bottom));margin-top:10px;z-index:3}
@@ -203,7 +210,7 @@ function inAppBrowser(){return /\bLine\/|FBAN|FBAV|FB_IAB|Instagram|Barcelona|Mi
 function loginHTML(){
   const inapp=inAppBrowser();
   return`<div class="login"><img src="images/logo-wide.png" alt="入野門" onerror="this.remove()">
-    <h1>入野門嚮導專區</h1>
+    <h1>入野門出團夥伴專區</h1>
     <div class="box">${inapp?(/\bLine\//i.test(navigator.userAgent)
       ?`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入</p><button class="btn p block" onclick="location.href=location.origin+location.pathname+'?openExternalBrowser=1'">用瀏覽器開啟</button>`
       :`<p style="color:var(--ink-2);opacity:1;margin-bottom:14px">Google 不開放在 App 裡登入<br>請點右上角「⋯」→「用瀏覽器開啟」</p><button class="btn p block" onclick="copyLink(this)">複製網址</button>`)
@@ -239,8 +246,8 @@ function render(){
   const pend=D.shifts.filter(s=>s.status==='assigned'&&s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today).length;
   const certWarn=D.certs.filter(c=>c.expires_on&&daysLeft(c.expires_on)<=60).length;
   const rej=D.claims.filter(c=>c.status==='rejected').length;
-  const tabs=[['shift','排班',pend],['avail','可出團日',0],['claim','報帳',rej],['me','我的資料',certWarn]];
-  app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>嚮導專區</h1><span class="who">${esc(D.guide.name)}</span></div>
+  const tabs=[['shift','排班',pend],['avail','可出團日',D.pending?0:(D.recruit||[]).filter(t=>!t.applied).length],['claim','報帳',rej],['me','我的資料',certWarn]];
+  app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>出團夥伴專區</h1><span class="who">${esc(D.guide.name)}</span></div>
     <main id="main">${D.pending?`<div class="note-box ok welcome"><b>歡迎加入入野門！</b>請先在「我的資料」填好聯絡方式、匯款帳戶和證照，入野門確認後就可以開始排班和報帳。</div>`:''}${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}</main>
     <nav class="tabs">${tabs.map(([k,l,n])=>`<button class="${TAB===k?'on':''}" onclick="setTab('${k}')">${ICON[k]}<span>${l}</span>${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
 }
@@ -284,7 +291,51 @@ async function replyShift(id,status){
 let AV_MONTH=0,AV_DIRTY={};
 function availMap(){const m={};D.availability.forEach(a=>m[a.day]=a.status);Object.assign(m,AV_DIRTY);return m}
 function shiftDays(){const s=new Set();D.shifts.filter(x=>x.status!=='declined'&&x.trip.date).forEach(x=>{for(let d=pd(x.trip.date),e=pd(x.trip.dateEnd||x.trip.date);d<=e;d.setDate(d.getDate()+1))s.add(ymd(d))});return s}
+let AV_MODE=null,REC_DAY='';
+function recDays(){const m={};(D.recruit||[]).forEach(t=>{for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))(m[ymd(d)]=m[ymd(d)]||[]).push(t)});return m}
+function tripFits(t){const am=availMap();for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))if(am[ymd(d)]!=='ok')return false;return true}
 function availHTML(){
+  const R=D.recruit||[];if(!AV_MODE)AV_MODE=R.length?'rec':'free';
+  return`<h2>可出團日</h2>
+    <div class="seg2"><button class="${AV_MODE==='rec'?'on':''}" onclick="setAvMode('rec')">徵嚮導的團${R.length?`（${R.length}）`:''}</button><button class="${AV_MODE==='free'?'on':''}" onclick="setAvMode('free')">填我的空檔</button></div>
+    ${AV_MODE==='rec'?recHTML():freeHTML()}`;
+}
+function setAvMode(m){if(AV_MODE==='free'&&m!=='free'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定切換？'))return;if(m!=='free')AV_DIRTY={};AV_MODE=m;REC_DAY='';render()}
+function recHTML(){
+  const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
+  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  const rd=recDays();
+  let cells=DAYS.split('').map(w=>`<div class="cal-w">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
+  for(let i=1;i<=dim;i++){
+    const k=ymd(new Date(first.getFullYear(),first.getMonth(),i)),ts=rd[k]||[],past=k<D.today;
+    const ap=ts.length&&ts.every(t=>t.applied);
+    cells+=`<button class="cal-d ${past?'past':''} ${ts.length?'rec':''} ${ap?'ap':''} ${REC_DAY===k?'sel':''}" ${past||!ts.length?'disabled':''} onclick="pickRecDay('${k}')">${i}<span class="mk nm">${ts.length>1?ts.length+' 團':ts.length?esc(ts[0].name):''}</span></button>`;
+  }
+  const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
+  const list=REC_DAY?(rd[REC_DAY]||[]):(D.recruit||[]);
+  return`<p class="hint" style="margin:0 4px 10px">標黃色的日子有團在徵嚮導，點日期可以只看那天的團。想帶的團按「我想帶這團」，入野門會再跟你確認。</p>
+    <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
+      <div class="cal-g">${cells}</div>
+      <div class="legend"><span><i style="background:#fbf1d3;border-color:#ecd38a"></i>徵嚮導中</span><span><i style="background:var(--mist);border-color:#bfd0b0"></i>已報名</span></div>
+    </div>
+    <h2>${REC_DAY?`${esc(fd(REC_DAY))} 的團 <small><a href="#" onclick="pickRecDay('');return false">看全部</a></small>`:'徵嚮導中的團'}</h2>
+    ${D.pending&&list.length?'<div class="note-box welcome" style="margin-bottom:10px">入野門確認你的嚮導資料後，就可以報名帶團。</div>':''}
+    ${list.length?list.map(recCard).join(''):`<div class="card empty">目前沒有在徵嚮導的團。可以到「填我的空檔」標記能帶團的日子，有符合的團會寄信通知你。</div>`}`;
+}
+function recCard(t){
+  const n=Math.round((pd(t.dateEnd||t.date)-pd(t.date))/864e5)+1;
+  return`<div class="card rec-card"><div class="row">${t.applied?'<span class="pill ok">已報名</span>':'<span class="pill wait">徵嚮導</span>'}<span class="muted">${n} 天${t.capacity?`・報名 ${t.registered}/${t.capacity} 人`:''}</span></div>
+    <h3 style="margin-top:6px">${esc(t.name)}</h3><div class="meta">${esc(fr(t.date,t.dateEnd))}・${daysLeft(t.date)>0?daysLeft(t.date)+' 天後出發':'今天出發'}</div>
+    ${tripFits(t)?'<div class="rec-fit">✓ 這幾天你都標了「可以」</div>':''}
+    <div class="acts">${t.applied?`<button class="btn" onclick="applyTrip(${js(t.id)},false,this)">取消報名</button>`:`<button class="btn p" ${D.pending?'disabled':''} onclick="applyTrip(${js(t.id)},true,this)">我想帶這團</button>`}</div></div>`;
+}
+function pickRecDay(k){REC_DAY=REC_DAY===k?'':k;render()}
+async function applyTrip(id,on,b){
+  if(!on&&!confirm('確定取消報名這團？'))return;
+  b.disabled=true;
+  try{await api('me:apply',{trip_id:id,on});await refresh(on?'已報名，入野門會再跟你確認':'已取消報名')}catch(e){b.disabled=false;toast(e.message)}
+}
+function freeHTML(){
   const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
   const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
   const am=availMap(),sd=shiftDays();
@@ -295,13 +346,13 @@ function availHTML(){
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<h2>可出團日期 <small>點日期切換：可以 → 不行 → 未填</small></h2>
+  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後，入野門會把整團日期都在你空檔內的徵嚮導團寄到你的信箱。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
       <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
       <div class="acts"><button class="btn" onclick="fillMonth('ok')">本月剩下的都可以</button><button class="btn" onclick="fillMonth('')">清除本月</button></div>
     </div>
-    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
+    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天，寄給我符合的團</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
 }
 function avMonth(d){AV_MONTH=Math.max(0,Math.min(11,AV_MONTH+d));render()}
 function setDay(k,v){const orig=(D.availability.find(a=>a.day===k)||{}).status||'';if(v===orig)delete AV_DIRTY[k];else AV_DIRTY[k]=v}
@@ -314,7 +365,8 @@ function fillMonth(v){
 }
 async function saveAvail(b){
   b.disabled=true;
-  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await refresh('已儲存')}
+  try{const r=await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status})),notify:true});AV_DIRTY={};
+    if(r.matches){AV_MODE='rec';REC_DAY='';await refresh(`已儲存，符合你空檔的團有 ${r.matches} 團${r.mailed?'，也寄到你的信箱了':''}`)}else await refresh('已儲存')}
   catch(e){b.disabled=false;toast(e.message)}
 }
 
