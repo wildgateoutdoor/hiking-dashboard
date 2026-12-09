@@ -901,7 +901,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .fin-li-v{text-align:right;display:flex;flex-direction:column;align-items:flex-end}
 .fin-auto{display:inline-block;line-height:34px;padding:0 10px;font-variant-numeric:tabular-nums;color:var(--text)}
 .fin-inp-wrap{display:inline-flex;align-items:center;gap:2px;color:var(--text-muted)}
-.fin-inp-wrap .qt-cell{border-color:var(--border-sub);background:var(--bg);width:110px}
+.fin-inp-wrap .qt-cell{border-color:var(--border-sub);background:var(--bg);width:110px;color:var(--text)}
 .fin-det-sum{margin-top:12px}
 .qt-sum-row b.inc{color:var(--accent)}
 .fin-card-sub{font-size:12px;color:var(--text-muted)}
@@ -945,8 +945,33 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .fin-sum-tbl tfoot td,.fin-sum-cats tfoot td{padding:14px;font-weight:700;border-top:2px solid var(--border);font-variant-numeric:tabular-nums}
 .fin-sum-cats{grid-template-columns:1fr 1fr}
 .fin-sum-cats .fin-li-l{line-height:1.4}
+.fin-cx-box .fin-sub-h{margin-top:4px;border-top:none;padding-top:8px;font-size:14px;color:var(--text)}
+.fin-cx{border:1px solid var(--border-sub);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--bg)}
+.fin-cx.tr{border-color:color-mix(in srgb,var(--amber) 35%,transparent);background:color-mix(in srgb,var(--amber) 6%,var(--bg))}
+.fin-cx-top,.fin-cx-bot{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.fin-cx-bot{margin-top:8px;font-size:13px;color:var(--text-2)}
+.fin-cx-bot label{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+.fin-cx .qt-cell{border-color:var(--border-sub);background:var(--surface);color:var(--text)}
+.fin-cx-name{width:140px;font-weight:600}
+.fin-cx-note{flex:1;min-width:120px}
+.fin-cx-top .qt-icon{margin-left:auto}
+.fin-cx-bot .qt-num{width:96px}
+.fin-cx-out{white-space:nowrap;font-size:13px;color:var(--text-2)}
+.fin-cx-out b{color:var(--red);font-variant-numeric:tabular-nums}
+.fin-seg{display:inline-flex;padding:3px;border-radius:999px;background:var(--surface-alt)}
+.fin-seg button{height:26px;padding:0 14px;border:none;border-radius:999px;background:none;color:var(--text-2);font:600 13px var(--font);cursor:pointer}
+.fin-seg button.on{background:var(--surface);color:var(--text);box-shadow:var(--shadow-sm)}
+.fin-cx.tr .fin-seg button.on{color:var(--amber-on,#8a6a00)}
+.fin-cx-sum{display:flex;gap:6px 18px;flex-wrap:wrap;margin-top:10px;font-size:13px;color:var(--text-2)}
+.fin-cx-sum b{font-variant-numeric:tabular-nums}.fin-cx-sum b.exp{color:var(--red)}.fin-cx-sum b.inc{color:var(--accent)}
+.fin-cx-bulk{flex-basis:100%;display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;border-radius:14px;background:var(--surface-alt);margin-top:4px;font-size:13px}
+.fin-cx-bulk[hidden]{display:none}
+.fin-cx-bulk .fin-mix-main{display:flex;align-items:center;gap:6px;cursor:pointer}
+.fin-cx-bulk .fin-mix-main input{accent-color:var(--accent);margin:0}
+.fin-cx-in{display:flex;align-items:center;gap:6px;margin-top:10px;font-size:12px;color:var(--text-2)}
+.fin-cx-in svg{width:13px;height:13px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;flex-shrink:0}
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
-@media(max-width:700px){.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
+@media(max-width:700px){.fin-cx-name{flex:1;width:auto;min-width:0}.fin-cx-top .qt-select{flex:1 1 100%;order:3}.fin-cx-note{flex-basis:100%}.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
 /* 報價系統 */
 #view-quote,#view-finance,#view-guides{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
 .qt-page-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
@@ -5843,7 +5868,7 @@ function finCalc(t){
   d.inc.tripFee=finAutoTripFee(t);d.inc.equip=finAutoEquip(t);d.inc.porter=calcPorterIncome(t);
   d.inc.otherInc=sum(f.extraInc);
   d.gross=Object.values(d.inc).reduce((a,b)=>a+b,0);
-  d.refund=sum(f.refunds);
+  d.cx=finCxCalc(t);d.refund=d.cx.deduct;  // 退費（已扣手續費）＋轉團轉出
   d.income=d.gross-d.refund;
   d.expense=Object.values(d.exp).reduce((a,b)=>a+b,0);
   d.profit=d.income-d.expense;
@@ -5980,9 +6005,9 @@ function finSetMonth(k){finMonth=k;finPage=1;renderFinance()}
 function finSetTab(k){finTab=k;finPage=1;renderFinance()}
 function finGoPage(n){finPage=n;finRenderList()}
 function finTotals(data){
-  const o={n:data.length,pax:0,gross:0,refund:0,income:0,expense:0,est:0,estN:0,actForEst:0,exp:{}};
+  const o={n:data.length,pax:0,gross:0,refund:0,cxFee:0,cxRefund:0,cxTransfer:0,cxN:0,income:0,expense:0,est:0,estN:0,actForEst:0,exp:{}};
   FIN_EXP.forEach(x=>o.exp[x.k]=0);
-  data.forEach(d=>{o.pax+=d.reg;o.gross+=d.gross;o.refund+=d.refund;o.income+=d.income;o.expense+=d.expense;FIN_EXP.forEach(x=>o.exp[x.k]+=d.exp[x.k]);if(d.est){o.est+=d.est.cost;o.estN++;o.actForEst+=d.expense}});
+  data.forEach(d=>{o.pax+=d.reg;o.gross+=d.gross;o.refund+=d.refund;o.cxFee+=d.cx.fee;o.cxRefund+=d.cx.refundOut;o.cxTransfer+=d.cx.transferOut;o.cxN+=d.cx.n;o.income+=d.income;o.expense+=d.expense;FIN_EXP.forEach(x=>o.exp[x.k]+=d.exp[x.k]);if(d.est){o.est+=d.est.cost;o.estN++;o.actForEst+=d.expense}});
   o.profit=o.income-o.expense;o.margin=o.income?o.profit/o.income:0;
   return o;
 }
@@ -5991,7 +6016,7 @@ function finRenderStats(){
   const data=finScope().map(finCalc),T=finTotals(data);
   const over=T.actForEst-T.est;
   el.innerHTML=`
-    <div class="qt-stat"><div class="qt-stat-l">總收入</div><div class="qt-stat-v inc">${finMoney(T.income)}</div><div class="qt-stat-s">${T.refund?'已扣退費 '+finMoney(T.refund):`${T.n} 團・共 ${T.pax} 人`}</div></div>
+    <div class="qt-stat"><div class="qt-stat-l">總收入</div><div class="qt-stat-v inc">${finMoney(T.income)}</div><div class="qt-stat-s">${T.refund?'已扣退費／轉團 '+finMoney(T.refund):`${T.n} 團・共 ${T.pax} 人`}</div></div>
     <div class="qt-stat"><div class="qt-stat-l">總支出</div><div class="qt-stat-v exp">${finMoney(T.expense)}</div><div class="qt-stat-s">${T.pax?'每人成本 '+finMoney(T.expense/T.pax):''}</div></div>
     <div class="qt-stat key"><div class="qt-stat-l">總損益</div><div class="qt-stat-v ${T.profit<0?'exp':'inc'}">${finMoney(T.profit,true)}</div><div class="qt-stat-s">${T.income||T.expense?finPill({income:T.income,expense:T.expense,profit:T.profit,margin:T.margin}):''}</div></div>
     <div class="qt-stat"><div class="qt-stat-l">平均每團損益</div><div class="qt-stat-v">${T.n?finMoney(T.profit/T.n,true):'—'}</div><div class="qt-stat-s">${T.n} 團・共 ${T.pax} 人</div></div>
@@ -6005,7 +6030,7 @@ function finRowHTML(d){
       <td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${dr}<span class="fin-st-sm"> ${finStatusPill(t)}</span></span></td>
       <td class="qt-hide-sm" onclick="event.stopPropagation()">${finStatusSel(t)}</td>
       <td class="r"><b>${d.reg}</b> 人</td>
-      <td class="r qt-hide-sm">${finMoney(d.income)}${d.refund?`<span class="qt-sub">退 ${finMoney(d.refund)}</span>`:''}</td>
+      <td class="r qt-hide-sm">${finMoney(d.income)}${d.cx.n?`<span class="qt-sub">${d.cx.refundN?`退費 ${d.cx.refundN} 人`:''}${d.cx.refundN&&d.cx.transferN?'・':''}${d.cx.transferN?`轉團 ${d.cx.transferN} 人`:''}</span>`:''}</td>
       <td class="r qt-hide-sm">${finMoney(d.expense)}</td>
       <td class="r b" style="color:${d.profit<0?'var(--red)':'var(--accent)'}">${finMoney(d.profit,true)}</td>
       <td class="qt-hide-sm">${finPill(d)}</td>
@@ -6040,6 +6065,121 @@ function finRenderList(){
       <tfoot id="fin-foot">${finFootHTML(data)}</tfoot>
     </table></div>
     <div class="qt-pager-row"><span class="qt-count">共 ${data.length} 團</span>${quotePagerHTML(finPage,pages,'finGoPage')}</div>`;
+}
+// ── 退費／轉團：一人一筆。原因決定手續費（每人 200）；轉團不退錢、不扣手續費 ──
+const FIN_CX_FEE=200;
+const FIN_CX_REASONS=[
+  {k:'lottery',label:'抽籤未中',fee:true},
+  {k:'drawnWeather',label:'已中籤・天氣不佳',fee:true},
+  {k:'weather',label:'免抽籤・天氣不佳',fee:false},
+  {k:'other',label:'其他（手動填金額）',fee:false},
+];
+function finCxReason(k){return FIN_CX_REASONS.find(r=>r.k===k)||FIN_CX_REASONS[3]}
+function finCxDefFee(e){return e.action==='transfer'?0:finCxReason(e.reason).fee?FIN_CX_FEE:0}
+// 舊格式 {label,amount} 視為「其他・退費」：原繳＝退款金額、手續費 0
+function finCxNorm(e){
+  if(e.action)return e;
+  return{id:e.id,name:e.label||'',reason:'other',action:'refund',paid:fNum(e.amount),fee:0,note:e.note||''};
+}
+function finCxList(t){return(finData(t).refunds||[]).map(finCxNorm)}
+function finCxCalc(t){
+  const o={n:0,refundN:0,transferN:0,paid:0,fee:0,refundOut:0,transferOut:0};
+  finCxList(t).forEach(e=>{
+    const paid=fNum(e.paid);o.n++;o.paid+=paid;
+    if(e.action==='transfer'){o.transferN++;o.transferOut+=paid}
+    else{const fee=Math.min(paid,fNum(e.fee));o.refundN++;o.fee+=fee;o.refundOut+=paid-fee}
+  });
+  o.deduct=o.refundOut+o.transferOut;
+  return o;
+}
+// 每人團費預設值：團費明細第一個金額
+function finDefPaid(t){const f=(t.tripFees||[]).find(x=>x.fee);return f?f.fee:(t.tripFee||0)}
+function finTripName(id){const x=trips.find(t=>t.id===id);return x?`${x.name}（${fmtShort(x.date)}）`:''}
+function finCxRowHTML(t,e){
+  const tr=e.action==='transfer',fee=Math.min(fNum(e.paid),fNum(e.fee));
+  const fk=f=>`cx:${e.id}:${f}`,on=f=>`onchange="finCxSet('${t.id}','${e.id}','${f}',this.value)"`;
+  const targets=trips.filter(x=>x.id!==t.id&&x.date&&(daysUntil(x.dateEnd||x.date)>=0||x.id===e.to)).sort((a,b)=>a.date<b.date?-1:1);
+  const money=(f,v,ph)=>`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${v||v===0&&f==='fee'?v:''}" placeholder="${ph||0}" data-fk="${fk(f)}" ${on(f)}></div>`;
+  return`<div class="fin-cx${tr?' tr':''}">
+    <div class="fin-cx-top">
+      <input class="qt-cell fin-cx-name" value="${escAttr(e.name||'')}" placeholder="姓名" data-fk="${fk('name')}" ${on('name')}>
+      <select class="qt-select sm" data-fk="${fk('reason')}" ${on('reason')}>${FIN_CX_REASONS.map(r=>`<option value="${r.k}"${e.reason===r.k?' selected':''}>${r.label}</option>`).join('')}</select>
+      <div class="fin-seg"><button class="${tr?'':'on'}" onclick="finCxSet('${t.id}','${e.id}','action','refund')">退費</button><button class="${tr?'on':''}" onclick="finCxSet('${t.id}','${e.id}','action','transfer')">轉團</button></div>
+      <button class="qt-icon del" title="刪除" onclick="finCxDel('${t.id}','${e.id}')">${QI.trash}</button>
+    </div>
+    <div class="fin-cx-bot">
+      <label>已繳${money('paid',e.paid,finDefPaid(t))}</label>
+      ${tr?`<label class="fin-cx-to">轉到<select class="qt-select sm" data-fk="${fk('to')}" ${on('to')}><option value="">還沒決定</option>${targets.map(x=>`<option value="${x.id}"${e.to===x.id?' selected':''}>${esc(x.name)}（${fmtShort(x.date)}）</option>`).join('')}</select></label>
+        <span class="fin-cx-out">不退錢</span>`
+      :`<label>手續費${money('fee',e.fee,0)}</label><span class="fin-cx-out">退 <b>${finMoney(fNum(e.paid)-fee)}</b></span>`}
+      <input class="qt-cell fin-cx-note" value="${escAttr(e.note||'')}" placeholder="備註" data-fk="${fk('note')}" ${on('note')}>
+    </div>
+  </div>`;
+}
+function finCxHTML(d){
+  const t=d.t,cx=d.cx,list=finCxList(t);
+  const names=finCxNames(t).filter(n=>!list.some(e=>e.name===n));
+  const sumH=cx.n?`<div class="fin-cx-sum">
+      ${cx.refundN?`<span>退費 ${cx.refundN} 人・退出 <b class="exp">${finMoney(cx.refundOut)}</b>${cx.fee?`・手續費留下 <b class="inc">${finMoney(cx.fee)}</b>`:''}</span>`:''}
+      ${cx.transferN?`<span>轉團 ${cx.transferN} 人・轉出 <b>${finMoney(cx.transferOut)}</b></span>`:''}
+    </div>`:'';
+  const tin=trips.filter(x=>x.id!==t.id).flatMap(x=>finCxList(x).filter(e=>e.action==='transfer'&&e.to===t.id).map(e=>({e,x})));
+  return`<div class="fin-sub-h refund">退費／轉團${cx.deduct?`<span>-${finMoney(cx.deduct)}</span>`:''}</div>
+    <div class="qt-hint" style="margin-top:4px">抽籤未中、已中籤但天氣不佳：退費扣手續費 $${FIN_CX_FEE}／人；免抽籤天氣不佳：全額退。轉團不退錢，這筆團費從這團的收入扣掉。</div>
+    ${list.map(e=>finCxRowHTML(t,e)).join('')}
+    ${sumH}
+    <div class="fin-adds">
+      <button class="qt-btn sm" onclick="finCxAdd('${t.id}')">${QI.plus}新增一位</button>
+      <button class="qt-btn sm fin-cx-bulk-btn" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">${QI.plus}整團取消・一次加入報名者</button>
+      <div class="fin-cx-bulk" hidden>
+        <div>原因 <select class="qt-select sm" id="fin-bulk-r-${t.id}">${FIN_CX_REASONS.slice(0,3).map(r=>`<option value="${r.k}">${r.label}</option>`).join('')}</select></div>
+        <label class="fin-mix-main"><input type="checkbox" id="fin-bulk-s-${t.id}" ${t.status==='collapsed'?'':'checked'}>同時把狀態改成「倒團」</label>
+        <div class="qt-hint" style="margin:0">${names.length?`會加入 ${names.length} 位報名者（${esc(names.slice(0,6).join('、'))}${names.length>6?'…':''}），預設都是退費，要轉團的再一個個改。`:`報名名單沒有名字，會加入 ${Math.max(0,d.reg-list.length)} 筆空白，再填姓名。`}</div>
+        <button class="qt-btn sm pri" onclick="finCxBulk('${t.id}')">加入</button>
+      </div>
+    </div>
+    ${tin.length?`<div class="fin-cx-in">${FIN_I.sync}從別團轉入：${tin.map(({e,x})=>`${esc(e.name||'未填姓名')}（${esc(x.name)} ${fmtShort(x.date)}，${finMoney(fNum(e.paid))}）`).join('、')}</div>`:''}`;
+}
+function finCxNames(t){return[...new Set((t.startPoints||[]).flatMap(p=>p.names||[]).map(n=>(n||'').trim()).filter(Boolean))]}
+function finCxEnsure(t){t.fin=t.fin||{};t.fin.refunds=(t.fin.refunds||[]).map(finCxNorm);return t.fin.refunds}
+function finCxNew(t,name,reason){const e={id:genId(),name:name||'',reason:reason||'lottery',action:'refund',paid:finDefPaid(t),note:''};e.fee=finCxDefFee(e);return e}
+async function finCxAdd(id){
+  if(!await ensureEditor())return;
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  const e=finCxNew(t);finCxEnsure(t).push(e);finPersist(t);finRefreshTrip(id);
+  setTimeout(()=>{const n=document.querySelector(`[data-fk="cx:${e.id}:name"]`);if(n)n.focus()},30);
+}
+async function finCxBulk(id){
+  if(!await ensureEditor())return;
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  const reason=(document.getElementById('fin-bulk-r-'+id)||{}).value||'lottery';
+  const setSt=(document.getElementById('fin-bulk-s-'+id)||{}).checked;
+  const list=finCxEnsure(t);
+  let names=finCxNames(t).filter(n=>!list.some(e=>e.name===n));
+  if(!finCxNames(t).length)names=Array.from({length:Math.max(0,(t.registered||0)-list.length)},()=>'');
+  if(!names.length){toast('報名者都已經在名單上了');return}
+  names.forEach(n=>list.push(finCxNew(t,n,reason)));
+  if(setSt&&t.status!=='collapsed'){t.status='collapsed';finPersist(t);renderFinance()}
+  else{finPersist(t);finRefreshTrip(id)}
+  toast(`已加入 ${names.length} 位，預設退費`);
+}
+async function finCxSet(id,eid,f,v){
+  if(!await ensureEditor())return;
+  const t=trips.find(x=>x.id===id);if(!t)return;
+  const e=finCxEnsure(t).find(x=>x.id===eid);if(!e)return;
+  if(f==='paid'||f==='fee')e[f]=fNum(v);
+  else if(f==='name'||f==='note')e[f]=v.trim();
+  else e[f]=v;
+  if(f==='reason'||f==='action')e.fee=finCxDefFee(e);  // 換原因或處理方式時，手續費回到預設
+  if(f==='action'&&v==='refund')delete e.to;
+  finPersist(t);finRefreshTrip(id);
+}
+async function finCxDel(id,eid){
+  if(!await ensureEditor())return;
+  const t=trips.find(x=>x.id===id);if(!t||!t.fin)return;
+  const e=finCxEnsure(t).find(x=>x.id===eid);
+  if(e&&(e.name||e.paid)&&!confirm(`刪除「${e.name||'未填姓名'}」的${e.action==='transfer'?'轉團':'退費'}紀錄？`))return;
+  t.fin.refunds=t.fin.refunds.filter(x=>x.id!==eid);finPersist(t);finRefreshTrip(id);
 }
 // ── 展開的明細 ──
 function finInpHTML(t,fk,val,ph){return`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${val||''}" placeholder="${ph||0}" data-fk="${fk}" onchange="finSet('${t.id}','${fk}',this.value)"></div>`}
@@ -6086,15 +6226,13 @@ function finDetailHTML(d){
       <div class="fin-sub-h">其他收入${d.inc.otherInc?`<span>${finMoney(d.inc.otherInc)}</span>`:''}</div>
       ${finListRowsHTML(t,'extraInc','項目，例：手續費')}
       ${finAddBtns(t,'extraInc',['手續費',''])}
-      <div class="fin-sub-h refund">退費${d.refund?`<span>-${finMoney(d.refund)}</span>`:''}</div>
-      ${finListRowsHTML(t,'refunds','退給誰',true)}
-      ${finAddBtns(t,'refunds',['退費'])}
       <div class="qt-sum-box fin-det-sum">
-        <div class="qt-sum-row"><span>收入合計${d.refund?`<small class="muted">（${finMoney(d.gross)} − 退費 ${finMoney(d.refund)}）</small>`:''}</span><b class="inc">${finMoney(d.income)}</b></div>
+        <div class="qt-sum-row"><span>收入合計${d.refund?`<small class="muted">（${finMoney(d.gross)} − 退費／轉團 ${finMoney(d.refund)}）</small>`:''}</span><b class="inc">${finMoney(d.income)}</b></div>
         <div class="qt-sum-row"><span>每人收入／每人成本</span><b>${reg?finMoney(d.income/reg)+' ／ '+finMoney(d.expense/reg):'—'}</b></div>
         <div class="qt-sum-row"><span>損益</span><b class="${d.profit<0?'exp':'inc'}">${finMoney(d.profit,true)}</b></div>
       </div>
     </div>
+    <div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>
     <div class="fin-det-box fin-det-wide">${finCompareHTML(d)}</div>
     <div class="fin-det-wide fin-det-acts"><button class="qt-btn sm" onclick="openEdit('${t.id}')">${FIN_I.edit}編輯團務（團費、住宿、裝備、代揹…）</button></div>
   </div>`;
@@ -6223,12 +6361,12 @@ function finRenderSummary(){
   const T=finTotals(data);
   const catRows=FIN_EXP.filter(x=>T.exp[x.k]).sort((a,b)=>T.exp[b.k]-T.exp[a.k]).map(x=>`<tr><td><span class="fin-li-l"><i style="background:${x.color}"></i>${x.label}</span></td><td class="r">${finMoney(T.exp[x.k])}</td><td class="r">${T.expense?(T.exp[x.k]/T.expense*100).toFixed(1)+'%':''}</td><td class="r qt-hide-sm">${T.pax?finMoney(T.exp[x.k]/T.pax):''}</td></tr>`).join('');
   const incT={};FIN_INC.forEach(x=>incT[x.k]=0);data.forEach(d=>FIN_INC.forEach(x=>incT[x.k]+=d.inc[x.k]));
-  const incRows=FIN_INC.filter(x=>incT[x.k]).map(x=>`<tr><td>${x.label.replace(/（.*）/,'')}</td><td class="r">${finMoney(incT[x.k])}</td><td class="r">${T.gross?(incT[x.k]/T.gross*100).toFixed(1)+'%':''}</td></tr>`).join('')+(T.refund?`<tr><td>退費</td><td class="r" style="color:var(--red)">-${finMoney(T.refund)}</td><td></td></tr>`:'');
+  const incRows=FIN_INC.filter(x=>incT[x.k]).map(x=>`<tr><td>${x.label.replace(/（.*）/,'')}</td><td class="r">${finMoney(incT[x.k])}</td><td class="r">${T.gross?(incT[x.k]/T.gross*100).toFixed(1)+'%':''}</td></tr>`).join('')+(T.cxRefund?`<tr><td>退費（已扣手續費）</td><td class="r" style="color:var(--red)">-${finMoney(T.cxRefund)}</td><td></td></tr>`:'')+(T.cxTransfer?`<tr><td>轉團轉出</td><td class="r" style="color:var(--red)">-${finMoney(T.cxTransfer)}</td><td></td></tr>`:'')+(T.cxFee?`<tr><td class="muted">其中手續費收入</td><td class="r muted">${finMoney(T.cxFee)}</td><td></td></tr>`:'');
   el.innerHTML=`
     <div class="qt-card">
       <div class="qt-card-h"><h4>每月收支</h4><span class="fin-card-sub">點月份可以看那個月的每團明細</span></div>
       <div class="qt-tbl-wrap"><table class="qt-table fin-sum-tbl">
-        <thead><tr><th>月份</th><th class="r">團數</th><th class="r">人數</th><th class="r">收入</th><th class="r">退費</th><th class="r">支出</th><th class="r">損益</th><th class="r qt-hide-sm">毛利率</th><th class="r qt-hide-sm">對比報價</th></tr></thead>
+        <thead><tr><th>月份</th><th class="r">團數</th><th class="r">人數</th><th class="r">收入</th><th class="r">退費／轉團</th><th class="r">支出</th><th class="r">損益</th><th class="r qt-hide-sm">毛利率</th><th class="r qt-hide-sm">對比報價</th></tr></thead>
         <tbody>${body||`<tr><td colspan="9" class="qt-none">沒有符合的活動</td></tr>`}</tbody>
         ${data.length?`<tfoot>${line('總計',T)}</tfoot>`:''}
       </table></div>
