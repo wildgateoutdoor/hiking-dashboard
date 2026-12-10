@@ -689,12 +689,25 @@ async function admin(action: string, b: Record<string, any>) {
       if (!tid) throw new HttpError(400, "請選擇活動");
       const role = ROLES.includes(str(b.role, 10)) ? str(b.role, 10) : "lead";
       const gid = uuid(b.guide_id);
-      const g: any = must(await db.from("guides").select("id,active").eq("id", gid).single());
+      const g: any = must(await db.from("guides").select("id,active,name,email").eq("id", gid).single());
       if (!g.active) throw new HttpError(400, "這位嚮導已停用");
       const r = await db.from("guide_shifts").insert({ trip_id: tid, guide_id: gid, role });
       if (r.error?.code === "23505") throw new HttpError(409, "這位嚮導已經在這團了");
       must(r);
-      return { ok: true };
+      // 寄信通知嚮導：到出團夥伴專區按確認，並到官方 LINE 完成交接（寄信失敗不影響排班）
+      let mailed = false;
+      if (g.email) {
+        try {
+          const t: any = await maybe(db.from("trips").select("data").eq("id", tid).maybeSingle());
+          const d = t?.data || {};
+          const date = `${d.date || ""}${d.dateEnd && d.dateEnd !== d.date ? " ~ " + d.dateEnd : ""}`;
+          mailed = await sendMail(`【入野門排班】你已被排入：${d.name || tid}（${date}）`, [
+            ["活動", d.name || tid], ["日期", date], ["角色", role === "lead" ? "領隊嚮導" : role === "assist" ? "協作嚮導" : "實習"],
+            ["下一步", `1. 到出團夥伴專區按「確認」：${GUIDE_SITE}\n2. 到入野門官方 LINE 完成交接`],
+          ], `${g.name || ""} 你好，入野門已將你排入這團帶隊。請前往出團夥伴專區按「確認」，並至入野門官方 LINE 完成交接，謝謝！`, undefined, g.email);
+        } catch (e) { console.error("assign mail", e); }
+      }
+      return { ok: true, mailed };
     }
     case "admin:updateShift": {
       const f: Record<string, unknown> = {};
