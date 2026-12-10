@@ -734,8 +734,12 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-trip{border:1px solid var(--border-sub);border-radius:16px;background:var(--q-field);padding:14px 16px;margin-bottom:10px}
 .gd-trip.empty{border-color:color-mix(in srgb,var(--red) 35%,transparent);background:color-mix(in srgb,var(--red) 4%,var(--surface))}
 .gd-trip.past{opacity:.6}
-.gd-trip-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
-.gd-trip-date{font-size:13px;font-weight:700;color:var(--text-2);min-width:170px;text-align:left}
+.gd-trip-h{display:grid;grid-template-columns:80px minmax(150px,220px) 190px minmax(100px,1fr) 90px auto;align-items:center;gap:12px}
+.gd-trip-date{font-size:13px;font-weight:700;color:var(--text-2);text-align:left;white-space:nowrap}
+.gd-c-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gd-c-reg{font-size:13px;color:var(--text-2);white-space:nowrap}
+.gd-c-g{min-width:0}.gd-c-g .gd-gst{display:inline-block;max-width:100%;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+@media(max-width:900px){.gd-trip-h{display:flex;flex-wrap:wrap}.gd-c-go{margin-left:auto}}
 .gd-trip-t{display:flex;flex-direction:column;min-width:0;gap:2px}
 .gd-trip-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .gd-gst{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap}
@@ -4223,12 +4227,15 @@ function gdShiftHTML(){
     // 一眼看出這團有沒有嚮導：排班的嚮導優先，沒有就看團務列表「嚮導」欄填的名字
     const gNames=live.length?live.map(s=>(gdGuide(s.guide_id)||{name:'（已刪除）'}).name).join('、'):String(t.guide||'').trim();
     const gStat=gNames?`<span class="gd-gst ok" title="${live.length?'排班的嚮導':'團務列表「嚮導」欄填的'}">✓ 嚮導：${esc(gNames)}</span>`
-      :`<span class="gd-gst none">⚠ 還沒排嚮導</span>`;
+      :`<span class="gd-gst none">尚未安排嚮導</span>`;
     return`<div class="gd-trip${!gNames&&!past?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
-      <div class="gd-trip-h"><div class="gd-trip-date">${esc(wishRange(t.date,t.dateEnd))}</div>
-        <div class="gd-trip-t"><span class="gd-trip-name"><span class="qt-route-name">${esc(t.name)}</span><span class="pill ${st.cls}">${st.label}</span></span><span class="qt-sub">報名 ${t.registered||0}/${t.capacity||0}</span></div>
-        ${gStat}<span class="qt-sp"></span>
-        <button class="qt-btn sm" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
+      <div class="gd-trip-h">
+        <span class="gd-c-st"><span class="pill ${st.cls}">${st.label}</span></span>
+        <span class="gd-c-g">${gStat}</span>
+        <span class="gd-trip-date">${esc(wishRange(t.date,t.dateEnd))}</span>
+        <span class="gd-c-name qt-route-name">${esc(t.name)}</span>
+        <span class="gd-c-reg">報名 ${t.registered||0}/${t.capacity||0}</span>
+        <button class="qt-btn sm gd-c-go" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
       <div class="gd-chips">${chips}
         ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
