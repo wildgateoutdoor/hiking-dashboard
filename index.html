@@ -4228,7 +4228,8 @@ function gdShiftHTML(){
     const appl=[...applied].filter(id=>!assigned.has(id)).map(gdGuide).filter(Boolean);
     const cand=active.filter(g=>!assigned.has(g.id)).map(g=>{
       const ds=gdTripDays(t),okAll=ds.length&&ds.every(d=>am[g.id+'|'+d]==='ok');const w=gdWarnings(g,t,am,sm);
-      return{g,rank:applied.has(g.id)?-1:w.length?2:okAll?0:1,label:`${applied.has(g.id)?'🙋 ':''}${g.name}${g.level?'・'+g.level:''}${g.photo_ok?'・📷':''}　${w.length?'⚠️ '+w.join('、'):okAll?'✓ 可以':'未回覆'}`};
+      return{g,rank:applied.has(g.id)?-1:w.length?2:okAll?0:1,label:`${applied.has(g.id)?'🙋 ':''}${g.name}${g.level?'・'+g.level:''}${g.photo_ok?'・📷':''}　${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`,
+        hint:`${applied.has(g.id)?'🙋 報名想帶・':''}${g.level?g.level+'・':''}${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`};
     }).sort((a,b)=>a.rank-b.rank||a.g.name.localeCompare(b.g.name));
     const chips=ss.map(s=>{const g=gdGuide(s.guide_id)||{id:s.guide_id,name:'（已刪除）'};const w=s.status==='declined'?[]:gdWarnings(g,t,am,sm);
       return`<div class="gd-chip ${s.status}">
@@ -4251,7 +4252,7 @@ function gdShiftHTML(){
         <span class="gd-c-reg">報名人數 ${t.registered||0}/${t.capacity||0}</span>
         <button class="qt-btn sm gd-c-go" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
-      <datalist id="gd-cand-${t.id}">${cand.map(x=>`<option value="${escAttr(x.g.name)}" label="${escAttr(x.label)}"></option>`).join('')}</datalist><div class="gd-chips"><span class="gd-chips-h">嚮導</span>${chips}${legacyChips}${past&&legacy.length?`<span class="gd-chips-none" style="color:var(--text)">${esc(legacy.join('、'))}</span>`:''}${gNames||past?'':'<span class="gd-chips-none">尚未安排嚮導</span>'}
+      <datalist id="gd-cand-${t.id}">${cand.map(x=>`<option value="${escAttr(x.g.name)}" label="${escAttr(x.hint)}"></option>`).join('')}</datalist><div class="gd-chips"><span class="gd-chips-h">嚮導</span>${chips}${legacyChips}${past&&legacy.length?`<span class="gd-chips-none" style="color:var(--text)">${esc(legacy.join('、'))}</span>`:''}${gNames||past?'':'<span class="gd-chips-none">尚未安排嚮導</span>'}
         ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
           <select id="gd-addr-${t.id}" class="qt-select sm">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===(live.some(s=>s.role==='lead')?'assist':'lead')?'selected':''}>${v}</option>`).join('')}</select>
           <button class="qt-btn sm pri" onclick="gdAssign('${t.id}')">加入</button></div>`:''}</div></div>`;
