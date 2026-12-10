@@ -764,7 +764,8 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-none{margin:0}
 .gd-add{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
 .gd-add .gd-add-sel{max-width:280px}
-.gd-swap{max-width:110px}
+.gd-swap{width:150px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border-sub);background:var(--q-field);color:var(--text);font:500 13px var(--font);box-sizing:border-box}
+.gd-swap:focus{outline:none;border-color:var(--accent)}
 .gd-legend{display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-muted)}
 .gd-legend i{width:12px;height:12px;border-radius:4px;margin-left:8px}
 .gd-legend i.ok{background:var(--accent-bg);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--accent) 35%,transparent)}
@@ -4231,11 +4232,11 @@ function gdShiftHTML(){
       return`<div class="gd-chip ${s.status}">
         <select class="qt-select sm" onchange="gdShiftUpd('${s.id}',{role:this.value})" title="角色">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===s.role?'selected':''}>${v}</option>`).join('')}</select>
         <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}
-        ${cand.length&&!past?`<select class="qt-select sm gd-swap" title="換成別的嚮導（角色不變）" onchange="gdSwap('${s.id}',this.value,this)"><option value="">換人…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>`:''}
+        ${cand.length&&!past?`<input class="gd-swap" list="gd-cand-${t.id}" placeholder="換人…（打名字）" title="打名字找嚮導，選了就換（角色不變）" onchange="gdSwap('${s.id}',gdPickId(this.value),this)">`:''}
         ${w.map(x=>`<span class="qt-pill warn">⚠️ ${esc(x)}</span>`).join('')}${s.status==='declined'&&s.guide_note?`<span class="qt-sub gd-note">${esc(s.guide_note)}</span>`:''}
         ${s.status!=='assigned'?`<button class="qt-icon" title="改回待回覆" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
-    const legacyChips=(past?[]:legacy).map((n,i)=>`<div class="gd-chip"><span class="gd-chip-name" style="padding-left:10px;cursor:default">${esc(n)}</span><span class="qt-pill" title="團務列表「嚮導」欄手動填的，沒有排班紀錄">手動填寫</span>
-        ${cand.length?`<select class="qt-select sm gd-swap" title="換成系統裡的嚮導（會寄通知信）" onchange="gdLegacySwap('${t.id}',${i},this.value,this)"><option value="">換人…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>`:''}
+    const legacyChips=(past?[]:legacy).map((n,i)=>`<div class="gd-chip"><span class="gd-chip-name" style="padding-left:10px;cursor:default">${esc(n)}</span>
+        ${cand.length?`<input class="gd-swap" list="gd-cand-${t.id}" placeholder="換人…（打名字）" title="打名字找嚮導，選了就換（會寄通知信）" onchange="gdLegacySwap('${t.id}',${i},gdPickId(this.value),this)">`:''}
         <button class="qt-icon del" title="移除" onclick="gdLegacyDel('${t.id}',${i})">${GI.x}</button></div>`).join('');
     // 一眼看出這團有沒有嚮導：排班的嚮導優先，沒有就看團務列表「嚮導」欄填的名字
     // 有排班紀錄就只看排班（回覆無法出團的不算）；完全沒排班才看團務列表「嚮導」欄
@@ -4251,7 +4252,7 @@ function gdShiftHTML(){
         <span class="gd-c-reg">報名人數 ${t.registered||0}/${t.capacity||0}</span>
         <button class="qt-btn sm gd-c-go" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
-      <div class="gd-chips">${chips}${legacyChips}
+      <datalist id="gd-cand-${t.id}">${cand.map(x=>`<option value="${escAttr(x.g.name)}" label="${escAttr(x.label)}"></option>`).join('')}</datalist><div class="gd-chips">${chips}${legacyChips}
         ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
           <select id="gd-addr-${t.id}" class="qt-select sm">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===(live.some(s=>s.role==='lead')?'assist':'lead')?'selected':''}>${v}</option>`).join('')}</select>
           <button class="qt-btn sm pri" onclick="gdAssign('${t.id}')">加入</button></div>`:''}</div></div>`;
@@ -4301,7 +4302,7 @@ function gdLegacyDel(tid,i){
   gdLegacyRemove(tid,i);toast('已移除');renderGuides();
 }
 async function gdLegacySwap(tid,i,gid,sel){
-  const t=trips.find(x=>x.id===tid);const name=t&&gdLegacy(t)[i];if(!name||!gid)return;
+  const t=trips.find(x=>x.id===tid);const name=t&&gdLegacy(t)[i];if(!name||!gid){sel.value='';return}
   if(!confirm(`把 ${name} 換成 ${gdName(gid)}？\n${gdName(gid)} 會收到通知信，並在出團夥伴專區看到這團。`)){sel.value='';return}
   const lead=gdData.shifts.some(s=>s.trip_id===tid&&s.status!=='declined'&&s.role==='lead');
   sel.disabled=true;
@@ -4328,8 +4329,16 @@ function gdAssign(tripId){
 function gdAssignApplicant(tripId,gid,role){gdShiftChanged(tripId,'admin:assign',{trip_id:tripId,guide_id:gid,role},`已把 ${gdName(gid)} 排入，嚮導會在嚮導專區看到`)}
 function gdShiftUpd(id,f){const s=gdData.shifts.find(x=>x.id===id);gdShiftChanged(s.trip_id,'admin:updateShift',{id,...f},'已更新')}
 // 換嚮導：同一個角色改排另一位（新嚮導會在出團夥伴專區看到、需要重新回覆），原本的嚮導移除
+// 換人輸入框：打名字（或從清單選）→ 嚮導 id
+function gdPickId(v){
+  v=String(v||'').trim();if(!v||!gdData)return '';
+  const act=gdData.guides.filter(g=>g.active&&!g.pending);
+  const g=act.find(g=>g.name===v)||(act.filter(g=>g.name.includes(v)).length===1?act.find(g=>g.name.includes(v)):null);
+  if(!g){toast('找不到「'+v+'」，請從清單選嚮導');return ''}
+  return g.id;
+}
 async function gdSwap(id,gid,sel){
-  const s=gdData.shifts.find(x=>x.id===id);if(!s||!gid)return;
+  const s=gdData.shifts.find(x=>x.id===id);if(!s||!gid){sel.value='';return}
   if(!confirm(`把 ${gdName(s.guide_id)} 換成 ${gdName(gid)}（${GD_ROLE[s.role]||''}）？\n${gdName(gid)} 會在出團夥伴專區看到這團，需要重新回覆。`)){sel.value='';return}
   sel.disabled=true;
   try{await guideApi('admin:assign',{trip_id:s.trip_id,guide_id:gid,role:s.role})}
