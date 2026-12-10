@@ -734,11 +734,12 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-trip{border:1px solid var(--border-sub);border-radius:16px;background:var(--q-field);padding:14px 16px;margin-bottom:10px}
 .gd-trip.empty{padding:14px 16px;text-align:left;color:inherit;border-color:color-mix(in srgb,var(--red) 35%,transparent);background:color-mix(in srgb,var(--red) 4%,var(--surface))}
 .gd-trip.past{opacity:.6}
-.gd-trip-h{display:grid;grid-template-columns:60px 172px minmax(0,140px) 120px 1fr;align-items:center;gap:8px;font-size:14px;font-weight:500;color:var(--text)}
+.gd-trip-h{display:flex;flex-wrap:wrap;align-items:center;gap:20px;font-size:14px;font-weight:500;color:var(--text)}
 .gd-trip-h .pill{font-size:13px;font-weight:600;padding:4px 10px}
 .gd-trip-h .gd-c-g .gd-gst{font:inherit;padding:0;background:none;border-radius:0;color:inherit}
 .gd-trip-h .gd-c-g .gd-gst.none{color:var(--red)}
-.gd-trip-h .gd-c-go{justify-self:end}
+.gd-trip-h .gd-c-go{margin-left:auto}
+.gd-trip-h .gd-notify+.gd-c-go{margin-left:-10px}
 .gd-chips-h{font-size:14px;font-weight:700;color:var(--text);margin-right:4px}
 .gd-chips-none{font-size:14px;font-weight:500;color:var(--red);margin-right:4px}
 .gd-trip-date{text-align:left;white-space:nowrap}
@@ -764,7 +765,10 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-chip-name:hover{color:var(--accent)}
 .gd-note{margin:0;max-width:200px}
 .gd-none{margin:0}
-.gd-add{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap}
+.gd-add{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;padding:4px 4px 4px 14px;border:1px dashed var(--border);border-radius:999px;background:var(--surface)}
+.gd-add-h{font-size:13px;font-weight:700;color:var(--text-2);margin-right:2px}
+.gd-notify{margin-left:auto}
+.gd-notify:disabled{opacity:.5;cursor:default}
 .gd-add .gd-add-sel{max-width:280px}
 .gd-swap{width:150px;height:30px;padding:0 12px;border-radius:999px;border:1px solid var(--border-sub);background:var(--q-field);color:var(--text);font:500 13px var(--font);box-sizing:border-box}
 .gd-swap:focus{outline:none;border-color:var(--accent)}
@@ -4228,7 +4232,7 @@ function gdShiftHTML(){
     const appl=[...applied].filter(id=>!assigned.has(id)).map(gdGuide).filter(Boolean);
     const cand=active.filter(g=>!assigned.has(g.id)).map(g=>{
       const ds=gdTripDays(t),okAll=ds.length&&ds.every(d=>am[g.id+'|'+d]==='ok');const w=gdWarnings(g,t,am,sm);
-      return{g,rank:applied.has(g.id)?-1:w.length?2:okAll?0:1,label:`${applied.has(g.id)?'🙋 ':''}${g.name}${g.level?'・'+g.level:''}${g.photo_ok?'・📷':''}　${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`,
+      return{g,free:okAll&&!w.length,rank:applied.has(g.id)?-1:w.length?2:okAll?0:1,label:`${applied.has(g.id)?'🙋 ':''}${g.name}${g.level?'・'+g.level:''}${g.photo_ok?'・📷':''}　${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`,
         hint:`${applied.has(g.id)?'🙋 報名想帶・':''}${g.level?g.level+'・':''}${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`};
     }).sort((a,b)=>a.rank-b.rank||a.g.name.localeCompare(b.g.name));
     const chips=ss.map(s=>{const g=gdGuide(s.guide_id)||{id:s.guide_id,name:'（已刪除）'};const w=s.status==='declined'?[]:gdWarnings(g,t,am,sm);
@@ -4247,13 +4251,14 @@ function gdShiftHTML(){
     return`<div class="gd-trip${!gNames&&!past?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
       <div class="gd-trip-h">
         <span class="gd-c-st"><span class="pill ${st.cls}">${st.label}</span></span>
-        <span class="gd-trip-date">${esc(wishRange(t.date,t.dateEnd))}</span>
+        <span class="gd-trip-date">${esc(gdDateRange(t.date,t.dateEnd))}</span>
         <span class="gd-c-name qt-route-name">${esc(t.name)}</span>
         <span class="gd-c-reg">報名人數 ${t.registered||0}/${t.capacity||0}</span>
+        ${!past?(()=>{const n=cand.filter(x=>x.free).length;return`<button class="qt-btn sm gd-notify" ${n?'':'disabled'} title="${n?'寄信邀請這幾天都標「可以」的嚮導報名這團':'沒有嚮導把這幾天都標成可以'}" onclick="gdNotifyFree('${t.id}',${n})">✉️ 寄信給有空的嚮導（${n} 位）</button>`})():''}
         <button class="qt-btn sm gd-c-go" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
       <datalist id="gd-cand-${t.id}">${cand.map(x=>`<option value="${escAttr(x.g.name)}" label="${escAttr(x.hint)}"></option>`).join('')}</datalist><div class="gd-chips"><span class="gd-chips-h">嚮導</span>${chips}${legacyChips}${past&&legacy.length?`<span class="gd-chips-none" style="color:var(--text)">${esc(legacy.join('、'))}</span>`:''}${gNames||past?'':'<span class="gd-chips-none">尚未安排嚮導</span>'}
-        ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
+        ${cand.length&&!past?`<div class="gd-add"><span class="gd-add-h">新增嚮導</span><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">選嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
           <select id="gd-addr-${t.id}" class="qt-select sm">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===(live.some(s=>s.role==='lead')?'assist':'lead')?'selected':''}>${v}</option>`).join('')}</select>
           <button class="qt-btn sm pri" onclick="gdAssign('${t.id}')">加入</button></div>`:''}</div></div>`;
   }).join('');
@@ -4321,6 +4326,14 @@ function gdSyncTripGuide(tripId){
 async function gdShiftChanged(tripId,action,body,ok){
   const r=await gdAct(action,body,ok);
   if(r)gdSyncTripGuide(tripId);
+}
+// 第一行日期：半形括號，前後不留空白
+function gdDateRange(s,e){const f=x=>{const d=parseD(x);return`${d.getMonth()+1}/${d.getDate()}(${DAYS[d.getDay()]})`};return!e||e===s?f(s):`${f(s)}–${f(e)}`}
+async function gdNotifyFree(tid,n){
+  const t=trips.find(x=>x.id===tid);if(!t||!n)return;
+  if(!confirm(`寄信給 ${n} 位這幾天都標「可以」的嚮導，邀請他們報名「${t.name}」？`))return;
+  try{const r=await guideApi('admin:notifyFree',{trip_id:tid});toast(r.total?`已寄給 ${r.sent}/${r.total} 位：${r.names.join('、')}`:'沒有符合的嚮導')}
+  catch(e){toast(e.message)}
 }
 function gdAssign(tripId){
   const gid=document.getElementById('gd-add-'+tripId).value;if(!gid)return toast('請選擇嚮導');

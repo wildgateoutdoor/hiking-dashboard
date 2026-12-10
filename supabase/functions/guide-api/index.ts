@@ -726,6 +726,36 @@ async function admin(action: string, b: Record<string, any>) {
       }
       return { ok: true, mailed };
     }
+    // 寄信給這團日期都標「可以」、還沒排進這團的嚮導，邀請他們報名
+    case "admin:notifyFree": {
+      const tid = tripId(b.trip_id);
+      if (!tid) throw new HttpError(400, "請選擇活動");
+      const r: any = await maybe(db.from("trips").select("id,data").eq("id", tid).maybeSingle());
+      if (!r) throw new HttpError(404, "找不到這個活動，請重新整理");
+      const t: Trip = { ...r.data, id: r.id };
+      if (!t.date) throw new HttpError(400, "這團沒有日期");
+      const days = tripDays(t);
+      const [guides, avail, shifts] = await Promise.all([
+        db.from("guides").select("id,name,email,active,pending").eq("active", true).then(must),
+        db.from("guide_availability").select("guide_id,day").eq("status", "ok").in("day", days).then(must),
+        db.from("guide_shifts").select("guide_id").eq("trip_id", tid).then(must),
+      ]) as [any[], any[], any[]];
+      const okDays = new Map<string, Set<string>>();
+      for (const a of avail) { const x = okDays.get(a.guide_id) || new Set(); x.add(a.day); okDays.set(a.guide_id, x); }
+      const skip = new Set(shifts.map((x) => x.guide_id));
+      const free = guides.filter((g) => !g.pending && g.email && !skip.has(g.id) && days.every((d) => okDays.get(g.id)?.has(d)));
+      const date = `${t.date}${t.dateEnd && t.dateEnd !== t.date ? " ~ " + t.dateEnd : ""}`;
+      let sent = 0;
+      for (const g of free) {
+        const ok = await sendMail(`【入野門徵嚮導】${t.name}（${date}）`, [
+          ["活動", t.name], ["日期", date], ["目前報名", `${t.registered || 0} 人`],
+          ["出團夥伴專區", GUIDE_SITE],
+        ], `${g.name} 你好，入野門「${t.name}」正在找嚮導，你在出團夥伴專區標記這幾天可以出團。想帶這團的話，請到出團夥伴專區按「我想帶這團」，或直接到入野門官方 LINE 跟我們說，謝謝！`, undefined, g.email);
+        if (ok) sent++;
+        await new Promise((res) => setTimeout(res, 600)); // Resend 每秒限制
+      }
+      return { ok: true, total: free.length, sent, names: free.map((g) => g.name) };
+    }
     case "admin:updateShift": {
       const f: Record<string, unknown> = {};
       if (b.role !== undefined) { if (!ROLES.includes(str(b.role, 10))) throw new HttpError(400, "角色不正確"); f.role = str(b.role, 10); }
