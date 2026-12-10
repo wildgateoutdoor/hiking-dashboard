@@ -1046,13 +1046,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .rf-badge.todo,.rf-badge.pending{background:var(--amber-bg);color:var(--amber-on,#8a6a00);border-color:color-mix(in srgb,var(--amber) 40%,transparent)}
 .rf-badge.todo:hover,.rf-badge.pending:hover{background:color-mix(in srgb,var(--amber) 25%,var(--amber-bg))}
 .rf-badge.done{background:none;color:var(--text-muted);font-weight:600}
-.rf-alert{margin:0 0 12px;padding:12px 14px;border-radius:var(--r-lg);border:1px solid color-mix(in srgb,var(--amber) 40%,transparent);background:var(--amber-bg)}
-.rf-alert-h{display:flex;align-items:baseline;gap:8px;margin-bottom:6px;color:var(--amber-on,#8a6a00);font-size:14px}
-.rf-alert-h span{font-size:12px}
-.rf-alert-row{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid color-mix(in srgb,var(--amber) 25%,transparent)}
-.rf-alert-t{flex:1;min-width:180px;display:flex;flex-direction:column;gap:2px}
-.rf-alert-t b{font-size:14px;color:var(--text)}
-.rf-alert-t span{font-size:12px;color:var(--text-2)}
 .rf-go{white-space:nowrap;background:var(--surface)!important;color:var(--amber-on,#8a6a00)!important;border:1px solid color-mix(in srgb,var(--amber) 55%,transparent)!important;font-weight:700!important}
 .rf-go:hover{background:color-mix(in srgb,var(--amber) 18%,var(--surface))!important}
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
@@ -1510,7 +1503,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
       <button onclick="setReminderMode('mktg')">行銷重點</button>
     </div>
     <div class="sched-subfilter" id="sched-subfilter"></div>
-    <div id="refund-alert-s"></div>
     <div id="reminder-container"></div>
   </div>
 
@@ -1524,7 +1516,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
     </div>
     <div class="mk-bar" id="mk-bar"></div>
     <div class="mob-list-bar" id="mob-list-bar"></div>
-    <div id="refund-alert"></div>
     <div class="tbl-wrap">
       <table>
         <thead><tr id="thead-row"></tr></thead>
@@ -5128,7 +5119,6 @@ function render(){
   document.getElementById('s-promo').textContent=future.filter(t=>t.promoted>0).length;
 
   renderReminders();
-  renderRefundAlerts();
   if(viewMode==='calendar')renderCal();
   if(viewMode==='mktgview')renderMktgView();
   if(viewMode==='finance')renderFinance();
@@ -6425,7 +6415,7 @@ async function finCxSet(id,eid,f,v){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;
   const e=finCxEnsure(t).find(x=>x.id===eid);if(!e)return;
-  if(f==='done'){if(v){e.done=true;e.doneAt=dateStr(today())}else{delete e.done;delete e.doneAt}finPersist(t);finRefreshTrip(id);renderRefundAlerts();return}
+  if(f==='done'){if(v){e.done=true;e.doneAt=dateStr(today())}else{delete e.done;delete e.doneAt}finPersist(t);finRefreshTrip(id);return}
   if(f==='paid'||f==='fee')e[f]=fNum(v);
   else if(f==='name'||f==='note')e[f]=v.trim();
   else e[f]=v;
@@ -6455,16 +6445,6 @@ function finRefundState(t){
 function finRefundBadge(t){
   const s=finRefundState(t);if(!s)return'';
   return`<button class="rf-badge ${s.k}" onclick="event.stopPropagation();finGoTrip('${t.id}')" title="${escAttr(s.text)}，點一下到收支總覽">${s.k==='done'?'✓ ':''}${s.short}${s.k==='done'?'':' →'}</button>`;
-}
-function renderRefundAlerts(){
-  const list=trips.filter(t=>{const s=finRefundState(t);return s&&s.k!=='done'}).sort((a,b)=>a.date<b.date?-1:1);
-  const h=list.length?`<div class="rf-alert">
-      <div class="rf-alert-h"><b>⚠ 退費待處理</b><span>${list.length} 團</span></div>
-      ${list.map(t=>{const s=finRefundState(t);return`<div class="rf-alert-row">
-        <div class="rf-alert-t"><b>${esc(t.name)}</b><span>${fmtShort(t.date)}${t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):''}・${s.text}</span></div>
-        <button class="btn btn-s rf-go" onclick="finGoTrip('${t.id}')">前往收支總覽處理 →</button></div>`}).join('')}
-    </div>`:'';
-  ['refund-alert','refund-alert-s'].forEach(id=>{const el=document.getElementById(id);if(el)el.innerHTML=h});
 }
 // 跳到收支總覽並展開這一團（月份、分頁、頁碼都切到看得到它的位置）
 function finGoTrip(id){
@@ -6497,7 +6477,7 @@ async function finCxDoneAll(id,on){
   if(on&&!confirm(`確認 ${left.length} 位都已經退款／轉團完成？`))return;
   const today_=dateStr(today());
   list.forEach(e=>{if(on){if(!e.done){e.done=true;e.doneAt=today_}}else{delete e.done;delete e.doneAt}});
-  finPersist(t);finRefreshTrip(id);renderRefundAlerts();
+  finPersist(t);finRefreshTrip(id);
 }
 // ── 展開的明細 ──
 function finInpHTML(t,fk,val,ph){return`<div class="fin-inp-wrap"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="1" inputmode="numeric" value="${val||''}" placeholder="${ph||0}" data-fk="${fk}" onchange="finSet('${t.id}','${fk}',this.value)"></div>`}
