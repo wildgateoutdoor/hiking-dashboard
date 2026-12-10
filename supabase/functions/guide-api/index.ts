@@ -431,6 +431,20 @@ async function mailMatches(g: any) {
   return { matches: hits.length, mailed };
 }
 
+// 團務列表的「嚮導」欄＝這團沒回覆無法出團的嚮導（領隊、協作、實習排序）
+const ROLE_ORDER: Record<string, number> = { lead: 0, assist: 1, trainee: 2 };
+async function syncTripGuide(tid: string) {
+  const ss: any[] = must(await db.from("guide_shifts").select("role,status,guides(name)").eq("trip_id", tid));
+  const t: any = await maybe(db.from("trips").select("data").eq("id", tid).maybeSingle());
+  if (!t) return;
+  const shifted = new Set(ss.map((s) => s.guides?.name || ""));
+  // 手動填在「嚮導」欄、沒有排班紀錄的名字保留
+  const legacy = String(t.data?.guide || "").split(/[、,，\/]+/).map((x) => x.trim()).filter((x) => x && !shifted.has(x));
+  const live = ss.filter((s) => s.status !== "declined").sort((a, c) => (ROLE_ORDER[a.role] ?? 9) - (ROLE_ORDER[c.role] ?? 9)).map((s) => s.guides?.name || "").filter(Boolean);
+  const txt = [...new Set([...live, ...legacy])].join("、");
+  if (String(t.data?.guide || "") !== txt) must(await db.from("trips").update({ data: { ...t.data, guide: txt } }).eq("id", tid));
+}
+
 async function apply(g: any, b: Record<string, any>) {
   const tid = tripId(b.trip_id);
   if (!tid) throw new HttpError(400, "請選擇活動");
@@ -575,6 +589,9 @@ async function guideAction(action: string, b: Record<string, any>) {
       const r: any[] = must(await db.from("guide_shifts").update({ status: st, guide_note: note, responded_at: new Date().toISOString() })
         .eq("id", uuid(b.id)).eq("guide_id", g.id).select("id"));
       if (!r.length) throw new HttpError(404, "找不到這個排班，請重新整理");
+      // 嚮導回覆後，團務列表「嚮導」欄跟著更新（回覆無法出團的人拿掉，這團會回到徵嚮導）
+      try { const x: any = must(await db.from("guide_shifts").select("trip_id").eq("id", uuid(b.id)).single()); await syncTripGuide(x.trip_id); }
+      catch (e) { console.error("sync guide", e); }
       if (st === "declined") {
         const s: any = must(await db.from("guide_shifts").select("trip_id").eq("id", uuid(b.id)).single());
         const t: any = (await db.from("trips").select("data").eq("id", s.trip_id).maybeSingle()).data;
