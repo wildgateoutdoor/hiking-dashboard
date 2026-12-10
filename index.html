@@ -736,7 +736,11 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-trip.past{opacity:.6}
 .gd-trip-h{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .gd-trip-date{font-size:13px;font-weight:700;color:var(--text-2);min-width:170px;text-align:left}
-.gd-trip-t{display:flex;flex-direction:column;min-width:0}
+.gd-trip-t{display:flex;flex-direction:column;min-width:0;gap:2px}
+.gd-trip-name{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.gd-gst{font-size:13px;font-weight:700;padding:5px 12px;border-radius:999px;white-space:nowrap}
+.gd-gst.ok{color:var(--accent);background:var(--accent-bg)}
+.gd-gst.none{color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
 .gd-appl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding:8px 10px;border-radius:10px;background:#fbf4dc}
 .gd-appl-g{display:inline-flex;gap:6px;align-items:center}
 .gd-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px}
@@ -4216,13 +4220,17 @@ function gdShiftHTML(){
         <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}
         ${w.map(x=>`<span class="qt-pill warn">⚠️ ${esc(x)}</span>`).join('')}${s.status==='declined'&&s.guide_note?`<span class="qt-sub gd-note">${esc(s.guide_note)}</span>`:''}
         ${s.status!=='assigned'?`<button class="qt-icon" title="改回待回覆" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
-    return`<div class="gd-trip${!live.length&&!past&&!tripHasGuideName(t)?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
+    // 一眼看出這團有沒有嚮導：排班的嚮導優先，沒有就看團務列表「嚮導」欄填的名字
+    const gNames=live.length?live.map(s=>(gdGuide(s.guide_id)||{name:'（已刪除）'}).name).join('、'):String(t.guide||'').trim();
+    const gStat=gNames?`<span class="gd-gst ok" title="${live.length?'排班的嚮導':'團務列表「嚮導」欄填的'}">✓ 嚮導：${esc(gNames)}</span>`
+      :`<span class="gd-gst none">⚠ 還沒排嚮導</span>`;
+    return`<div class="gd-trip${!gNames&&!past?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
       <div class="gd-trip-h"><div class="gd-trip-date">${esc(wishRange(t.date,t.dateEnd))}</div>
-        <div class="gd-trip-t"><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">報名 ${t.registered||0}/${t.capacity||0}${t.guide&&!ss.length?`・團務列表嚮導：${esc(t.guide)}`:''}</span></div>
-        <span class="pill ${st.cls}">${st.label}</span><span class="qt-sp"></span>
+        <div class="gd-trip-t"><span class="gd-trip-name"><span class="qt-route-name">${esc(t.name)}</span><span class="pill ${st.cls}">${st.label}</span></span><span class="qt-sub">報名 ${t.registered||0}/${t.capacity||0}</span></div>
+        ${gStat}<span class="qt-sp"></span>
         <button class="qt-btn sm" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
       ${appl.length&&!past?`<div class="gd-appl"><span class="qt-sub">🙋 報名想帶：</span>${appl.map(g=>`<span class="gd-appl-g"><button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.pending?'<span class="qt-pill warn">待確認</span>':`<button class="qt-btn sm pri" onclick="gdAssignApplicant('${t.id}','${g.id}','${live.some(s=>s.role==='lead')?'assist':'lead'}')">排入</button>`}</span>`).join('')}</div>`:''}
-      <div class="gd-chips">${chips||(past||tripHasGuideName(t)?'':'<span class="qt-sub gd-none">還沒排嚮導</span>')}
+      <div class="gd-chips">${chips}
         ${cand.length&&!past?`<div class="gd-add"><select id="gd-add-${t.id}" class="qt-select sm gd-add-sel"><option value="">＋ 加嚮導…</option>${cand.map(x=>`<option value="${x.g.id}">${esc(x.label)}</option>`).join('')}</select>
           <select id="gd-addr-${t.id}" class="qt-select sm">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===(live.some(s=>s.role==='lead')?'assist':'lead')?'selected':''}>${v}</option>`).join('')}</select>
           <button class="qt-btn sm pri" onclick="gdAssign('${t.id}')">加入</button></div>`:''}</div></div>`;
