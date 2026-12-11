@@ -578,14 +578,18 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .app{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 }
 /* 團務列表（沿用收支／報價系統的版面：左側月份、上方分頁、統計卡片、米色表頭） */
-#view-list .qt-shell{grid-template-columns:1fr;gap:14px}
-#view-list .qt-nav{position:static;flex-direction:row;align-items:center;gap:8px}
-#view-list .qt-nav>.qt-nav-item{width:auto;height:42px;font-size:14px;padding-right:12px}
-#view-list .qt-nav-list{flex-direction:row;align-items:center;max-height:none;min-height:0;overflow-x:auto;padding:2px 2px 6px;margin:0;scrollbar-width:none}
-#view-list .qt-nav-list::-webkit-scrollbar{display:none}
-#view-list .qt-nav-list .qt-nav-item{width:auto;height:42px;font-size:14px;padding-right:12px}
-#view-list .qt-nav-sep{display:block!important;white-space:nowrap;margin:0 2px 0 8px;padding:0}
-@media(max-width:700px){#view-list .qt-nav{flex-direction:column;align-items:stretch}#view-list .qt-nav>.qt-nav-item{width:100%}#view-list .qt-nav-sep{display:none!important}}
+#view-list .qt-shell{grid-template-columns:150px minmax(0,1fr)}
+#view-list .qt-nav-item{padding-left:14px;padding-right:10px;gap:10px}
+@media(max-width:1180px){
+  #view-list .qt-shell{grid-template-columns:1fr;gap:14px}
+  #view-list .qt-nav{position:static;flex-direction:row;align-items:center;gap:8px}
+  #view-list .qt-nav>.qt-nav-item{width:auto;height:42px;font-size:14px}
+  #view-list .qt-nav-sep{display:none}
+  #view-list .qt-nav-list{flex-direction:row;max-height:none;min-height:0;overflow-x:auto;padding:2px 2px 6px;margin:0;scrollbar-width:none}
+  #view-list .qt-nav-list::-webkit-scrollbar{display:none}
+  #view-list .qt-nav-list .qt-nav-item{width:auto;max-width:180px;height:42px;font-size:14px}
+}
+@media(max-width:700px){#view-list .qt-nav{flex-direction:column;align-items:stretch}#view-list .qt-nav>.qt-nav-item{width:100%}}
 #view-list .tl-card-t{margin:0;font-size:16px;font-weight:700}
 #view-list .tl-sort{display:inline-flex;align-items:center;gap:2px}
 #view-list .tl-dir{font-size:12px;color:var(--text-muted)}
@@ -627,7 +631,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-list .tl-tbl .reg-btn{width:22px;height:22px;font-size:14px}
   #view-list .tl-tbl .cap-nums{font-size:13px;padding:0 2px;min-width:46px;text-align:center}
   #view-list .tl-tbl .cap-bar{min-width:0;width:100%;height:4px}
-  #view-list .tl-tbl tbody tr:not(.detail-row) td[data-label="嚮導"]{max-width:76px;word-break:keep-all}
 }
 #view-list .tl-ap .cd{font-size:12.5px;margin-top:2px}
 #view-list .tl-docs{white-space:nowrap}
@@ -1537,6 +1540,17 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-mktgview .mc-ev,#view-mktgview .mc-sp{height:16px;line-height:16px;margin-bottom:2px}
   #view-mktgview .mc-ev{font-size:9.5px;padding:0 3px;margin-left:-3px;margin-right:-4px;border-left-width:2px}
   #view-mktgview .mc-pre{display:none}
+}
+
+/* 團務列表：欄寬由 tlFit() 計算 */
+@media(min-width:701px){
+  #view-list .tl-tbl.tl-measure .detail-row{display:none}
+  #view-list .tl-tbl.tl-measure tbody tr:not(.detail-row) td,#view-list .tl-tbl.tl-measure thead th{white-space:nowrap}
+  #view-list .tl-tbl tbody tr:not(.detail-row) td[data-label="報名人數"]{width:auto}
+  #view-list .tl-tbl td.td-name{overflow-wrap:anywhere}
+  #view-list .tl-tbl .td-acts .acts{justify-content:flex-start}
+  #view-list .tl-tbl th.tl-th-acts{text-align:left}
+  #view-list .tl-tbl th.tl-th-acts .expand-all-btn{position:relative;left:15px;transform:translateX(-50%)}
 }
 </style>
 
@@ -4937,6 +4951,7 @@ function setView(mode){
   document.querySelectorAll('.nav-cat[data-cat]').forEach(el=>el.classList.toggle('on',el.dataset.cat===VIEW_CAT[mode]));
   Object.entries(MOB_MAP).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.classList.toggle('on',k===mode)});
   Object.entries(MTAB_MAP).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.classList.toggle('on',k===mode)});
+  if(mode==='list')tlFit();
   if(mode==='calendar')renderCal();
   if(mode==='mktgview')renderMktgView();
   if(mode==='finance')renderFinance();
@@ -5586,7 +5601,7 @@ function render(){
   // 表頭：合併欄位裡的每個項目都還是可以點來排序
   const sh=(k,l)=>{const a=sortKey===k;return`<span class="tl-sh${a?' on':''}" onclick="setSort('${k}')">${l}<span class="arr">${a?(sortDir==='asc'?'▲':'▼'):'▲'}</span></span>`};
   document.getElementById('thead-row').innerHTML=mkTh
-    +`<th>狀態</th><th>${sh('name','活動名稱')}</th><th>${sh('date','出團日期')}</th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}</th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
+    +`<th>狀態</th><th class="tl-th-name">${sh('name','活動名稱')}</th><th>${sh('date','出團日期')}</th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}</th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
     +`<th class="tl-th-acts"><button type="button" class="expand-all-btn" onclick="toggleExpandAll()"${list.length?'':' disabled'}>${allOpen?'全部收合':'全部展開'}</button></th>`;
 
   // 手機版：排序＋全部展開（取代隱藏的表頭）
@@ -5759,7 +5774,34 @@ function render(){
 
     return mainRow+detailRow;
   }).join('');
+  tlFit();
 }
+
+// 電腦版：依每欄內容寬度，把剩餘空間平均分給各欄，讓欄與欄之間的空白一致（操作欄不分，維持靠右）
+function tlFit(){
+  const tb=document.querySelector('#view-list .tl-tbl');if(!tb)return;
+  const old=tb.querySelector('colgroup');if(old)old.remove();
+  tb.style.tableLayout='';tb.style.width='';
+  if(window.innerWidth<=700||!tb.offsetParent)return;
+  tb.classList.add('tl-measure');tb.style.width='auto';
+  const ths=[...tb.querySelectorAll('thead th')];
+  const w=ths.map(th=>th.getBoundingClientRect().width);
+  const avail=tb.parentElement.clientWidth-1;
+  let free=avail-w.reduce((a,b)=>a+b,0);
+  if(free<0){
+    // 放不下時，先縮活動名稱欄（最少 96px，讓名稱換行）
+    const ni=ths.findIndex(th=>th.classList.contains('tl-th-name'));
+    if(ni>=0){const cut=Math.min(-free,Math.max(0,w[ni]-80));w[ni]-=cut;free+=cut}
+  }
+  const n=ths.length-1;
+  const add=free>0&&n>0?free/n:0;
+  tb.insertAdjacentHTML('afterbegin','<colgroup>'+w.map((x,i)=>`<col style="width:${Math.floor(i<n?x+add:x)}px">`).join('')+'</colgroup>');
+  tb.style.tableLayout='fixed';tb.style.width='100%';
+  tb.classList.remove('tl-measure');
+}
+let _tlFitT=null;
+window.addEventListener('resize',()=>{clearTimeout(_tlFitT);_tlFitT=setTimeout(()=>{if(viewMode==='list')tlFit()},120)});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(()=>{if(viewMode==='list')tlFit()});
 
 // ── Interactions ──
 function setFilter(f){filter=f;render()}
