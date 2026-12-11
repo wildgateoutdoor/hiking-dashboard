@@ -1154,7 +1154,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
 @media(max-width:700px){.fin-cx-name{flex:1;width:auto;min-width:0}.fin-cx-top .qt-select{flex:1 1 100%;order:3}.fin-cx-note{flex-basis:100%}.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
 /* 報價系統 */
-#view-quote,#view-finance,#view-guides,#view-list,#view-calendar{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
+#view-quote,#view-finance,#view-guides,#view-list,#view-calendar,#view-mktgview{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
 .qt-page-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
 .qt-page-h h3{margin:0;font-size:22px;font-weight:700;letter-spacing:.01em}
 .qt-page-h span{font-size:13px;color:var(--text-muted)}
@@ -1478,6 +1478,66 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-calendar .cal-ev{font-size:9.5px;padding:1px 4px;border-radius:6px;white-space:nowrap;line-height:1.4}
   #view-calendar .cal-ev .ev-k{display:none}
 }
+/* ── 行銷月曆 ── */
+#view-mktgview .cal-card{padding:0;overflow:hidden}
+#view-mktgview .cal-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px}
+#view-mktgview .cal-nav{display:flex;align-items:center;gap:6px;padding:0;background:none;border:none}
+#view-mktgview .cal-nav h4{margin:0 4px;font-size:18px;font-weight:700;min-width:118px;text-align:center;font-variant-numeric:tabular-nums}
+#view-mktgview .cal-nav .qt-btn{margin-left:6px}
+#view-mktgview .cal-nav .qt-pill{margin-left:4px}
+#view-mktgview .cal-legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-muted)}
+#view-mktgview .cal-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#view-mktgview .cal-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#view-mktgview .lg-trip{background:var(--accent)}#view-mktgview .lg-dead{background:var(--red)}#view-mktgview .lg-apply{background:var(--amber)}
+#view-mktgview .cal-grid{border-top:1px solid var(--border-sub);grid-template-columns:repeat(7,minmax(0,1fr))}
+#view-mktgview .cal-dow{background:var(--surface-alt);color:var(--text-2);font-size:13px;font-weight:600;padding:10px 4px;border-bottom:none}
+#view-mktgview .cal-day{min-height:104px;padding:8px 9px}
+#view-mktgview .cal-day.today{background:var(--accent-bg)}
+#view-mktgview .cal-day.other{opacity:.4}
+#view-mktgview .cal-num{font-size:13px;color:var(--text-2);margin-bottom:6px}
+#view-mktgview .cspan-bars{margin:0 -10px 4px -9px}
+#view-mktgview .cspan-bar,#view-mktgview .cspan-sp{height:20px;line-height:20px;margin-bottom:3px}
+#view-mktgview .cspan-bar{font-size:11.5px;padding:0 8px}
+#view-mktgview .cspan-bar.bar-rl{border-top-left-radius:999px;border-bottom-left-radius:999px;margin-left:4px}
+#view-mktgview .cspan-bar.bar-rr{border-top-right-radius:999px;border-bottom-right-radius:999px;margin-right:4px}
+#view-mktgview .cal-ev{font-size:11.5px;padding:2px 8px;border-radius:999px;margin-bottom:3px;font-weight:600}
+#view-mktgview .cal-more{font-size:11px;padding:0 8px}
+#view-mktgview .mc-hint{font-size:12.5px;color:var(--text-muted)}
+#view-mktgview .mc-day{min-height:112px}
+#view-mktgview .mc-ev,#view-mktgview .mc-sp{height:21px;line-height:21px;margin-bottom:3px}
+#view-mktgview .mc-ev{background:var(--eb);color:var(--ec);font-size:11.5px;font-weight:600;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;margin-left:-9px;margin-right:-10px;border-left:3px solid transparent}
+#view-mktgview .mc-ev.rl{margin-left:0;border-top-left-radius:6px;border-bottom-left-radius:6px;border-left-color:var(--ec)}
+#view-mktgview .mc-ev.rr{margin-right:0;border-top-right-radius:6px;border-bottom-right-radius:6px}
+#view-mktgview .mc-ev.muted{font-weight:500}
+#view-mktgview .mc-ev:hover{filter:brightness(.96)}
+#view-mktgview .mc-pre{font-weight:700;margin-right:4px;opacity:.85}
+#view-mktgview .mc-more{font-size:11px;color:var(--text-muted);padding:0 4px;cursor:pointer}
+#view-mktgview .mc-more:hover{color:var(--accent)}
+#view-mktgview .mc-list-h{font-size:16px;font-weight:700;margin:22px 0 12px}
+.mc-pop{min-width:220px;max-width:300px}
+.mc-pop-h{font-size:13px;font-weight:700;padding:6px 12px 4px;color:var(--text)}
+.mc-pop button{display:flex;align-items:center;gap:8px;padding:7px 12px}
+.mc-pop button i{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.mc-pop button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mc-pop .mc-pop-add{color:var(--accent);font-weight:700;border-top:1px solid var(--border-sub);border-radius:0 0 var(--r) var(--r);margin-top:2px}
+.mc-pop-empty{font-size:12.5px;color:var(--text-muted);padding:4px 12px 8px}
+.me-kinds{display:flex;flex-wrap:wrap;gap:8px}
+.me-kind{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:600 13px var(--font);cursor:pointer}
+.me-kind.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 12%,var(--surface));color:var(--kc)}
+#ov-mktgevent .f-actions .me-del{margin-right:auto;color:var(--red)}
+@media(max-width:700px){
+  #view-mktgview .cal-head{gap:10px;padding:12px}
+  #view-mktgview .cal-nav{width:100%;flex-wrap:wrap}
+  #view-mktgview .cal-nav h4{font-size:16px;min-width:0;flex:1}
+  #view-mktgview .mc-hint{display:none}
+  #view-mktgview .cal-head .qt-sp{display:none}
+  #view-mktgview .cal-head .qt-btn.pri{width:100%;justify-content:center}
+  #view-mktgview .cal-dow{font-size:11px;padding:8px 2px}
+  #view-mktgview .mc-day{min-height:70px;padding:4px 3px}
+  #view-mktgview .mc-ev,#view-mktgview .mc-sp{height:16px;line-height:16px;margin-bottom:2px}
+  #view-mktgview .mc-ev{font-size:9.5px;padding:0 3px;margin-left:-3px;margin-right:-4px;border-left-width:2px}
+  #view-mktgview .mc-pre{display:none}
+}
 </style>
 
 <div class="login-gate" id="login-gate">
@@ -1681,6 +1741,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   </div>
 
   <div id="view-mktgview" style="display:none">
+    <div class="qt-page-h"><h3>行銷列表</h3><span>點月曆上的日期安排行銷，發文排程與開始宣傳也會一起顯示</span></div>
     <div id="mktgview-body"></div>
   </div>
 
@@ -2035,12 +2096,19 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 <!-- Marketing event modal -->
 <div class="overlay" id="ov-mktgevent">
   <div class="modal">
-    <div class="modal-h"><h2 id="me-modal-title">加入行銷時程</h2><button class="close-btn" onclick="closeMktgEvent()">&times;</button></div>
+    <div class="modal-h"><h2 id="me-modal-title">新增行銷</h2><button class="close-btn" onclick="closeMktgEvent()">&times;</button></div>
     <div class="modal-body">
-      <div class="f-row"><label for="me-date">日期</label><input id="me-date" type="date" required></div>
-      <div class="f-row"><label for="me-title">主題名稱</label><input id="me-title" type="text" placeholder="例：夏季優惠貼文"></div>
+      <div class="f-row"><label>行銷種類</label><div class="me-kinds" id="me-kinds"></div></div>
+      <div class="f-row"><label for="me-title">標題</label><input id="me-title" type="text" placeholder="例：玉山主峰早鳥優惠貼文"></div>
+      <div class="f-pair">
+        <div class="f-row"><label for="me-date">日期</label><input id="me-date" type="date" required></div>
+        <div class="f-row"><label for="me-date-end">結束日期（可不填）</label><input id="me-date-end" type="date"></div>
+      </div>
+      <div class="f-row"><label for="me-trip">關聯活動（可不選）</label><select id="me-trip"></select></div>
+      <div class="f-row"><label for="me-note">備註</label><textarea id="me-note" rows="2" placeholder="文案方向、負責人、素材位置…"></textarea></div>
       <div class="f-row"><label>標籤顏色</label><div class="color-picker" id="me-colors"></div></div>
       <div class="f-actions">
+        <button type="button" class="btn btn-g me-del" id="me-del" onclick="delMktgEvent(editMktgEventId,true)">刪除</button>
         <button type="button" class="btn btn-g" onclick="closeMktgEvent()">取消</button>
         <button type="button" class="btn btn-p" onclick="saveMktgEvent()">儲存</button>
       </div>
@@ -2180,6 +2248,17 @@ const TAG_COLORS=[
   {key:'blue',c:'#3A6BA5',bg:'#E7F0FA'},
   {key:'pink',c:'#B5548A',bg:'#FBEAF3'}
 ];
+const MKTG_KINDS=[
+  {key:'ig',label:'IG 貼文',color:'pink'},
+  {key:'reels',label:'Reels',color:'purple'},
+  {key:'story',label:'限時動態',color:'amber'},
+  {key:'fb',label:'FB 貼文',color:'blue'},
+  {key:'threads',label:'Threads',color:'green'},
+  {key:'ad',label:'廣告投放',color:'red'},
+  {key:'edm',label:'電子報',color:'blue'},
+  {key:'other',label:'其他',color:'purple'}
+];
+function mktgKind(key){return MKTG_KINDS.find(k=>k.key===key)||null}
 function tagColor(key){return TAG_COLORS.find(x=>x.key===key)||TAG_COLORS[0]}
 let editId=null,sortKey='date',sortDir='asc',filter='all';
 let viewMode='schedule',calYear,calMonth,calFilter='all';
@@ -2189,7 +2268,7 @@ let tlMonth=null,tlStatus='',expandedIds=new Set(),moreIds=new Set(),checkedIds=
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
 let timeWindowFilter='14';try{const _tw=localStorage.getItem('hk-time-window');if(_tw==='7'||_tw==='14'||_tw==='all')timeWindowFilter=_tw}catch{}
-let mktgDateFrom='',mktgDateTo='';
+let mktgDateFrom='',mktgDateTo='',mcYear=null,mcMonth=null;
 
 function today(){const d=new Date();d.setHours(0,0,0,0);return d}
 function parseD(s){return new Date(s+'T00:00:00')}
@@ -2795,6 +2874,99 @@ function getAllMktgPeriods(){
   items.sort((a,b)=>a.start-b.start);
   return items;
 }
+// ── 行銷月曆（類 TimeTree：點日期新增、點項目編輯） ──
+function mcItems(){
+  const out=[];
+  for(const e of mktgEvents){
+    const tc=tagColor(e.color),kd=mktgKind(e.kind);
+    out.push({s:e.date,e:e.dateEnd||e.date,label:e.title,pre:kd?kd.label:'',c:tc.c,bg:tc.bg,click:`openMktgEvent('${e.id}')`,sort:0});
+  }
+  for(const t of trips){
+    (t.posts||[]).forEach(p=>out.push({s:p.date,e:p.date,label:t.name,pre:p.label||'發文',c:'#7B61A6',bg:'#F0EBF7',click:`openPosts('${t.id}')`,sort:1}));
+  }
+  for(const it of getAllMktgPeriods()){
+    const ds=dateStr(it.start);
+    out.push({s:ds,e:ds,label:it.trip.name,pre:'開始宣傳',c:'var(--text-2)',bg:'var(--surface-alt)',click:`openPosts('${it.trip.id}')`,sort:2,muted:true});
+  }
+  return out;
+}
+function mcPrev(){mcMonth--;if(mcMonth<0){mcMonth=11;mcYear--}renderMktgView()}
+function mcNext(){mcMonth++;if(mcMonth>11){mcMonth=0;mcYear++}renderMktgView()}
+function mcToday(){const n=today();mcYear=n.getFullYear();mcMonth=n.getMonth();renderMktgView()}
+function mcDayClick(evt,ds){
+  if(evt.target.closest('.mc-ev,.mc-more'))return;
+  if(window.innerWidth<=700){mcDayPopup(evt,ds);return}
+  openMktgEvent(null,ds);
+}
+function mcDayPopup(evt,ds){
+  evt.stopPropagation();closeCalPopup();
+  const items=mcItems().filter(x=>x.s<=ds&&x.e>=ds).sort((a,b)=>a.sort-b.sort);
+  const d=parseD(ds);
+  const pop=document.createElement('div');pop.className='cal-add-popup mc-pop';
+  pop.innerHTML=`<div class="mc-pop-h">${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）</div>`
+    +(items.length?items.map(x=>`<button onclick="closeCalPopup();${x.click}"><i style="background:${x.c}"></i><span>${x.pre?`<b>${esc(x.pre)}</b> `:''}${esc(x.label)}</span></button>`).join(''):'<div class="mc-pop-empty">這天還沒有安排</div>')
+    +`<button class="mc-pop-add" onclick="closeCalPopup();openMktgEvent(null,'${ds}')">＋ 在這天新增行銷</button>`;
+  pop.addEventListener('click',e=>e.stopPropagation());
+  document.body.appendChild(pop);
+  const r=evt.currentTarget.getBoundingClientRect();
+  let left=r.left,top=r.bottom+4;
+  if(left+pop.offsetWidth>window.innerWidth-8)left=window.innerWidth-pop.offsetWidth-8;
+  if(top+pop.offsetHeight>window.innerHeight-8)top=Math.max(8,r.top-pop.offsetHeight-4);
+  if(left<8)left=8;
+  pop.style.left=left+'px';pop.style.top=top+'px';
+  _calPopup=pop;
+}
+function mktgCalHTML(){
+  if(mcYear===null){const n=today();mcYear=n.getFullYear();mcMonth=n.getMonth()}
+  const first=new Date(mcYear,mcMonth,1);
+  let startDow=first.getDay()-1;if(startDow<0)startDow=6;
+  const gs=new Date(mcYear,mcMonth,1-startDow);
+  const dim=new Date(mcYear,mcMonth+1,0).getDate();
+  const weeks=Math.ceil((startDow+dim)/7);
+  const todayS=dateStr(today());
+  const items=mcItems();
+  const ym=`${mcYear}-${String(mcMonth+1).padStart(2,'0')}`;
+  const monthN=items.filter(x=>!x.muted&&(x.s.startsWith(ym)||x.e.startsWith(ym)||(x.s<ym&&x.e>ym))).length;
+  const MAXL=3;
+  let grid=['一','二','三','四','五','六','日'].map(d=>`<div class="cal-dow">${d}</div>`).join('');
+  for(let w=0;w<weeks;w++){
+    const days=[];for(let i=0;i<7;i++){const d=new Date(gs);d.setDate(gs.getDate()+w*7+i);days.push(dateStr(d))}
+    const segs=[];
+    for(const x of items){
+      if(x.e<days[0]||x.s>days[6])continue;
+      const s=Math.max(0,days.indexOf(x.s)<0?0:days.indexOf(x.s)),e=days.indexOf(x.e)<0?6:days.indexOf(x.e);
+      segs.push({x,s,e,rs:x.s>=days[0],re:x.e<=days[6]});
+    }
+    segs.sort((a,b)=>a.s-b.s||(b.e-b.s)-(a.e-a.s)||a.x.sort-b.x.sort);
+    const lanes=[];
+    segs.forEach(g=>{let li=lanes.findIndex(l=>l.every(o=>g.s>o.e||g.e<o.s));if(li<0){li=lanes.length;lanes.push([])}lanes[li].push(g);g.lane=li});
+    const nl=Math.min(lanes.length,MAXL);
+    days.forEach((ds,col)=>{
+      const other=!ds.startsWith(ym),isT=ds===todayS;
+      const dn=+ds.slice(8);
+      let h='';
+      for(let li=0;li<nl;li++){
+        const g=segs.find(g=>g.lane===li&&col>=g.s&&col<=g.e);
+        if(!g){h+='<div class="mc-sp"></div>';continue}
+        const st=col===g.s||col===0;
+        const cls='mc-ev'+(g.x.muted?' muted':'')+(col===g.s&&g.rs?' rl':'')+(col===g.e&&g.re?' rr':'')+(g.s!==g.e?' span':'');
+        h+=`<div class="${cls}" style="--ec:${g.x.c};--eb:${g.x.bg}" onclick="event.stopPropagation();${g.x.click}" title="${escAttr((g.x.pre?g.x.pre+'：':'')+g.x.label)}">${st?`${g.x.pre?`<span class="mc-pre">${esc(g.x.pre)}</span>`:''}${esc(g.x.label)}`:'&nbsp;'}</div>`;
+      }
+      const hidden=segs.filter(g=>g.lane>=MAXL&&col>=g.s&&col<=g.e).length;
+      if(hidden)h+=`<div class="mc-more" onclick="mcDayPopup(event,'${ds}')">+${hidden} 更多</div>`;
+      grid+=`<div class="cal-day mc-day${other?' other':''}${isT?' today':''}" onclick="mcDayClick(event,'${ds}')"><div class="cal-num">${isT?`<span class="cal-today-num">${dn}</span>`:dn}</div>${h}</div>`;
+    });
+  }
+  return `<div class="qt-card cal-card mc-card"><div class="cal-head"><div class="cal-nav">`
+    +`<button type="button" class="qt-icon" onclick="mcPrev()" title="上個月"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>`
+    +`<h4>${mcYear}年${mcMonth+1}月</h4>`
+    +`<button type="button" class="qt-icon" onclick="mcNext()" title="下個月"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`
+    +`<button type="button" class="qt-btn sm" onclick="mcToday()">今天</button><span class="qt-pill ok">本月 ${monthN} 則</span></div>`
+    +`<span class="mc-hint">點日期即可新增，點項目可編輯</span><span class="qt-sp"></span>`
+    +`<button type="button" class="qt-btn sm pri" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增行銷</button></div>`
+    +`<div class="cal-grid">${grid}</div></div>`;
+}
+
 function renderMktgView(){
   const el=document.getElementById('mktgview-body');
 
@@ -2851,7 +3023,7 @@ function renderMktgView(){
   const fFrom=parseD(mktgDateFrom),fTo=parseD(mktgDateTo);fTo.setHours(23,59,59);
   const filtered=rows.filter(r=>r.sort>=fFrom&&r.sort<=fTo);
 
-  let html=highlightHtml+`<div class="mktgview-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn btn-p" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>加入行銷時程</button><div class="date-filter" style="margin:0"><input type="date" value="${mktgDateFrom}" onchange="mktgDateFrom=this.value;renderMktgView()"><span>~</span><input type="date" value="${mktgDateTo}" onchange="mktgDateTo=this.value;renderMktgView()"><button type="button" onclick="mktgDateFrom='';mktgDateTo='';renderMktgView()">重置</button></div></div>`;
+  let html=mktgCalHTML()+highlightHtml+`<h3 class="mc-list-h">行銷時程列表</h3><div class="mktgview-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn btn-p" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>加入行銷時程</button><div class="date-filter" style="margin:0"><input type="date" value="${mktgDateFrom}" onchange="mktgDateFrom=this.value;renderMktgView()"><span>~</span><input type="date" value="${mktgDateTo}" onchange="mktgDateTo=this.value;renderMktgView()"><button type="button" onclick="mktgDateFrom='';mktgDateTo='';renderMktgView()">重置</button></div></div>`;
   if(filtered.length===0){el.innerHTML=html+'<div class="empty"><p>此期間沒有行銷時程</p></div>';return}
   const groups=[];
   for(const r of filtered){
@@ -2868,7 +3040,8 @@ function renderMktgView(){
         html+=`<li><span class="mv-dot" style="background:var(--star-off)"></span><div class="mv-main"><b>發文日期：<span style="color:var(--text-muted)">未排定</span>　主題：${esc(r.t.name)} ${r.tripDates}</b><span>宣傳期：${r.promoRange}</span></div><button class="mv-edit" onclick="openPosts('${r.t.id}')" title="安排發文">✎</button></li>`;
       }else{
         const e=r.ev;const tc=tagColor(e.color);
-        html+=`<li><span class="mv-dot" style="background:${tc.c}"></span><div class="mv-main"><b>發文日期：${fmtShort(e.date)}　主題：${esc(e.title)}</b></div><button class="mv-edit" onclick="openMktgEvent('${e.id}')" title="編輯">✎</button><button class="mv-edit" onclick="delMktgEvent('${e.id}')" title="刪除">🗑</button></li>`;
+        const kd=mktgKind(e.kind);const tt=e.tripId?trips.find(x=>x.id===e.tripId):null;
+        html+=`<li><span class="mv-dot" style="background:${tc.c}"></span><div class="mv-main"><b>${kd?`<span class="mv-tag" style="color:${tc.c};margin-right:6px">${kd.label}</span>`:''}${fmtShort(e.date)}${e.dateEnd?'~'+fmtShort(e.dateEnd):''}　${esc(e.title)}</b>${tt||e.note?`<span>${tt?'關聯活動：'+esc(tt.name):''}${tt&&e.note?'｜':''}${e.note?esc(e.note):''}</span>`:''}</div><button class="mv-edit" onclick="openMktgEvent('${e.id}')" title="編輯">✎</button><button class="mv-edit" onclick="delMktgEvent('${e.id}')" title="刪除">🗑</button></li>`;
       }
     }
     html+='</ul></div>';
@@ -2878,34 +3051,56 @@ function renderMktgView(){
 
 // 獨立行銷時程：新增/編輯/刪除
 let editMktgEventId=null;
-async function openMktgEvent(id){
+async function openMktgEvent(id,ds){
   if(!await ensureEditor())return;
   editMktgEventId=id||null;
   const ev=id?mktgEvents.find(x=>x.id===id):null;
-  document.getElementById('me-modal-title').textContent=id?'編輯行銷時程':'加入行銷時程';
-  document.getElementById('me-date').value=ev?ev.date:'';
+  document.getElementById('me-modal-title').textContent=id?'編輯行銷':'新增行銷';
+  document.getElementById('me-date').value=ev?ev.date:(ds||'');
+  document.getElementById('me-date-end').value=ev&&ev.dateEnd&&ev.dateEnd!==ev.date?ev.dateEnd:'';
   document.getElementById('me-title').value=ev?ev.title:'';
-  const cur=ev?ev.color:'purple';
+  document.getElementById('me-note').value=ev?(ev.note||''):'';
+  const curKind=ev?(ev.kind||''):'ig';
+  document.getElementById('me-kinds').innerHTML=MKTG_KINDS.map(k=>`<button type="button" class="me-kind${k.key===curKind?' on':''}" data-kind="${k.key}" style="--kc:${tagColor(k.color).c}" onclick="pickKind('${k.key}')">${k.label}</button>`).join('');
+  const up=trips.filter(t=>daysUntil(t.dateEnd||t.date)>=-30||(ev&&ev.tripId===t.id)).sort((a,b)=>a.date<b.date?-1:1);
+  document.getElementById('me-trip').innerHTML='<option value="">不關聯</option>'+up.map(t=>`<option value="${t.id}"${ev&&ev.tripId===t.id?' selected':''}>${esc(t.name)}（${fmtShort(t.date)}）</option>`).join('');
+  const cur=ev?ev.color:(mktgKind(curKind)||{}).color||'purple';
   document.getElementById('me-colors').innerHTML=TAG_COLORS.map(c=>`<button type="button" class="swatch${c.key===cur?' on':''}" data-color="${c.key}" style="background:${c.c}" onclick="pickColor('${c.key}')"></button>`).join('');
+  document.getElementById('me-del').style.display=id?'':'none';
   showOv('ov-mktgevent');
+  if(!id)setTimeout(()=>document.getElementById('me-title').focus(),50);
+}
+function pickKind(key){
+  document.querySelectorAll('#me-kinds .me-kind').forEach(b=>b.classList.toggle('on',b.dataset.kind===key));
+  const k=mktgKind(key);if(k)pickColor(k.color);
 }
 function pickColor(key){document.querySelectorAll('#me-colors .swatch').forEach(b=>b.classList.toggle('on',b.dataset.color===key))}
 function closeMktgEvent(){hideOv('ov-mktgevent')}
 function saveMktgEvent(){
   const date=document.getElementById('me-date').value;
+  let dateEnd=document.getElementById('me-date-end').value;
   const title=document.getElementById('me-title').value.trim();
   const sel=document.querySelector('#me-colors .swatch.on');
   const color=sel?sel.dataset.color:'purple';
+  const kb=document.querySelector('#me-kinds .me-kind.on');
+  const kind=kb?kb.dataset.kind:'';
+  const tripId=document.getElementById('me-trip').value||'';
+  const note=document.getElementById('me-note').value.trim();
   if(!date){toast('請選擇日期');return}
-  if(!title){toast('請輸入主題名稱');return}
-  if(editMktgEventId){const e=mktgEvents.find(x=>x.id===editMktgEventId);if(e){e.date=date;e.title=title;e.color=color}}
-  else{mktgEvents.push({id:genId(),date,title,color})}
+  if(!title){toast('請輸入標題');return}
+  if(dateEnd&&dateEnd<date){toast('結束日期不能早於開始日期');return}
+  if(dateEnd===date)dateEnd='';
+  const data={date,dateEnd,title,color,kind,tripId,note};
+  if(editMktgEventId){const e=mktgEvents.find(x=>x.id===editMktgEventId);if(e)Object.assign(e,data)}
+  else{mktgEvents.push({id:genId(),...data})}
   saveToLS('hk-mktgevents',mktgEvents);renderMktgView();if(viewMode==='calendar')renderCal();closeMktgEvent();toast('已儲存');
 }
-async function delMktgEvent(id){
+async function delMktgEvent(id,fromModal){
+  if(!id)return;
   if(!await ensureEditor())return;
   if(!confirm('確定刪除這個行銷時程嗎？'))return;
   mktgEvents=mktgEvents.filter(x=>x.id!==id);
+  if(fromModal)closeMktgEvent();
   saveToLS('hk-mktgevents',mktgEvents);renderMktgView();if(viewMode==='calendar')renderCal();toast('已刪除');
 }
 
