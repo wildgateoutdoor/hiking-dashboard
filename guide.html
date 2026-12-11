@@ -214,12 +214,10 @@ async function load(){
 let FILLED=[];
 async function loadFilled(){
   try{
-    const q='select=id,name:data->>name,date:data->>date,dateEnd:data->>dateEnd,status:data->>status,guide:data->>guide,registered:data->registered,capacity:data->capacity&data->>date=gte.'+encodeURIComponent(D.today);
-    const rows=await (await fetch(SB_URL+'/rest/v1/trips?'+q,{headers:{apikey:SB_KEY,Authorization:'Bearer '+SB_KEY}})).json();
+    const rows=(await (await fetch(SB_URL+'/functions/v1/trips-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({action:'public:filled'})})).json()).trips;
     if(!Array.isArray(rows))return;
     const skip=new Set([...(D.recruit||[]).map(t=>t.id),...D.shifts.map(x=>x.trip&&x.trip.id)]);
-    FILLED=rows.filter(t=>t.date&&String(t.guide||'').trim()&&!['collapsed','done'].includes(t.status)&&!skip.has(t.id))
-      .map(({guide,...t})=>t).sort((a,b)=>a.date.localeCompare(b.date));
+    FILLED=rows.filter(t=>!skip.has(t.id));
     if(TAB==='avail')render();
   }catch(e){console.warn('filled trips',e)}
 }
