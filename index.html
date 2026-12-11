@@ -1154,7 +1154,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
 @media(max-width:700px){.fin-cx-name{flex:1;width:auto;min-width:0}.fin-cx-top .qt-select{flex:1 1 100%;order:3}.fin-cx-note{flex-basis:100%}.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
 /* 報價系統 */
-#view-quote,#view-finance,#view-guides,#view-list{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
+#view-quote,#view-finance,#view-guides,#view-list,#view-calendar{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
 .qt-page-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
 .qt-page-h h3{margin:0;font-size:22px;font-weight:700;letter-spacing:.01em}
 .qt-page-h span{font-size:13px;color:var(--text-muted)}
@@ -1438,6 +1438,46 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .wr-up td.mb{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px;font-size:12.5px;color:var(--text-muted)}
 }
 .wr-up td.mb{display:none}
+
+/* ── 日曆總覽（收支／報價風格） ── */
+#view-calendar .cal-card{padding:0;overflow:hidden}
+#view-calendar .cal-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:14px 18px}
+#view-calendar .cal-nav{display:flex;align-items:center;gap:6px;padding:0;background:none;border:none}
+#view-calendar .cal-nav h4{margin:0 4px;font-size:18px;font-weight:700;min-width:118px;text-align:center;font-variant-numeric:tabular-nums}
+#view-calendar .cal-nav .qt-btn{margin-left:6px}
+#view-calendar .cal-nav .qt-pill{margin-left:4px}
+#view-calendar .cal-legend{display:flex;gap:14px;font-size:12.5px;color:var(--text-muted)}
+#view-calendar .cal-legend span{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
+#view-calendar .cal-legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+#view-calendar .lg-trip{background:var(--accent)}#view-calendar .lg-dead{background:var(--red)}#view-calendar .lg-apply{background:var(--amber)}
+#view-calendar .cal-grid{border-top:1px solid var(--border-sub);grid-template-columns:repeat(7,minmax(0,1fr))}
+#view-calendar .cal-dow{background:var(--surface-alt);color:var(--text-2);font-size:13px;font-weight:600;padding:10px 4px;border-bottom:none}
+#view-calendar .cal-day{min-height:104px;padding:8px 9px}
+#view-calendar .cal-day.today{background:var(--accent-bg)}
+#view-calendar .cal-day.other{opacity:.4}
+#view-calendar .cal-num{font-size:13px;color:var(--text-2);margin-bottom:6px}
+#view-calendar .cspan-bars{margin:0 -10px 4px -9px}
+#view-calendar .cspan-bar,#view-calendar .cspan-sp{height:20px;line-height:20px;margin-bottom:3px}
+#view-calendar .cspan-bar{font-size:11.5px;padding:0 8px}
+#view-calendar .cspan-bar.bar-rl{border-top-left-radius:999px;border-bottom-left-radius:999px;margin-left:4px}
+#view-calendar .cspan-bar.bar-rr{border-top-right-radius:999px;border-bottom-right-radius:999px;margin-right:4px}
+#view-calendar .cal-ev{font-size:11.5px;padding:2px 8px;border-radius:999px;margin-bottom:3px;font-weight:600}
+#view-calendar .cal-more{font-size:11px;padding:0 8px}
+@media(max-width:700px){
+  #view-calendar .cal-head{gap:10px;padding:12px}
+  #view-calendar .cal-nav{width:100%}
+  #view-calendar .cal-nav h4{font-size:16px;min-width:0;flex:1}
+  #view-calendar .cal-legend{gap:10px;font-size:11.5px}
+  #view-calendar .cal-head .qt-sp{display:none}
+  #view-calendar .cal-head .qt-btn.pri{width:100%;justify-content:center}
+  #view-calendar .cal-dow{font-size:11px;padding:8px 2px}
+  #view-calendar .cal-day{min-height:64px;padding:4px 3px}
+  #view-calendar .cspan-bars{margin:0 -4px 3px -3px}
+  #view-calendar .cspan-bar,#view-calendar .cspan-sp{height:16px;line-height:16px}
+  #view-calendar .cspan-bar{font-size:9.5px;padding:0 4px}
+  #view-calendar .cal-ev{font-size:9.5px;padding:1px 4px;border-radius:6px;white-space:nowrap;line-height:1.4}
+  #view-calendar .cal-ev .ev-k{display:none}
+}
 </style>
 
 <div class="login-gate" id="login-gate">
@@ -1622,18 +1662,19 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   </div>
 
   <div id="view-calendar" style="display:none">
-    <div class="cal-bar">
-      <div class="filters" id="cal-filters"></div>
-      <div class="cal-add-btns">
-        <button class="btn btn-o" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增活動</button>
-        <button class="btn btn-o" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>加入行銷時程</button>
-      </div>
-    </div>
-    <div class="cal-wrap">
-      <div class="cal-nav">
-        <button onclick="calPrev()">&lsaquo;</button>
-        <h3 id="cal-title"></h3>
-        <button onclick="calNext()">&rsaquo;</button>
+    <div class="qt-page-h"><h3>日曆總覽</h3><span>出團日期、報名截止、入山申請截止</span></div>
+    <div class="qt-card cal-card">
+      <div class="cal-head">
+        <div class="cal-nav">
+          <button type="button" class="qt-icon" onclick="calPrev()" title="上個月"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+          <h4 id="cal-title"></h4>
+          <button type="button" class="qt-icon" onclick="calNext()" title="下個月"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+          <button type="button" class="qt-btn sm" onclick="calToday()">今天</button>
+          <span class="qt-pill ok" id="cal-count"></span>
+        </div>
+        <div class="cal-legend"><span><i class="lg-trip"></i>出團</span><span><i class="lg-dead"></i>報名截止</span><span><i class="lg-apply"></i>入山申請截止</span></div>
+        <span class="qt-sp"></span>
+        <button type="button" class="qt-btn sm pri" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增活動</button>
       </div>
       <div class="cal-grid" id="cal-grid"></div>
     </div>
@@ -2913,31 +2954,20 @@ function calPrev(){calMonth--;if(calMonth<0){calMonth=11;calYear--}renderCal()}
 function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCal()}
 
 function isMultiDay(t){return t.dateEnd&&t.dateEnd!==t.date&&parseD(t.dateEnd)>parseD(t.date)}
-function calBarTrips(){
-  if(calFilter==='mktg')return[];
-  return trips;
-}
+function calBarTrips(){return trips}
+function calToday(){initCal();renderCal()}
 function getEventsForDate(ds){
+  // 日曆總覽只顯示團務安排（報名截止、入山申請截止），行銷時程不列入
   const events=[];
   for(const t of trips){
-    if(t.deadline===ds)events.push({type:'deadline',label:'報名截止：'+t.name,id:t.id});
+    if(t.deadline===ds)events.push({type:'deadline',label:'報名截止：'+t.name,k:'報名截止：',n:t.name,id:t.id});
   }
   for(const t of trips){
     if(daysUntil(t.date)<0)continue;
-    const mr=matchRuleIn(mktgRules,t.name);
-    if(mr){const ps=calcDateBefore(t.date,mr.promoMonths,0);if(dateStr(ps)===ds)events.push({type:'promo',label:'開始宣傳：'+t.name,id:t.id})}
     const ar=matchRuleIn(applyRules,t.name);
-    if(ar&&ar.months>=0){const ad=calcDateBefore(t.date,ar.months,ar.days);if(dateStr(ad)===ds)events.push({type:'apply',label:'申請截止：'+t.name,id:t.id})}
+    if(ar&&ar.months>=0){const ad=calcDateBefore(t.date,ar.months,ar.days);if(dateStr(ad)===ds)events.push({type:'apply',label:'申請截止：'+t.name,k:'申請截止：',n:t.name,id:t.id})}
   }
-  // 活動發文排程
-  for(const t of trips){
-    (t.posts||[]).forEach(p=>{if(p.date===ds)events.push({type:'post',label:(p.label||'發文')+'：'+t.name,id:t.id})});
-  }
-  // 獨立行銷時程
-  for(const e of mktgEvents){
-    if(e.date===ds)events.push({type:'mktgevent',label:e.title,color:tagColor(e.color).c,id:e.id});
-  }
-  return calFilter==='all'?events:events.filter(e=>CAL_GROUP[e.type]===calFilter);
+  return events;
 }
 function setCalFilter(f){calFilter=f;renderCal()}
 
@@ -2972,8 +3002,8 @@ function barSegHTML(seg,col){
 
 function renderCal(){
   document.getElementById('cal-title').textContent=`${calYear}年${calMonth+1}月`;
-  const cf=document.getElementById('cal-filters');
-  if(cf)cf.innerHTML=CAL_FILTERS.map(f=>`<button class="chip${calFilter===f.key?' on':''}" onclick="setCalFilter('${f.key}')">${f.label}</button>`).join('');
+  const cc=document.getElementById('cal-count');
+  if(cc){const ym=`${calYear}-${String(calMonth+1).padStart(2,'0')}`;const n=trips.filter(t=>(t.date||'').startsWith(ym)).length;cc.textContent=`本月 ${n} 團出發`}
   const grid=document.getElementById('cal-grid');
   const dows=['一','二','三','四','五','六','日'];
   let html=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
@@ -3022,7 +3052,7 @@ function calDayClick(evt,ds){
   if(evt.target.closest('.cal-ev'))return;
   evt.stopPropagation();closeCalPopup();
   const pop=document.createElement('div');pop.className='cal-add-popup';
-  pop.innerHTML=`<button onclick="event.stopPropagation();closeCalPopup();calAddTrip('${ds}')">＋ 新增活動</button><button onclick="event.stopPropagation();closeCalPopup();calAddPromo('${ds}')">＋ 新增宣傳</button>`;
+  pop.innerHTML=`<button onclick="event.stopPropagation();closeCalPopup();calAddTrip('${ds}')">＋ 在這天新增活動</button>`;
   pop.addEventListener('click',e=>e.stopPropagation());
   const rect=evt.currentTarget.getBoundingClientRect();
   let left=rect.left,top=rect.bottom+4;
@@ -3044,7 +3074,7 @@ function renderCalEvs(evs,ds){
     const clsMap={trip:'cal-ev-trip',deadline:'cal-ev-dead',promo:'cal-ev-promo',apply:'cal-ev-apply',post:'cal-ev-post',mktgevent:'cal-ev-mktg'};
     const cls=clsMap[e.type]||'cal-ev-trip';
     const style=e.type==='mktgevent'?` style="background:${e.color}22;color:${e.color}"`:'';
-    html+=`<div class="cal-ev ${cls}"${style} onclick="showItemPopup(event,'${e.type}','${e.id}')">${esc(e.label)}</div>`;
+    html+=`<div class="cal-ev ${cls}"${style} onclick="showItemPopup(event,'${e.type}','${e.id}')" title="${escAttr(e.label)}">${e.k?`<span class="ev-k">${esc(e.k)}</span>${esc(e.n)}`:esc(e.label)}</div>`;
   }
   if(evs.length>max)html+=`<div class="cal-more" onclick="showDayPopup(event,'${ds}')">+${evs.length-max} 更多</div>`;
   return html;
