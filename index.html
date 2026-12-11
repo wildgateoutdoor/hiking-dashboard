@@ -600,6 +600,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 #view-list .tl-sh:hover{color:var(--text)}
 #view-list .tl-sh .arr{font-size:9px;margin-left:3px;opacity:.4}
 #view-list .tl-sh.on{color:var(--text)}#view-list .tl-sh.on .arr{opacity:1;color:var(--accent)}
+#view-list .tl-h2{display:block;margin-top:2px;font-size:12px;font-weight:500}
 #view-list .tl-sep{color:var(--text-muted);opacity:.6;margin:0 2px}
 #view-list .tl-th-acts{text-align:right}
 #view-list .tl-tbl .expand-all-btn{border-color:var(--border);background:var(--surface);color:var(--text-2);margin-left:0;padding:4px 10px}
@@ -5350,7 +5351,7 @@ function render(){
   // 表頭：合併欄位裡的每個項目都還是可以點來排序
   const sh=(k,l)=>{const a=sortKey===k;return`<span class="tl-sh${a?' on':''}" onclick="setSort('${k}')">${l}<span class="arr">${a?(sortDir==='asc'?'▲':'▼'):'▲'}</span></span>`};
   document.getElementById('thead-row').innerHTML=mkTh
-    +`<th>狀態</th><th>${sh('name','活動名稱')}<span class="tl-sep">・</span>${sh('date','出團日期')}</th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}<span class="tl-sep">・</span>${sh('_cd','倒數')}</th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
+    +`<th>狀態</th><th>${sh('name','活動名稱')}<span class="tl-h2">${sh('date','出團日期')}</span></th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}<span class="tl-h2">${sh('_cd','申請倒數')}</span></th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
     +`<th class="tl-th-acts">操作</th>`;
 
   // 手機版：排序＋全部展開（取代隱藏的表頭）
@@ -5404,7 +5405,7 @@ function render(){
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
     const wordH=`<button class="qt-btn sm tl-word" onclick="event.stopPropagation();exportSingleToWord('${t.id}')">匯出Word</button>`;
     // 電腦版合併欄位（tl-dk-only）＋手機版各自一列（tl-mb-only），內容相同
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span><span class="tl-sub tl-dk-only">${dateCol}</span></td><td data-label="出團日期" class="tl-mb-only">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div>${isPast||ai.state==='dated'?`<div class="cd ${applyCdC}">${applyCdH}</div>`:''}</td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span><span class="tl-sub tl-dk-only">${dateCol}</span></td><td data-label="出團日期" class="tl-mb-only">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div><div class="cd ${applyCdC}">${ai.state==='none'&&!isPast?'—':applyCdH}</div></td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
