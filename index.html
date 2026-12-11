@@ -578,7 +578,14 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   .app{padding-bottom:calc(72px + env(safe-area-inset-bottom))!important}
 }
 /* 團務列表（沿用收支／報價系統的版面：左側月份、上方分頁、統計卡片、米色表頭） */
-#view-list .qt-shell{grid-template-columns:168px minmax(0,1fr)}
+#view-list .qt-shell{grid-template-columns:1fr;gap:14px}
+#view-list .qt-nav{position:static;flex-direction:row;align-items:center;gap:8px}
+#view-list .qt-nav>.qt-nav-item{width:auto;height:42px;font-size:14px;padding-right:12px}
+#view-list .qt-nav-list{flex-direction:row;align-items:center;max-height:none;min-height:0;overflow-x:auto;padding:2px 2px 6px;margin:0;scrollbar-width:none}
+#view-list .qt-nav-list::-webkit-scrollbar{display:none}
+#view-list .qt-nav-list .qt-nav-item{width:auto;height:42px;font-size:14px;padding-right:12px}
+#view-list .qt-nav-sep{display:block!important;white-space:nowrap;margin:0 2px 0 8px;padding:0}
+@media(max-width:700px){#view-list .qt-nav{flex-direction:column;align-items:stretch}#view-list .qt-nav>.qt-nav-item{width:100%}#view-list .qt-nav-sep{display:none!important}}
 #view-list .tl-card-t{margin:0;font-size:16px;font-weight:700}
 #view-list .tl-sort{display:inline-flex;align-items:center;gap:2px}
 #view-list .tl-dir{font-size:12px;color:var(--text-muted)}
@@ -599,6 +606,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 #view-list .tl-sh:hover{color:var(--text)}
 #view-list .tl-sh .arr{font-size:9px;margin-left:3px;opacity:.4}
 #view-list .tl-sh.on{color:var(--text)}#view-list .tl-sh.on .arr{opacity:1;color:var(--accent)}
+#view-list .tl-dt{font-weight:600}
 #view-list .tl-h2{display:block;margin-top:2px;font-size:12px;font-weight:500}
 #view-list .tl-sep{color:var(--text-muted);opacity:.6;margin:0 2px}
 #view-list .tl-th-acts{text-align:right}
@@ -609,7 +617,7 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 #view-list .tl-sub{display:block;font-size:12.5px;color:var(--text-muted);margin-top:2px;white-space:nowrap}
 #view-list .tl-ap{white-space:nowrap}
 @media(min-width:701px){
-  #view-list .tl-tbl tbody tr:not(.detail-row) td[data-label="報名截止"]{white-space:nowrap}
+  #view-list .tl-tbl tbody tr:not(.detail-row) td[data-label="報名截止"],#view-list .tl-tbl tbody tr:not(.detail-row) td[data-label="出團日期"]{white-space:nowrap}
   #view-list .tl-tbl th:last-child,#view-list .tl-tbl tbody tr:not(.detail-row) td:last-child{position:static}
   #view-list .tl-tbl thead th,#view-list .tl-tbl tbody tr:not(.detail-row) td{padding-left:7px!important;padding-right:7px!important}
   #view-list .tl-tbl .acts{gap:0}
@@ -635,8 +643,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-list .tl-tbl tbody tr:not(.detail-row) td{padding:14px 10px;font-size:14px}
   #view-list .tl-tbl tbody td.td-acts{background:var(--surface)}
 }
-@media(max-width:1100px){#view-list .qt-shell{grid-template-columns:180px minmax(0,1fr)}}
-@media(max-width:860px){#view-list .qt-shell{grid-template-columns:1fr}}
 @media(max-width:700px){
   #view-list .tl-dk-only{display:none!important}
   #view-list .tl-card-t{display:none}
@@ -1583,7 +1589,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
             <div class="qt-sp"></div>
             <label class="qt-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input type="search" id="df-name" placeholder="搜尋活動名稱" oninput="setNameFilter()"></label>
             <span class="tl-dk-only tl-sort" id="tl-sort"></span>
-            <button type="button" class="qt-btn tl-dk-only" id="tl-exp-all" onclick="toggleExpandAll()">全部展開</button>
           </div>
           <div class="qt-toolbar tl-tool2">
             <span class="tl-lab">出團日期</span>
@@ -5341,7 +5346,7 @@ function render(){
   const list=sorted(filtered());const tb=document.getElementById('tbody');const emp=document.getElementById('empty');
   const allOpen=list.length>0&&list.every(t=>expandedIds.has(t.id));
   const cntEl=document.getElementById('tl-count');if(cntEl)cntEl.textContent=`共 ${list.length} 團`;
-  const expAll=document.getElementById('tl-exp-all');if(expAll){expAll.textContent=allOpen?'全部收合':'全部展開';expAll.disabled=!list.length}
+  
   const tlSort=document.getElementById('tl-sort');
   if(tlSort)tlSort.innerHTML=`<select class="qt-select" onchange="sortKey=this.value;render()" title="排序">${COLS.filter(c=>c.sort).map(c=>`<option value="${c.key}"${sortKey===c.key?' selected':''}>依${c.label}</option>`).join('')}</select><button type="button" class="qt-icon tl-dir" onclick="sortDir=sortDir==='asc'?'desc':'asc';render()" title="切換排序方向">${sortDir==='asc'?'▲':'▼'}</button>`;
 
@@ -5350,8 +5355,8 @@ function render(){
   // 表頭：合併欄位裡的每個項目都還是可以點來排序
   const sh=(k,l)=>{const a=sortKey===k;return`<span class="tl-sh${a?' on':''}" onclick="setSort('${k}')">${l}<span class="arr">${a?(sortDir==='asc'?'▲':'▼'):'▲'}</span></span>`};
   document.getElementById('thead-row').innerHTML=mkTh
-    +`<th>狀態</th><th>${sh('name','活動名稱')}<span class="tl-h2">${sh('date','出團日期')}</span></th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}<span class="tl-h2">${sh('_cd','申請倒數')}</span></th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
-    +`<th class="tl-th-acts">操作</th>`;
+    +`<th>狀態</th><th>${sh('name','活動名稱')}</th><th>${sh('date','出團日期')}</th><th>${sh('_deadline','報名截止')}</th><th>${sh('_applyDead','申請日期')}</th><th>${sh('_cap','報名人數')}</th><th>嚮導</th><th>資料</th>`
+    +`<th class="tl-th-acts"><button type="button" class="expand-all-btn" onclick="toggleExpandAll()"${list.length?'':' disabled'}>${allOpen?'全部收合':'全部展開'}</button></th>`;
 
   // 手機版：排序＋全部展開（取代隱藏的表頭）
   const mlb=document.getElementById('mob-list-bar');
@@ -5404,7 +5409,7 @@ function render(){
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
     const wordH=`<button class="qt-btn sm tl-word" onclick="event.stopPropagation();exportSingleToWord('${t.id}')">匯出Word</button>`;
     // 電腦版合併欄位（tl-dk-only）＋手機版各自一列（tl-mb-only），內容相同
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span><span class="tl-sub tl-dk-only">${dateCol}</span></td><td data-label="出團日期" class="tl-mb-only">${dateCol}</td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div><div class="cd ${applyCdC}">${ai.state==='none'&&!isPast?'—':applyCdH}</div></td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span></td><td data-label="出團日期"><span class="tl-dt">${dateCol}</span></td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div><div class="cd ${applyCdC}">${ai.state==='none'&&!isPast?'—':applyCdH}</div></td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
@@ -5505,7 +5510,7 @@ function render(){
       const insSumH=t.insuranceCost?`<span class="sum-exp">SUM（${t.insuranceCost.toLocaleString()}）</span>`:'';
       const insCompanyH=t.insuranceNotes?`<div style="font-size:13px;font-weight:700;margin-bottom:4px">${esc(t.insuranceNotes)}</div>`:'';
 
-      detailRow=`<tr class="detail-row"><td class="dr-line"></td><td class="dr-body" colspan="${7+(mkSelecting?1:0)}">`
+      detailRow=`<tr class="detail-row"><td class="dr-line"></td><td class="dr-body" colspan="${8+(mkSelecting?1:0)}">`
         +syncH
         +`<div class="detail-grid-top">`
         +`<div class="dcol"><div class="dcol-split"><div class="dcol-half"><div class="detail-item"><b>申請狀態</b><div class="lm-row">${_dApBtnH}</div></div><div class="detail-item"><b>申請備註</b>${applyNotesH}</div></div><div class="dcol-half"><div class="detail-item lm-item"><b>住宿 ${lodgeSumH}</b>${lm.lodge}</div></div></div></div>`
