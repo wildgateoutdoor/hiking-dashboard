@@ -1,5 +1,6 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
 <meta name="robots" content="noindex, nofollow">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
@@ -2047,7 +2048,8 @@ const DEF_MKTG=[
 // ── Supabase 設定 ──
 const SB_URL='https://dygxochowbhmdftstgoz.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImR5Z3hvY2hvd2JobWRmdHN0Z296Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODgzMzc4MjcsImV4cCI6MjEwMzkxMzgyN30.EVgYdDb4lxsj3Rb40uCZHt2x_6tyexGuVTVywjj2fHQ';
-const EDIT_PW_HASH='3f7cfd02d51d09c322fc3c27bdce98e87aabb9847683262e67be13710dfb90b7';
+// 後台密碼只在伺服器端（trips-api）驗證，網頁裡不放密碼的雜湊值
+const TRIPS_API=SB_URL+'/functions/v1/trips-api';
 
 const DEF_TASK_REMINDERS=[
   {id:'tr1',name:'訂包車時間',daysBefore:[14]},
@@ -2131,13 +2133,13 @@ function localGet(key,def){try{const s=localStorage.getItem(key);if(s)return JSO
 function saveToLS(key,data){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{}
   const sk=LS_TO_SETTINGS[key];
-  if(sk&&sb){sb.from('settings').upsert({key:sk,data}).then(({error})=>{if(error)console.error('settings save',error)})}
+  if(sk&&sb){tripsApi('settings:upsert',{key:sk,data}).catch(e=>console.error('settings save',e))}
 }
 
 async function loadAllRules(){
   let m={};
   if(sb){
-    try{const{data,error}=await sb.from('settings').select('*');if(!error&&data)data.forEach(r=>m[r.key]=r.data)}catch(e){console.error(e)}
+    try{(await tripsApi('settings:load')).settings.forEach(r=>m[r.key]=r.data)}catch(e){console.error(e)}
   }
   deadlineRules=m.deadlineRules||localGet('hk-rules',DEF_DEADLINE);
   applyRules=m.applyRules||localGet('hk-apply',DEF_APPLY);
@@ -3071,7 +3073,7 @@ async function loadMembers(){
 async function unlockMembers(){
   const el=document.getElementById('mb-pw');const pw=el.value.trim().normalize('NFKC');
   if(!pw)return;
-  if(await sha256hex(pw)!==EDIT_PW_HASH){toast('密碼錯誤');el.select();return}
+  if(!await pwOk(pw)){toast('密碼錯誤');el.select();return}
   try{localStorage.setItem('hk-admin-pw',pw)}catch{}
   loadMembers();
 }
@@ -3384,7 +3386,7 @@ async function loadWish(){
 async function unlockWish(){
   const el=document.getElementById('wish-pw');const pw=el.value.trim().normalize('NFKC');
   if(!pw)return;
-  if(await sha256hex(pw)!==EDIT_PW_HASH){toast('密碼錯誤');el.select();return}
+  if(!await pwOk(pw)){toast('密碼錯誤');el.select();return}
   try{localStorage.setItem('hk-admin-pw',pw)}catch{}
   loadWish();
 }
@@ -4086,7 +4088,7 @@ async function loadGuides(){
 async function unlockGuides(){
   const el=document.getElementById('gd-pw');const pw=el.value.trim().normalize('NFKC');
   if(!pw)return;
-  if(await sha256hex(pw)!==EDIT_PW_HASH){toast('密碼錯誤');el.select();return}
+  if(!await pwOk(pw)){toast('密碼錯誤');el.select();return}
   try{localStorage.setItem('hk-admin-pw',pw)}catch{}
   loadGuides();
 }
@@ -4856,17 +4858,42 @@ const LocalStore={
   _save(){try{localStorage.setItem('hk-trips',JSON.stringify(trips))}catch{}}
 };
 
-// Supabase 共用資料庫
+// Supabase 共用資料庫：一律經過 trips-api（需要後台密碼）
+let tripsSig='',tripsPending=0,tripsLastWrite=0;
+async function tripsApi(action,body={},pw){
+  const res=await fetch(TRIPS_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-admin-pw':pw??adminPw()},body:JSON.stringify({action,...body})});
+  const j=await res.json().catch(()=>({}));
+  if(res.status===401&&pw===undefined){logout();throw new Error(j.error||'後台密碼錯誤')}
+  if(!res.ok)throw new Error(j.error||'連線失敗（'+res.status+'）');
+  return j;
+}
+// 密碼對不對由伺服器判斷；連線錯誤會丟出例外
+async function pwOk(pw){
+  const res=await fetch(TRIPS_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-admin-pw':pw},body:JSON.stringify({action:'check'})});
+  if(res.status===401)return false;
+  if(!res.ok)throw new Error('連線失敗（'+res.status+'）');
+  return true;
+}
+function tripsWrite(action,body,failMsg){
+  tripsPending++;tripsLastWrite=Date.now();
+  return tripsApi(action,body).catch(e=>toast(failMsg+'：'+e.message)).finally(()=>{tripsPending--;tripsLastWrite=Date.now()})
+}
 const SupaStore={
-  add(t){trips.push(t);render();sb.from('trips').insert({id:t.id,data:t}).then(({error})=>{if(error)toast('儲存失敗：'+error.message)})},
-  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;Object.assign(t,f);render();sb.from('trips').update({data:t,updated_at:new Date().toISOString()}).eq('id',id).then(({error})=>{if(error)toast('儲存失敗：'+error.message)})},
-  del(id){trips=trips.filter(x=>x.id!==id);render();sb.from('trips').delete().eq('id',id).then(({error})=>{if(error)toast('刪除失敗：'+error.message)})}
+  add(t){trips.push(t);render();tripsWrite('trips:insert',{id:t.id,data:t},'儲存失敗')},
+  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;Object.assign(t,f);render();tripsWrite('trips:update',{id,data:t},'儲存失敗')},
+  del(id){trips=trips.filter(x=>x.id!==id);render();tripsWrite('trips:delete',{id},'刪除失敗')}
 };
 
-async function loadTrips(){
+async function loadTrips(quiet){
   if(!sb)return;
-  const{data,error}=await sb.from('trips').select('*');
-  if(error){console.error('load trips',error);toast('讀取資料失敗');return}
+  let data;
+  try{data=(await tripsApi('trips:load')).trips}
+  catch(e){console.error('load trips',e);if(!quiet)toast('讀取資料失敗');return}
+  const sig=JSON.stringify(data);
+  if(quiet&&sig===tripsSig)return;  // 背景檢查：沒有變動就不重畫
+  // 自己剛存檔、伺服器可能還沒寫完 → 這輪先不蓋掉畫面
+  if(quiet&&(tripsPending>0||Date.now()-tripsLastWrite<8000))return;
+  tripsSig=sig;
   trips=(data||[]).map(r=>({id:r.id,...r.data}));
   render();
   if(viewMode==='wish'&&wishData)renderWish();
@@ -4880,11 +4907,9 @@ async function initDB(){
     await loadAllRules();
     if(viewMode==='members')renderMembers();  // 會員等級來自 settings，載入後補畫
     await loadTrips();
-    // 即時同步：任何人改動 → 重新讀取
-    sb.channel('trips-rt')
-      .on('postgres_changes',{event:'*',schema:'public',table:'trips'},()=>loadTrips())
-      .on('postgres_changes',{event:'*',schema:'public',table:'settings'},()=>loadAllRules().then(render))
-      .subscribe();
+    // 別人的改動：畫面開著時每 30 秒檢查一次，回到分頁時也檢查（資料表不開放匿名訂閱，所以不用即時通道）
+    setInterval(()=>{if(!document.hidden)loadTrips(true)},30000);
+    document.addEventListener('visibilitychange',()=>{if(!document.hidden)loadTrips(true)});
     maybeMigrateLocal();
   }else{
     // 連不上 Supabase → 退回本機模式
@@ -4901,7 +4926,7 @@ async function maybeMigrateLocal(){
   let local=[];try{local=JSON.parse(localStorage.getItem('hk-trips')||'[]')}catch{}
   if(trips.length>0||local.length===0)return;
   if(!confirm(`偵測到這台電腦有 ${local.length} 筆本機舊資料，雲端目前是空的。\n要上傳到雲端，讓大家都看得到嗎？`))return;
-  for(const t of local){await sb.from('trips').insert({id:t.id,data:t})}
+  for(const t of local){await tripsApi('trips:insert',{id:t.id,data:t})}
   toast(`已上傳 ${local.length} 筆資料到雲端`);
   loadTrips();
 }
@@ -5136,10 +5161,12 @@ async function tryLogin(){
   const el=document.getElementById('login-pw');const err=document.getElementById('login-err');
   const pw=el.value.trim().normalize('NFKC');
   if(!pw){err.textContent='請輸入密碼';return}
-  let h;
-  try{h=await sha256hex(pw)}
-  catch(e){err.textContent='此瀏覽器無法驗證，請用 Chrome/Safari 並確認網址是 https';return}
-  if(h===EDIT_PW_HASH){try{localStorage.setItem('hk-auth','1');localStorage.setItem('hk-admin-pw',pw)}catch{}enterApp()}
+  err.textContent='驗證中…';
+  let ok;
+  try{ok=await pwOk(pw)}
+  catch(e){err.textContent='連線失敗，請檢查網路後再試';return}
+  err.textContent='';
+  if(ok){try{localStorage.setItem('hk-auth','1');localStorage.setItem('hk-admin-pw',pw)}catch{}enterApp()}
   else{err.textContent='密碼錯誤';el.select()}
 }
 let appStarted=false;
@@ -6667,7 +6694,7 @@ function finToggle(id){
 }
 // ── 存檔 ──
 function finPersist(t){
-  if(store===SupaStore&&sb)sb.from('trips').update({data:t,updated_at:new Date().toISOString()}).eq('id',t.id).then(({error})=>{if(error)toast('存檔失敗：'+error.message)});
+  if(store===SupaStore&&sb)tripsWrite('trips:update',{id:t.id,data:t},'存檔失敗');
   else try{localStorage.setItem('hk-trips',JSON.stringify(trips))}catch{}
 }
 async function finSet(id,fk,v,isRaw){
