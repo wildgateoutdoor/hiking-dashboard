@@ -1552,6 +1552,40 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   #view-list .tl-tbl th.tl-th-acts{text-align:left}
   #view-list .tl-tbl th.tl-th-acts .expand-all-btn{position:relative;left:15px;transform:translateX(-50%)}
 }
+
+/* ── 日曆總覽（嚮導排班日曆樣式） ── */
+#view-calendar .cv-head h4{min-width:112px;text-align:center;font-variant-numeric:tabular-nums}
+.cv-toggles{display:flex;gap:6px}
+.cv-tg{display:inline-flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:600 13px var(--font);cursor:pointer;white-space:nowrap}
+.cv-tg i{width:14px;height:14px;border-radius:4px;border:1.5px solid var(--border);background:var(--surface);position:relative}
+.cv-tg.on{border-color:var(--accent);color:var(--accent);background:var(--accent-bg)}
+.cv-tg.on i{background:var(--accent);border-color:var(--accent)}
+.cv-tg.on i::after{content:'';position:absolute;left:4px;top:1px;width:3px;height:7px;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg)}
+.cv-day{cursor:pointer}.cv-day:hover{background:var(--surface-hover)}
+.cv-bar{background:var(--sb);border-color:var(--sc)}
+.cv-bar small{display:flex!important;gap:6px;align-items:center;min-width:0}
+.cv-bar .cv-st{color:var(--sc);font-weight:700;flex-shrink:0}
+.cv-bar .cv-g{color:var(--text-2);font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cv-bar .cv-g::before{content:'嚮導 ';color:var(--text-muted);font-weight:500}
+.cv-bar.past{opacity:.7}
+.cv-bar.gone b{text-decoration:line-through;color:var(--text-muted)}
+.cv-marks{z-index:1;margin:2px 4px 0;display:flex;flex-direction:column;gap:3px;min-width:0}
+.cv-mk{display:block;width:100%;text-align:left;border:none;border-radius:6px;padding:2px 7px;font:600 11.5px var(--font);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
+.cv-mk span{font-weight:700;margin-right:4px}
+.cv-mk.dead{background:var(--red-bg);color:var(--red)}
+.cv-mk.apply{background:var(--amber-bg);color:var(--amber-on,var(--amber))}
+#cal-legend i{border-left:3px solid}
+@media(max-width:700px){
+  #view-calendar .cv-head{gap:8px}
+  #view-calendar .cv-head h4{min-width:0;flex:1}
+  .cv-toggles{order:5;width:100%}
+  .cv-tg{flex:1;justify-content:center}
+  #view-calendar .cv-head .qt-btn.pri{order:6;width:100%;justify-content:center}
+  .cv-bar small{flex-direction:column;align-items:flex-start;gap:0}
+  .cv-bar .cv-g::before{content:''}
+  .cv-mk{font-size:9.5px;padding:1px 3px}
+  .cv-mk span{display:none}
+}
 </style>
 
 <div class="login-gate" id="login-gate">
@@ -1736,21 +1770,20 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   </div>
 
   <div id="view-calendar" style="display:none">
-    <div class="qt-page-h"><h3>日曆總覽</h3><span>出團日期、報名截止、入山申請截止</span></div>
-    <div class="qt-card cal-card">
-      <div class="cal-head">
-        <div class="cal-nav">
-          <button type="button" class="qt-icon" onclick="calPrev()" title="上個月"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <h4 id="cal-title"></h4>
-          <button type="button" class="qt-icon" onclick="calNext()" title="下個月"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
-          <button type="button" class="qt-btn sm" onclick="calToday()">今天</button>
-          <span class="qt-pill ok" id="cal-count"></span>
-        </div>
-        <div class="cal-legend"><span><i class="lg-trip"></i>出團</span><span><i class="lg-dead"></i>報名截止</span><span><i class="lg-apply"></i>入山申請截止</span></div>
+    <div class="qt-page-h"><h3>日曆總覽</h3><span>每團的出團日期、狀態與嚮導</span></div>
+    <div class="qt-card">
+      <div class="qt-card-h cv-head">
+        <button type="button" class="qt-icon" onclick="calPrev()" title="上個月"><svg viewBox="0 0 24 24"><polyline points="15 18 9 12 15 6"/></svg></button>
+        <h4 id="cal-title"></h4>
+        <button type="button" class="qt-icon" onclick="calNext()" title="下個月"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>
+        <span id="cal-back"></span>
         <span class="qt-sp"></span>
+        <span class="qt-sub qt-hide-sm" id="cal-count"></span>
+        <div class="cv-toggles" id="cal-toggles"></div>
         <button type="button" class="qt-btn sm pri" onclick="openAdd()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增活動</button>
       </div>
-      <div class="cal-grid" id="cal-grid"></div>
+      <div id="cal-grid"></div>
+      <div class="gd-cal-legend" id="cal-legend"></div>
     </div>
   </div>
 
@@ -3209,56 +3242,58 @@ function barSegHTML(seg,col){
   return`<div class="${cls}" onclick="showItemPopup(event,'trip','${seg.t.id}')" title="${escAttr(seg.t.name)}">${label}</div>`;
 }
 
+// 日曆總覽：沿用嚮導排班日曆的版面；每團顯示狀態與嚮導，截止日可選擇顯示
+const CV_ST={reg:['var(--accent)','var(--accent-bg)'],apply:['var(--amber)','var(--amber-bg)'],private:['#2b6cb0','#e0f0ff'],full:['#276749','#c6f6d5'],notFormed:['var(--red)','var(--red-bg)'],waiting:['var(--purple)','var(--purple-bg)'],collapsed:['#777','#ececec'],done:['var(--text-muted)','var(--surface-alt)']};
+let calShow=(()=>{try{return JSON.parse(localStorage.getItem('hk-cal-show'))||{}}catch{return{}}})();
+function calToggle(k){calShow[k]=!calShow[k];try{localStorage.setItem('hk-cal-show',JSON.stringify(calShow))}catch{}renderCal()}
 function renderCal(){
+  const td=dateStr(today());
+  const first=new Date(calYear,calMonth,1),last=new Date(calYear,calMonth+1,0);
+  const from=dateStr(first),to=dateStr(last);
   document.getElementById('cal-title').textContent=`${calYear}年${calMonth+1}月`;
-  const cc=document.getElementById('cal-count');
-  if(cc){const ym=`${calYear}-${String(calMonth+1).padStart(2,'0')}`;const n=trips.filter(t=>(t.date||'').startsWith(ym)).length;cc.textContent=`本月 ${n} 團出發`}
-  const grid=document.getElementById('cal-grid');
-  const dows=['一','二','三','四','五','六','日'];
-  let html=dows.map(d=>`<div class="cal-dow">${d}</div>`).join('');
-  const first=new Date(calYear,calMonth,1);
-  let startDow=first.getDay()-1;if(startDow<0)startDow=6;
-  const dim=new Date(calYear,calMonth+1,0).getDate();
-  const prevDim=new Date(calYear,calMonth,0).getDate();
-  const todayStr=dateStr(today());
-  // 先把所有格子攤平成陣列
-  const cells=[];
-  for(let i=0;i<startDow;i++){
-    const d=prevDim-startDow+1+i;const pm=calMonth===0?12:calMonth;const py=calMonth===0?calYear-1:calYear;
-    cells.push({ds:`${py}-${String(pm).padStart(2,'0')}-${String(d).padStart(2,'0')}`,d,other:true});
-  }
-  for(let d=1;d<=dim;d++)cells.push({ds:`${calYear}-${String(calMonth+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`,d,other:false});
-  const rem=(7-cells.length%7)%7;
-  for(let i=1;i<=rem;i++){
-    const nm=calMonth===11?1:calMonth+2;const ny=calMonth===11?calYear+1:calYear;
-    cells.push({ds:`${ny}-${String(nm).padStart(2,'0')}-${String(i).padStart(2,'0')}`,d:i,other:true});
-  }
-  // 逐週渲染，跨日橫條依 lane 對齊
-  for(let w=0;w<cells.length;w+=7){
-    const week=cells.slice(w,w+7);
-    const {segs,laneCount}=weekBars(week.map(c=>c.ds));
-    week.forEach((c,col)=>{
-      const isToday=c.ds===todayStr;
-      const numH=isToday?`<span class="cal-today-num">${c.d}</span>`:`${c.d}`;
-      let barsH='';
-      if(laneCount>0){
-        barsH='<div class="cspan-bars">';
-        for(let li=0;li<laneCount;li++){
-          const seg=segs.find(s=>s.lane===li&&col>=s.s&&col<=s.e);
-          barsH+=seg?barSegHTML(seg,col):'<div class="cspan-sp"></div>';
-        }
-        barsH+='</div>';
-      }
-      html+=`<div class="cal-day${c.other?' other':''}${isToday?' today':''}" onclick="calDayClick(event,'${c.ds}')"><div class="cal-num">${numH}</div>${barsH}${renderCalEvs(getEventsForDate(c.ds),c.ds)}</div>`;
+  const n0=today();const isCur=calYear===n0.getFullYear()&&calMonth===n0.getMonth();
+  document.getElementById('cal-back').innerHTML=isCur?'':'<button type="button" class="qt-btn sm" onclick="calToday()">回本月</button>';
+  const mTrips=trips.filter(t=>t.date&&t.date<=to&&(t.dateEnd||t.date)>=from);
+  document.getElementById('cal-count').textContent=`${mTrips.length} 個活動`;
+  document.getElementById('cal-toggles').innerHTML=[['dead','報名截止日'],['apply','申請截止日']].map(([k,l])=>`<button type="button" class="cv-tg${calShow[k]?' on':''}" onclick="calToggle('${k}')" aria-pressed="${!!calShow[k]}"><i></i>${l}</button>`).join('');
+  // 截止日標記
+  const marks={};
+  const addMark=(ds,m)=>{(marks[ds]=marks[ds]||[]).push(m)};
+  if(calShow.dead)trips.forEach(t=>{if(t.deadline)addMark(t.deadline,{k:'dead',t})});
+  if(calShow.apply)trips.forEach(t=>{const ai=applyInfo(t);if(ai.state==='dated')addMark(ai.ds,{k:'apply',t})});
+  let st=first.getDay()-1;if(st<0)st=6;
+  const start=new Date(first);start.setDate(start.getDate()-st);
+  let html=`<div class="gd-cal cv-cal"><div class="gd-cal-dow">${['一','二','三','四','五','六','日'].map((d,i)=>`<span${i>4?' class="gd-we"':''}>${d}</span>`).join('')}</div>`;
+  for(let ws=new Date(start);ws<=last;ws.setDate(ws.getDate()+7)){
+    const days=[];for(let i=0;i<7;i++){const d=new Date(ws);d.setDate(d.getDate()+i);days.push(dateStr(d))}
+    const segs=trips.filter(t=>t.date&&t.date<=days[6]&&(t.dateEnd||t.date)>=days[0]).map(t=>({t,s:days.indexOf(t.date)<0?0:days.indexOf(t.date),e:(t.dateEnd||t.date)>days[6]?6:days.indexOf(t.dateEnd||t.date)}))
+      .sort((a,b)=>a.s-b.s||(b.e-b.s)-(a.e-a.s)||(a.t.name<b.t.name?-1:1));
+    const lanes=[];segs.forEach(g=>{let l=lanes.findIndex(e=>e<g.s);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=g.e;g.lane=l});
+    const hasMk=days.some(d=>marks[d]);
+    html+=`<div class="gd-cal-week" style="grid-template-rows:30px repeat(${lanes.length},auto)${hasMk?' auto':''} 1fr">`;
+    days.forEach((d,i)=>{const o=d<from||d>to,n=parseD(d).getDate();
+      html+=`<div class="gd-cal-day cv-day${o?' other':''}${d===td?' today':''}${i===6?' last':''}" style="grid-column:${i+1};grid-row:1/-1" onclick="calDayClick(event,'${d}')"></div><div class="gd-cal-num${d===td?' today':''}${o?' other':''}${i>4?' gd-we':''}" style="grid-column:${i+1}">${n}</div>`;
+      if(marks[d])html+=`<div class="cv-marks" style="grid-column:${i+1};grid-row:${lanes.length+2}">${marks[d].map(m=>`<button type="button" class="cv-mk ${m.k}" onclick="showItemPopup(event,'${m.k==='dead'?'deadline':'apply'}','${m.t.id}')" title="${escAttr((m.k==='dead'?'報名截止：':'申請截止：')+m.t.name)}"><span>${m.k==='dead'?'報名截止':'申請截止'}</span>${esc(m.t.name)}</button>`).join('')}</div>`;
     });
+    segs.forEach(g=>{const t=g.t;
+      const so=STATUS_OPTS.find(x=>x.key===t.status)||STATUS_OPTS[0];
+      const past=(t.dateEnd||t.date)<td;
+      const [c,bg]=CV_ST[so.key]||CV_ST.reg;
+      const guide=(t.guide||'').trim();
+      const cont=(g.s===0&&t.date<days[0]?' cl':'')+((t.dateEnd||t.date)>days[6]?' cr':'');
+      const tip=`${t.name}｜${wishRange(t.date,t.dateEnd)}｜${so.label}｜${t.registered||0}/${t.capacity||0} 人${guide?'｜嚮導：'+guide:''}`;
+      html+=`<button class="gd-cal-bar cv-bar${past?' past':''}${so.key==='collapsed'?' gone':''}${cont}" style="--sc:${c};--sb:${bg};grid-column:${g.s+1}/${g.e+2};grid-row:${g.lane+2}" title="${escAttr(tip)}" onclick="showItemPopup(event,'trip','${t.id}')"><b>${esc(t.name)}</b><small><span class="cv-st">${so.label}</span>${guide?`<span class="cv-g">${esc(guide)}</span>`:''}</small></button>`});
+    html+='</div>';
   }
-  grid.innerHTML=html;
+  document.getElementById('cal-grid').innerHTML=html+'</div>';
+  const used=[...new Set(mTrips.map(t=>(STATUS_OPTS.find(x=>x.key===t.status)||STATUS_OPTS[0]).key))];
+  document.getElementById('cal-legend').innerHTML=STATUS_OPTS.filter(o=>used.includes(o.key)).map(o=>`<span><i style="background:${CV_ST[o.key][1]};border-color:${CV_ST[o.key][0]}"></i>${o.label}</span>`).join('')+'<span class="qt-sp"></span><span>點一下團可看詳細，點空白處可新增活動</span>';
 }
 
 let _calPopup=null;
 function closeCalPopup(){if(_calPopup){_calPopup.remove();_calPopup=null}}
 function calDayClick(evt,ds){
-  if(evt.target.closest('.cal-ev'))return;
+  if(evt.target.closest('.cal-ev,.gd-cal-bar,.cv-mk'))return;
   evt.stopPropagation();closeCalPopup();
   const pop=document.createElement('div');pop.className='cal-add-popup';
   pop.innerHTML=`<button onclick="event.stopPropagation();closeCalPopup();calAddTrip('${ds}')">＋ 在這天新增活動</button>`;
