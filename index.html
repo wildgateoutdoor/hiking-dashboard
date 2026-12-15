@@ -915,6 +915,14 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .gd-cal-day.today{background:color-mix(in srgb,var(--accent) 6%,transparent)}
 .gd-cal-num{grid-row:1;z-index:1;padding:6px 8px 0;font-size:13px;font-weight:600;color:var(--text-2);font-variant-numeric:tabular-nums}
 .gd-cal-num.other{opacity:.4}
+.gd-cal-day{cursor:pointer}.gd-cal-day:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+button.gd-cal-num{border:none;background:none;text-align:left;cursor:pointer;font-family:var(--font);justify-self:start;border-radius:8px}
+button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
+.gd-day-sec{margin-top:16px}.gd-day-sec h4{font-size:13px;color:var(--text-2);margin:0 0 8px;display:flex;gap:6px;align-items:center}
+.gd-day-trip{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:10px 12px;border:1px solid var(--border-sub);border-radius:12px;margin-bottom:6px}
+.gd-day-row{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--border-sub)}
+.gd-day-row:last-child{border-bottom:none}.gd-day-row .gd-chip-name{font-weight:700}
+.gd-day-acts{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap}
 .gd-cal-num.today{color:var(--accent);font-weight:800}
 .gd-cal-bar{z-index:1;margin:0 4px;min-width:0;display:flex;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 9px;border:none;border-left:3px solid;border-radius:10px;text-align:left;cursor:pointer;font-family:var(--font);transition:filter .12s}
 .gd-cal-bar:hover{filter:brightness(.96)}
@@ -1988,6 +1996,10 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 </div>
 
 <!-- Settings modal -->
+<div class="overlay" id="ov-gd-day" onclick="if(event.target===this)hideOv('ov-gd-day')">
+  <div class="modal"><div class="modal-h"><h2 id="gd-day-title">這天誰有空</h2><button class="close-btn" onclick="hideOv('ov-gd-day')">&times;</button></div>
+  <div class="modal-body" id="gd-day-body"></div></div>
+</div>
 <div class="overlay" id="ov-settings">
   <div class="modal lg">
     <div class="modal-h"><h2>規則設定</h2><button class="close-btn" onclick="closeSettings()">&times;</button></div>
@@ -4409,6 +4421,7 @@ const GI={
   undo:'<svg viewBox="0 0 24 24"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 00-15-6.7L3 13"/></svg>',
   list:'<svg viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="3.5" cy="6" r=".5"/><circle cx="3.5" cy="12" r=".5"/><circle cx="3.5" cy="18" r=".5"/></svg>',
   x:'<svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>',
+  mail:'<svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>',
 };
 let gdShiftView='cal';try{if(localStorage.getItem('hk-gd-sv')==='list')gdShiftView='list'}catch{}
 let gdData=null,gdErr='',gdTab='shift',gdGuideId=null,gdNewEmail='',gdNavQ='',gdRosterQ='',gdShowOff=false,gdMonth=0,
@@ -4452,6 +4465,15 @@ const gdPendN=()=>gdData.guides.filter(g=>g.pending&&g.active).length;
 async function gdApprove(id){const g=gdGuide(id);if(!g)return;await gdAct('admin:approveGuide',{id},`已確認「${g.name}」加入，可以排班和報帳了`)}
 const gdD=s=>s?s.replace(/-/g,'/'):'';
 const gdPill=([l,c])=>`<span class="qt-pill ${c}">${l}</span>`;
+// 排班回覆期限
+const gdLate=s=>s.status==='assigned'&&s.respond_by&&new Date(s.respond_by)<new Date();
+function gdDueTxt(iso){const d=new Date(iso);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function gdDuePill(s){if(!s.respond_by)return'';return gdLate(s)?'<span class="qt-pill bad">⏰ 逾期未回覆</span>':`<span class="qt-pill info">${gdDueTxt(s.respond_by)} 前回覆</span>`}
+async function gdRemind(id){
+  const s=gdData.shifts.find(x=>x.id===id);if(!s)return;
+  if(!confirm(`再寄一次通知信給 ${gdName(s.guide_id)}？回覆期限會重新算 2 天。`))return;
+  const r=await gdAct('admin:remind',{id});if(r)toast(r.mailed?'已再寄通知信，回覆期限延到 2 天後':'通知信沒寄出（請確認寄信設定），回覆期限已延到 2 天後，請用 LINE 通知嚮導');
+}
 function gdTripDays(t){const out=[];if(!t||!t.date)return out;for(let d=parseD(t.date),e=parseD(t.dateEnd||t.date);d<=e&&out.length<40;d.setDate(d.getDate()+1))out.push(dateStr(d));return out}
 function gdCertState(c,ref){
   if(!c.expires_on)return'';
@@ -4543,12 +4565,12 @@ function gdCalHTML(R,mTrips,byTrip,td){
     const lanes=[];segs.forEach(g=>{let l=lanes.findIndex(e=>e<g.s);if(l<0){l=lanes.length;lanes.push(-1)}lanes[l]=g.e;g.lane=l});
     html+=`<div class="gd-cal-week" style="grid-template-rows:30px repeat(${lanes.length},auto) 1fr">`;
     days.forEach((d,i)=>{const o=d<R.from||d>R.to,n=parseD(d).getDate();
-      html+=`<div class="gd-cal-day${o?' other':''}${d===td?' today':''}${i===6?' last':''}" style="grid-column:${i+1};grid-row:1/-1"></div><div class="gd-cal-num${d===td?' today':''}${o?' other':''}${i>4?' gd-we':''}" style="grid-column:${i+1}">${n}</div>`});
+      html+=`<div class="gd-cal-day${o?' other':''}${d===td?' today':''}${i===6?' last':''}" style="grid-column:${i+1};grid-row:1/-1" onclick="gdDayPick('${d}')" title="點一下看這天誰有空"></div><button class="gd-cal-num${d===td?' today':''}${o?' other':''}${i>4?' gd-we':''}" style="grid-column:${i+1}" onclick="gdDayPick('${d}')" title="點一下看這天誰有空">${n}</button>`});
     segs.forEach(g=>{const t=g.t,ss=(byTrip[t.id]||[]).filter(x=>x.status!=='declined').sort((a,b)=>GD_ROLE_ORDER[a.role]-GD_ROLE_ORDER[b.role]);
       const past=(t.dateEnd||t.date)<td,dec=(byTrip[t.id]||[]).some(x=>x.status==='declined');
       const lg=gdLegacy(t),nm=!ss.length&&lg.length>0;
       const cls=past?'past':nm?'ok':!ss.length?'none':ss.some(x=>x.status==='assigned')?'wait':'ok';
-      const who=ss.length?ss.map(x=>`<span class="${x.status==='assigned'?'q':''}">${esc(gdName(x.guide_id))}</span>`).join('、'):nm?esc(lg.join('、')):(past?'沒有排班':(()=>{const n=(gdData.applications||[]).filter(a=>a.trip_id===t.id).length;return n?`還沒排嚮導・🙋 ${n} 人報名`:'還沒排嚮導'})());
+      const who=ss.length?ss.map(x=>`<span class="${x.status==='assigned'?'q':''}">${gdLate(x)&&!past?'⏰':''}${esc(gdName(x.guide_id))}</span>`).join('、'):nm?esc(lg.join('、')):(past?'沒有排班':(()=>{const n=(gdData.applications||[]).filter(a=>a.trip_id===t.id).length;return n?`還沒排嚮導・🙋 ${n} 人報名`:'還沒排嚮導'})());
       const cont=(g.s===0&&t.date<days[0]?' cl':'')+((t.dateEnd||t.date)>days[6]?' cr':'');
       const tip=`${t.name}｜${wishRange(t.date,t.dateEnd)}｜${ss.length?ss.map(x=>`${GD_ROLE[x.role]} ${gdName(x.guide_id)}（${GD_SHIFT_ST[x.status][0]}）`).join('、'):nm?lg.join('、'):'還沒排嚮導'}${dec?'｜有嚮導回覆無法出團':''}`;
       html+=`<button class="gd-cal-bar ${cls}${cont}" style="grid-column:${g.s+1}/${g.e+2};grid-row:${g.lane+2}" title="${escAttr(tip)}" onclick="gdCalPick('${t.id}')"><b>${esc(t.name)}</b><small>${who}</small></button>`});
@@ -4557,6 +4579,41 @@ function gdCalHTML(R,mTrips,byTrip,td){
   return html+'</div>';
 }
 function gdSetShiftView(v){gdShiftView=v;try{localStorage.setItem('hk-gd-sv',v)}catch{}renderGuides()}
+// 排班日曆點日期：這天有哪些團、哪些嚮導有空，可以直接排入
+function gdDayPick(d){
+  if(!gdData)return;
+  const am=gdAvailMap(),sm=gdShiftDays(),td=dateStr(today());
+  const dt=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date<=d&&(t.dateEnd||t.date)>=d).sort((a,b)=>a.date.localeCompare(b.date));
+  const act=gdData.guides.filter(g=>g.active&&!g.pending).sort((a,b)=>a.name.localeCompare(b.name));
+  const live=t=>gdData.shifts.filter(s=>s.trip_id===t.id&&s.status!=='declined');
+  const x=parseD(d),past=d<td;
+  document.getElementById('gd-day-title').textContent=`${x.getMonth()+1}/${x.getDate()}（${DAYS[x.getDay()]}）誰有空`;
+  const tripH=dt.length?dt.map(t=>{const ss=live(t);const lg=ss.length?[]:gdLegacy(t);
+    return`<div class="gd-day-trip"><b>${esc(t.name)}</b><span class="qt-sub">${esc(gdDateRange(t.date,t.dateEnd))}</span>
+      ${ss.length?ss.map(s=>`<span class="qt-pill ${s.status==='confirmed'?'ok':gdLate(s)?'bad':'warn'}">${esc(gdName(s.guide_id))}・${s.status==='confirmed'?'已確認':gdLate(s)?'逾期未回覆':'待回覆'}</span>`).join(''):lg.length?`<span class="qt-pill ok">${esc(lg.join('、'))}</span>`:'<span class="qt-pill bad">還沒排嚮導</span>'}
+      <span class="gd-day-acts"><button class="qt-btn sm" onclick="hideOv('ov-gd-day');gdCalPick('${t.id}')">到排班</button></span></div>`}).join(''):'<div class="qt-sub">這天沒有要找嚮導的團。在團務列表按「＋ 找嚮導」，團就會出現在這裡。</div>';
+  const rowH=(g,note)=>{
+    const btns=past?'':dt.filter(t=>!gdData.shifts.some(s=>s.trip_id===t.id&&s.guide_id===g.id)).map(t=>{
+      const w=gdWarnings(g,t,am,sm),days=gdTripDays(t),all=days.every(k=>am[g.id+'|'+k]==='ok');
+      const role=live(t).some(s=>s.role==='lead')?'assist':'lead';
+      return`<button class="qt-btn sm ${w.length?'':'pri'}" title="${escAttr((w.length?'⚠️ '+w.join('、'):all?'整團日期都標可以':'其他天還沒標可以')+'｜排為'+GD_ROLE[role])}" onclick="gdDayAssign('${d}','${t.id}','${g.id}','${role}')">排入${dt.length>1?' '+esc(t.name):''}${w.length?' ⚠️':''}</button>`}).join('');
+    return`<div class="gd-day-row"><button class="gd-chip-name" onclick="hideOv('ov-gd-day');gdGo('guide','${g.id}')">${esc(g.name)}</button>${g.level?`<span class="qt-sub">${esc(g.level)}</span>`:''}${g.photo_ok?'<span title="可協助拍攝">📷</span>':''}${note||''}<span class="gd-day-acts">${btns}</span></div>`};
+  const free=[],busy=[],no=[],unk=[];
+  act.forEach(g=>{const k=g.id+'|'+d,b=sm[k];if(b&&b.length)busy.push([g,b]);else if(am[k]==='ok')free.push(g);else if(am[k]==='no')no.push(g);else unk.push(g)});
+  const sec=(title,n,body)=>`<div class="gd-day-sec"><h4>${title}<span class="qt-pill">${n}</span></h4>${body||'<div class="qt-sub">沒有</div>'}</div>`;
+  document.getElementById('gd-day-body').innerHTML=
+    sec('這天的團',dt.length,tripH)+
+    sec('✓ 有空',free.length,free.map(g=>rowH(g)).join(''))+
+    sec('還沒填這天',unk.length,unk.map(g=>rowH(g)).join(''))+
+    sec('已排其他團',busy.length,busy.map(([g,b])=>rowH(g,`<span class="qt-pill warn">${esc(b.map(t=>t.name).join('、'))}</span>`)).join(''))+
+    sec('✕ 標記不行',no.length,no.map(g=>`<div class="gd-day-row"><span class="gd-chip-name">${esc(g.name)}</span></div>`).join(''));
+  showOv('ov-gd-day');
+}
+async function gdDayAssign(d,tid,gid,role){
+  const t=trips.find(x=>x.id===tid),w=gdWarnings(gdGuide(gid),t,gdAvailMap(),gdShiftDays());
+  if(!confirm(`把 ${gdName(gid)} 排入「${t.name}」（${GD_ROLE[role]}）？\n${w.length?'⚠️ '+w.join('、')+'\n':''}會寄信請他 2 天內到出團夥伴專區回覆。`))return;
+  await gdShiftChanged(tid,'admin:assign',{trip_id:tid,guide_id:gid,role});gdDayPick(d);
+}
 function gdCalPick(id){gdSetShiftView('list');setTimeout(()=>{const el=document.getElementById('gd-trip-'+id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)},30)}
 function gdShiftHTML(){
   const R=gdMonthRange(),am=gdAvailMap(),sm=gdShiftDays(),td=dateStr(today());
@@ -4584,7 +4641,7 @@ function gdShiftHTML(){
     const chips=ss.map(s=>{const g=gdGuide(s.guide_id)||{id:s.guide_id,name:'（已刪除）'};const w=s.status==='declined'?[]:gdWarnings(g,t,am,sm);
       return`<div class="gd-chip ${s.status}">
         <select class="qt-select sm" onchange="gdShiftUpd('${s.id}',{role:this.value})" title="角色">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===s.role?'selected':''}>${v}</option>`).join('')}</select>
-        <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}
+        <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}${s.status==='assigned'&&!past?gdDuePill(s)+`<button class="qt-icon" title="再寄一次通知信，回覆期限重新算 2 天" onclick="gdRemind('${s.id}')">${GI.mail}</button>`:''}
         ${cand.length&&!past?`<input class="gd-swap" list="gd-cand-${t.id}" placeholder="換人…（打名字）" title="打名字找嚮導，選了就換（角色不變）" onchange="gdSwap('${s.id}',gdPickId(this.value),this)">`:''}
         ${w.map(x=>`<span class="qt-pill warn">⚠️ ${esc(x)}</span>`).join('')}${s.status==='declined'&&s.guide_note?`<span class="qt-sub gd-note">${esc(s.guide_note)}</span>`:''}
         ${s.status!=='assigned'?`<button class="qt-icon" title="改回待回覆" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
@@ -4670,7 +4727,8 @@ function gdSyncTripGuide(tripId){
   if((t.guide||'')!==txt)store.upd(tripId,{guide:txt});
 }
 async function gdShiftChanged(tripId,action,body,ok){
-  const r=await gdAct(action,body,ok);
+  const r=await gdAct(action,body,action==='admin:assign'?null:ok);
+  if(r&&action==='admin:assign')toast(r.mailed?`已排入 ${gdName(body.guide_id)}，已寄信請他 2 天內回覆`:`已排入 ${gdName(body.guide_id)}，但通知信沒寄出，請用 LINE 通知他 2 天內回覆`);
   if(r)gdSyncTripGuide(tripId);
 }
 // 第一行日期：半形括號，前後不留空白
