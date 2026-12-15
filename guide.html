@@ -102,6 +102,7 @@ textarea.in{resize:vertical;min-height:64px}
 .wp-check{list-style:none;padding:0;margin:14px 0 18px;display:flex;justify-content:center;gap:16px;font-size:13.5px;color:var(--muted)}
 .wp-check li.ok{color:var(--green);font-weight:700}
 .steps{font-size:14px;line-height:1.7}.steps ol{margin:6px 0 0;padding-left:20px}.steps li{margin:2px 0}
+.note-box.due{background:var(--amber-bg);color:var(--amber)}
 .note-box.ok{background:var(--mist);color:var(--green)}
 .note-box.welcome{margin:0 0 14px;line-height:1.6;font-size:14px}.note-box.welcome b{display:block;font-size:15px;margin-bottom:2px}
 /* 日曆 */
@@ -289,6 +290,7 @@ function closeView(){VIEW=null;render();scrollTo(0,0)}
 function subTop(title){return`<div class="top"><button class="back" onclick="closeView()" aria-label="返回">‹</button><h1>${esc(title)}</h1></div>`}
 
 // ── 排班 ──
+function dueText(iso){const d=new Date(iso);return`${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
 function shiftCard(s){
   const t=s.trip,[stL,stC]=SHIFT_ST[s.status]||['',''];
   const future=t.date&&(t.dateEnd||t.date)>=D.today;
@@ -301,6 +303,7 @@ function shiftCard(s){
       ${t.remind?`<span>出團提醒</span><div>${esc(t.remind).replace(/\n/g,'<br>')}</div>`:''}
       ${s.mates.length?`<span>同團嚮導</span><div>${s.mates.map(m=>`${esc(m.name)}（${ROLE[m.role]||''}）${m.phone?` <a href="tel:${escAttr(m.phone)}">${esc(m.phone)}</a>`:''}`).join('<br>')}</div>`:''}</div>`:''}
     ${s.status==='declined'&&s.guide_note?`<div class="note-box">無法出團原因：${esc(s.guide_note)}</div>`:''}
+    ${future&&s.status==='assigned'&&s.respond_by?(()=>{const late=new Date(s.respond_by)<new Date();return`<div class="note-box${late?'':' due'}">${late?'已超過回覆期限，請盡快回覆或聯絡入野門':`請在 <b>${esc(dueText(s.respond_by))}</b> 前回覆`}</div>`})():''}
     ${future?(s.status==='assigned'?`<div class="acts"><button class="btn d" onclick="replyShift('${s.id}','declined')">無法出團</button><button class="btn p" onclick="replyShift('${s.id}','confirmed')">可以出團</button></div>`
       :`<div class="acts"><button class="btn" onclick="replyShift('${s.id}','${s.status==='confirmed'?'declined':'confirmed'}')">改成「${s.status==='confirmed'?'無法出團':'可以出團'}」</button></div>`):''}
   </div>`;
@@ -309,7 +312,7 @@ function shiftHTML(){
   const fut=D.shifts.filter(s=>s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today);
   const past=D.shifts.filter(s=>!fut.includes(s)).reverse();
   const pend=fut.filter(s=>s.status==='assigned'),rest=fut.filter(s=>s.status!=='assigned');
-  return`${pend.length?`<h2>待回覆 <small>請確認能不能出團</small></h2>${pend.map(shiftCard).join('')}`:''}
+  return`${pend.length?`<h2>待回覆 <small>請在期限內確認能不能出團</small></h2>${pend.map(shiftCard).join('')}`:''}
     <h2>即將出團</h2>${rest.length?rest.map(shiftCard).join(''):`<div class="card empty">${pend.length?'':'目前沒有排班。'}可以到「可出團日」標記你能帶團的日子，方便我們排班。</div>`}
     ${past.length?`<h2>過去的團 <small>${past.length} 團</small></h2><div class="card">${past.slice(0,30).map(s=>`<div class="li"><span>${esc(s.trip.name)}<br><span class="muted">${esc(fr(s.trip.date,s.trip.dateEnd))}・${ROLE[s.role]||''}</span></span><button class="btn" style="align-self:center;padding:6px 12px;font-size:12.5px" onclick="newClaim(${js(s.trip.id)})">報帳</button></div>`).join('')}</div>`:''}`;
 }
