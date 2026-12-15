@@ -6,8 +6,8 @@
 //   { action:'me:cert' | 'me:certDelete' }     → 新增／修改／刪除自己的證照
 //   { action:'me:photo', photo_ok, photo_gear[], photo_skills[], photo_note } → 攝影能力
 //   { action:'me:plan' | 'me:planDelete' }     → 新增／修改／刪除準備考取的證照
-//   { action:'me:avail', days:[{day,status}], notify } → 標記可出團日期（status: ok / no / ''＝清除）；notify 時寄信告訴嚮導符合空檔的徵嚮導團
-//   後台 admin:assign 排入時寄信並設定 2 天回覆期限；admin:remind 再寄一次
+//   { action:'me:avail', days:[{day,status}] }  → 標記可出團日期（status: ok / no / ''＝清除）
+//   後台 admin:assign 排入時寄信給被指派的嚮導並設定 2 天回覆期限；admin:remind 再寄一次（嚮導只會收到排班通知信）
 //   { action:'me:apply', trip_id, on }         → 報名／取消報名徵嚮導中的團
 //   { action:'me:shift', id, status, note }    → 回覆排班（confirmed / declined）
 //   { action:'me:upload', kind, type }         → 拿一個上傳單據／證照照片的短時效連結
@@ -430,30 +430,6 @@ async function setAvail(guideId: string, days: unknown) {
   if (del.length) must(await db.from("guide_availability").delete().eq("guide_id", guideId).in("day", del));
 }
 
-// 符合嚮導空檔（整團每一天都標「可以」）的徵嚮導團，寄信通知嚮導本人；10 分鐘內只寄一次
-async function mailMatches(g: any) {
-  const today = todayTW();
-  const [avail, trips, apps, shifts] = await Promise.all([
-    db.from("guide_availability").select("day").eq("guide_id", g.id).eq("status", "ok").gte("day", today).then(must),
-    loadTrips(),
-    db.from("guide_applications").select("trip_id").eq("guide_id", g.id).then(must),
-    db.from("guide_shifts").select("trip_id").eq("guide_id", g.id).then(must),
-  ]) as [any[], Trip[], any[], any[]];
-  const ok = new Set(avail.map((a) => a.day));
-  const skip = new Set([...apps, ...shifts].map((x) => x.trip_id));
-  const hits = trips.filter((t) => isRecruiting(t, today) && !skip.has(t.id) && tripDays(t).every((d) => ok.has(d)))
-    .sort((a, c) => a.date.localeCompare(c.date));
-  if (!hits.length) return { matches: 0, mailed: false };
-  if (g.match_mail_at && Date.now() - Date.parse(g.match_mail_at) < 10 * 60e3) return { matches: hits.length, mailed: false };
-  const fmt = (d: string) => { const x = new Date(d + "T00:00:00Z"); return `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${"日一二三四五六"[x.getUTCDay()]}）`; };
-  const mailed = await sendMail(`【入野門】符合你空檔的團有 ${hits.length} 團`, [
-    ...hits.map((t, i) => [`${i + 1}.`, `${t.name}　${fmt(t.date)}${t.dateEnd && t.dateEnd !== t.date ? " ~ " + fmt(t.dateEnd) : ""}`] as [string, unknown]),
-    ["出團夥伴專區", GUIDE_SITE],
-  ], `${g.name} 你好，謝謝你填寫可出團日期！目前正在徵嚮導、而且整團日期都在你空檔內的團有 ${hits.length} 團。想帶的團，請到出團夥伴專區「可出團日 → 徵嚮導的團」按「我想帶這團」。`, undefined, g.email);
-  if (mailed) must(await db.from("guides").update({ match_mail_at: new Date().toISOString() }).eq("id", g.id));
-  return { matches: hits.length, mailed };
-}
-
 // 團務列表的「嚮導」欄＝這團沒回覆無法出團的嚮導（領隊、協作、實習排序）
 const ROLE_ORDER: Record<string, number> = { lead: 0, assist: 1, trainee: 2 };
 async function syncTripGuide(tid: string) {
@@ -601,7 +577,7 @@ async function guideAction(action: string, b: Record<string, any>) {
       return { ok: true };
     case "me:avail":
       await setAvail(g.id, b.days);
-      return b.notify ? { ok: true, ...(await mailMatches(g)) } : { ok: true };
+      return { ok: true };
     case "me:apply":
       return await apply(g, b);
     case "me:shift": {
@@ -747,36 +723,6 @@ async function admin(action: string, b: Record<string, any>) {
       const mailed = await mailAssign(s.guides, s.trip_id, s.role, due, true);
       must(await db.from("guide_shifts").update({ respond_by: due, ...(mailed ? { notified_at: new Date().toISOString() } : {}) }).eq("id", s.id));
       return { ok: true, mailed };
-    }
-    // 寄信給這團日期都標「可以」、還沒排進這團的嚮導，邀請他們報名
-    case "admin:notifyFree": {
-      const tid = tripId(b.trip_id);
-      if (!tid) throw new HttpError(400, "請選擇活動");
-      const r: any = await maybe(db.from("trips").select("id,data").eq("id", tid).maybeSingle());
-      if (!r) throw new HttpError(404, "找不到這個活動，請重新整理");
-      const t: Trip = { ...r.data, id: r.id };
-      if (!t.date) throw new HttpError(400, "這團沒有日期");
-      const days = tripDays(t);
-      const [guides, avail, shifts] = await Promise.all([
-        db.from("guides").select("id,name,email,active,pending").eq("active", true).then(must),
-        db.from("guide_availability").select("guide_id,day").eq("status", "ok").in("day", days).then(must),
-        db.from("guide_shifts").select("guide_id").eq("trip_id", tid).then(must),
-      ]) as [any[], any[], any[]];
-      const okDays = new Map<string, Set<string>>();
-      for (const a of avail) { const x = okDays.get(a.guide_id) || new Set(); x.add(a.day); okDays.set(a.guide_id, x); }
-      const skip = new Set(shifts.map((x) => x.guide_id));
-      const free = guides.filter((g) => !g.pending && g.email && !skip.has(g.id) && days.every((d) => okDays.get(g.id)?.has(d)));
-      const date = `${t.date}${t.dateEnd && t.dateEnd !== t.date ? " ~ " + t.dateEnd : ""}`;
-      let sent = 0;
-      for (const g of free) {
-        const ok = await sendMail(`【入野門徵嚮導】${t.name}（${date}）`, [
-          ["活動", t.name], ["日期", date], ["目前報名", `${t.registered || 0} 人`],
-          ["出團夥伴專區", GUIDE_SITE],
-        ], `${g.name} 你好，入野門「${t.name}」正在找嚮導，你在出團夥伴專區標記這幾天可以出團。想帶這團的話，請到出團夥伴專區按「我想帶這團」，或直接到入野門官方 LINE 跟我們說，謝謝！`, undefined, g.email);
-        if (ok) sent++;
-        await new Promise((res) => setTimeout(res, 600)); // Resend 每秒限制
-      }
-      return { ok: true, total: free.length, sent, names: free.map((g) => g.name) };
     }
     case "admin:updateShift": {
       const f: Record<string, unknown> = {};
