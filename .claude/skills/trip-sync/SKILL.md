@@ -16,6 +16,21 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 - 每份試算表只讀**第一頁「表單回覆」**（不是日期分頁）。表頭在前 5 列裡有「姓名」的那列。
 - 後台：Supabase 專案 `dygxochowbhmdftstgoz` 的 `trips` 表（`data` jsonb）。
 
+## 梯次來源：表單的「行程日期」選項（每次更新都要先做）
+
+回覆 Excel 只有「已經有人報名」的梯次；**完整的梯次清單在 Google 表單的「行程日期」選擇題**。還沒人報名的日期，只看 Excel 會漏掉。
+
+- 讀三個資料夾裡的**表單**（mimeType 是 Google Forms）。**標題開頭有 ❌ 的表單不用看**（停用的表單）。
+- 一般表單：用 WebFetch 讀公開作答頁 `https://docs.google.com/forms/d/<表單檔案 id>/viewform`，取出標題含「行程日期」的選擇題的所有選項（可能有好幾題，例：富士山每種天數一題）。
+  - **選項開頭有 ❌ 的略過**（例：`❌（路斷封閉至1/7）北大武｜2026/12/25-27`）。「其他」選項略過。
+  - 表單要登入才看得到（例：2027 富士山回 401）→ 回報，不要猜日期。
+- 包團表單：日期就在標題（例：`入野門包團2027.2.20-21-…`），不用打開；後台沒有對應的「包團」梯次 → **回報請使用者建**，不要自動建。
+- 把選項整理成 `forms.json`：`[{"title": "表單標題", "options": ["…", …]}]`，執行
+  `node --experimental-strip-types .claude/skills/trip-sync/scripts/form_dates.ts forms.json trips.json settings.json new_trips.sql`
+  （settings.json 要包含 `deadlineRules`）。腳本用和同步相同的對梯次規則；選項寫「(交通天12/24)」的（玉山、雪山），梯次從交通天開始。
+- 後台沒有的梯次 → 執行 `new_trips.sql` 新增：名稱用後台既有的路線名稱（沒有就用選項「｜」前的名稱）、狀態「報名中」、滿團 8 人、報名截止照「團務規則設定 → 報名截止」的規則算、住宿依天數留空白欄。已經過去的日期不補。
+- 回報新增了哪些梯次，提醒使用者確認滿團人數。
+
 ## 規則（每次更新都照這套）
 
 0. **包團報名表**（標題有「包團＋日期」）：日期與路線都從標題來，整份表的人都算進那一團（不看每列的行程日期）。**只寫入狀態是「包團」的梯次**；對到的梯次不是包團（例：同日期的一般團）→ 不寫，回報請使用者確認（把那梯改成包團後下次就會更新）。標題日期已過 → 略過。
@@ -23,6 +38,7 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 1. **分梯日期**（一般報名表）：
    - 該列有填「**出團日期**」欄，而且看得出日期 → **以出團日期為準**（客服換梯後改的）。
    - 出團日期空白或看不出日期（例：`0`、`2027???`）→ 用「**行程日期**」（客人報名時選的）。行程日期有好幾欄（例：富士山 2天／3天／5天各一欄）就取第一個有填的。
+   - 出團日期寫「**年份＋問號**」（例：`2027?`）＝**待轉團**（確定要轉、還沒決定哪一梯）：不算進任何梯次的人數；列在原本報名那一梯（已結束就列在同路線下一梯）的 `transferPending`，團務列表「編輯活動」看得到。
    - 出團日期已經是過去的日期 → 已出團，略過。
    - 出團日期是未來但對不到梯次（多半是打錯，例：`2027/12/31` 應為 2026）→ 先用行程日期，並在該梯「⚠️ 需要手動確認」提醒。
    - 沒寫年份 → 用「時間戳記」（填表時間）推算：出發日不會早於填表日。
@@ -43,10 +59,12 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
    - `startPoints` 出發地點：「行程費用」那題（上車地點）照原文分組，各地人數與名單；表單沒有這題就不記錄。
    - `excelLink` 報名名單連結：空白時補上這份回覆試算表的網址，手動填過的不覆蓋。
    - `sheetSync` 同步時間、來源、看不懂要人工確認的內容（`warnings`）。
+   - `members` 報名名單（姓名、試算表第幾列 `row`、試算表 id `sheet`）、`transferPending` 待轉團名單：團務列表寫回試算表時用。
 8. **個資**：只讀時間戳記、出團日期、行程日期、姓名、出發地點、租借、代揹、葷素、不吃、過敏。身分證、電話、地址、護照等不讀、不送、不印出來。
 
 ## 手動更新步驟
 
+0. **先補梯次**：照上面「梯次來源：表單的行程日期選項」做完，再同步報名資料（新梯次建好後，報名的人才對得到）。
 1. **列出試算表**：Google Drive `search_files`，三個資料夾各查一次（`parentId = '<資料夾 id>'`），挑出標題含「回覆」、沒有 ❌ 的試算表。
 2. **下載**：每份用 `download_file_content`，`exportMimeType` = `application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`（要 xlsx 才讀得到刪除線）。工具會回報存檔路徑。
 3. **寫 manifest**（scratchpad）：`[{"title": "試算表標題", "id": "檔案 id", "file": "下載的 xlsx 路徑"}, …]`
@@ -60,7 +78,7 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
      'porterBuyers',(select jsonb_agg(b) from jsonb_array_elements(case when jsonb_typeof(data->'porterBuyers')='array' then data->'porterBuyers' else '[]' end) b where b->>'src' is distinct from 'sheet')))))
    from trips where coalesce(data->>'dateEnd', data->>'date') >= to_char(now() at time zone 'Asia/Taipei','YYYY-MM-DD');
    ```
-   存成 `trips.json`；`settings` 表 `equipPricing`、`porterPricing` 存成 `settings.json`（`[{key,data}]`）。
+   存成 `trips.json`；`settings` 表 `equipPricing`、`porterPricing`、`deadlineRules` 存成 `settings.json`（`[{key,data}]`）。
 6. **計算**：`node --experimental-strip-types .claude/skills/trip-sync/scripts/compute.ts sheets.json trips.json settings.json update.sql`
    - 用的是 `supabase/functions/trip-sync/index.ts` 本身，規則和自動同步完全一致。
    - 會印出每梯「人數 舊 → 新」、租借、代揹、警告、對不到的列。
@@ -69,6 +87,16 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
    - 人數比後台少一半以上，而且後台原本 ≥ 3 人（可能讀錯或大量取消）。
    - 整份試算表讀不到任何列，或對不到梯次的列很多（表單格式可能變了）。
 8. **回報**：列出有變動的梯次（舊 → 新）、被槓掉移除的人數、需要手動確認的項目。
+
+## 雙向同步（團務列表 → 試算表）
+
+團務列表「編輯活動 → 參加者名單」的按鈕會直接改回覆試算表（Edge Function `sheet-writeback` 記到 `sheet_ops` 表，Apps Script 寫入）：
+- **轉團** → 那一列「出團日期」填新梯次日期（`2027/1/14-16`；跨月 `2027/1/30-2/1`）。
+- **待轉團** → 「出團日期」填 `2027?`。
+- **取消／退費** → 那一列加刪除線。
+- 找列：先看同步時記下的列號且姓名相同；不同就找同名、沒被槓掉的唯一一列；同名好幾列或找不到 → 不改，後台顯示「⚠️ 寫回失敗」。
+- 寫完 Apps Script 會馬上重新同步那份試算表。不在報名表的人（手動加的）只改後台。
+- 手動同步時不用管寫回；但看到 `sheet_ops` 有 `pending` 很久沒寫，代表 Apps Script 沒在跑，要提醒使用者。
 
 ## 改規則時
 

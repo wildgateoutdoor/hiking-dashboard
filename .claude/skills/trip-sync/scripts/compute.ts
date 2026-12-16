@@ -24,7 +24,7 @@ const { handler } = await import(url.pathToFileURL(tmp).href);
 const sheets = JSON.parse(fs.readFileSync(sheetsF, "utf8"));
 const trips = JSON.parse(fs.readFileSync(tripsF, "utf8"));
 const settings = JSON.parse(fs.readFileSync(settingsF, "utf8"));
-const KEYS = ["registered", "equipRenters", "equipment", "porterBuyers", "porter", "diet", "startPoints", "sheetSync", "excelLink"];
+const KEYS = ["registered", "equipRenters", "equipment", "porterBuyers", "porter", "diet", "startPoints", "sheetSync", "excelLink", "members", "transferPending"];
 const updates = new Map<string, any>();
 const fakeDb = {
   from: (t: string) => ({
@@ -44,7 +44,7 @@ for (const s of sheets) {
     json: async () => ({ source: s.title, url: s.url, rows: s.rows }) }, fakeDb);
   const j = await res.json();
   console.log(`== ${s.title} → 路線「${j.route}」`);
-  for (const r of j.results) console.log(`   ${r.trip}  人數 ${r.registered}${r.removed ? `（槓掉 ${r.removed}）` : ""}  ${r.equipment}  ${r.porter}  ${r.warnings.join("；")}`);
+  for (const r of j.results) console.log(`   ${r.trip}  人數 ${r.registered}${r.removed ? `（槓掉 ${r.removed}）` : ""}${r.pending ? `（待轉團 ${r.pending}）` : ""}  ${r.equipment}  ${r.porter}  ${r.warnings.join("；")}`);
   if (j.unmatched?.length) console.log(`   ⚠ 對不到梯次：${j.unmatched.join(" / ")}`);
 }
 const sql = [...updates.entries()].map(([id, p]) =>
