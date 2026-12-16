@@ -349,6 +349,8 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .cspan-bar.bar-rr{border-top-right-radius:8px;border-bottom-right-radius:8px}
 .cal-day{cursor:pointer}
 .cal-day:hover{background:var(--surface-hover)}.cal-day.other{opacity:.35}.cal-day.today{background:var(--accent-bg)}
+.cal-day.holiday{background:#fff0f0}.cal-day.holiday.today{background:var(--accent-bg)}
+.cal-holiday-tag{display:inline-block;font-size:9px;color:#c53030;background:#fed7d7;border-radius:3px;padding:0 4px;margin-left:4px;font-weight:600;vertical-align:middle;line-height:16px}
 .cal-add-popup{position:fixed;z-index:200;background:var(--surface);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow-lg);padding:6px;display:flex;flex-direction:column;gap:2px}
 .cal-add-popup button{background:none;border:none;padding:8px 16px;font:500 13px var(--font);color:var(--text);cursor:pointer;border-radius:var(--r);text-align:left;white-space:nowrap}
 .cal-add-popup button:hover{background:var(--surface-hover)}
@@ -1643,8 +1645,45 @@ const TAG_COLORS=[
 function tagColor(key){return TAG_COLORS.find(x=>x.key===key)||TAG_COLORS[0]}
 let editId=null,sortKey='date',sortDir='asc',filter='all';
 let viewMode='schedule',calYear,calMonth,calFilter='all';
-const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'}];
+const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'},{key:'holiday',label:'國定連假'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
+
+// 台灣國定連假（含彈性放假）– 每段連假用 name + from/to
+const TW_HOLIDAYS=[
+  // 2025
+  {name:'元旦',from:'2025-01-01',to:'2025-01-01'},
+  {name:'農曆春節',from:'2025-01-25',to:'2025-02-02'},
+  {name:'228和平紀念日',from:'2025-02-28',to:'2025-03-03'},
+  {name:'兒童節／清明節',from:'2025-04-03',to:'2025-04-06'},
+  {name:'勞動節',from:'2025-05-01',to:'2025-05-01'},
+  {name:'端午節',from:'2025-05-30',to:'2025-06-01'},
+  {name:'中秋節',from:'2025-10-04',to:'2025-10-06'},
+  {name:'國慶日',from:'2025-10-10',to:'2025-10-12'},
+  // 2026
+  {name:'元旦',from:'2026-01-01',to:'2026-01-04'},
+  {name:'農曆春節',from:'2026-02-14',to:'2026-02-22'},
+  {name:'228和平紀念日',from:'2026-02-27',to:'2026-03-01'},
+  {name:'兒童節／清明節',from:'2026-04-02',to:'2026-04-06'},
+  {name:'勞動節',from:'2026-05-01',to:'2026-05-01'},
+  {name:'端午節',from:'2026-05-28',to:'2026-05-31'},
+  {name:'中秋節',from:'2026-09-25',to:'2026-09-27'},
+  {name:'國慶日',from:'2026-10-09',to:'2026-10-11'},
+  // 2027
+  {name:'元旦',from:'2027-01-01',to:'2027-01-03'},
+  {name:'農曆春節',from:'2027-02-05',to:'2027-02-13'},
+  {name:'228和平紀念日',from:'2027-02-27',to:'2027-02-28'},
+  {name:'兒童節／清明節',from:'2027-04-03',to:'2027-04-06'},
+  {name:'勞動節',from:'2027-05-01',to:'2027-05-01'},
+  {name:'端午節',from:'2027-06-17',to:'2027-06-20'},
+  {name:'中秋節',from:'2027-10-15',to:'2027-10-17'},
+  {name:'國慶日',from:'2027-10-09',to:'2027-10-11'},
+];
+function isHoliday(ds){return TW_HOLIDAYS.some(h=>ds>=h.from&&ds<=h.to)}
+function getHolidayName(ds){const h=TW_HOLIDAYS.find(h=>ds>=h.from&&ds<=h.to);return h?h.name:''}
+function tripOverlapsHoliday(t){
+  const s=t.date,e=t.dateEnd||t.date;
+  return TW_HOLIDAYS.some(h=>s<=h.to&&e>=h.from);
+}
 let expandedIds=new Set(),moreIds=new Set(),checkedIds=new Set(),dateFrom=null,dateTo=null,nameFilter='';
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
@@ -2415,6 +2454,7 @@ function calNext(){calMonth++;if(calMonth>11){calMonth=0;calYear++}renderCal()}
 function isMultiDay(t){return t.dateEnd&&t.dateEnd!==t.date&&parseD(t.dateEnd)>parseD(t.date)}
 function calBarTrips(){
   if(calFilter==='mktg')return[];
+  if(calFilter==='holiday')return trips.filter(t=>tripOverlapsHoliday(t));
   return trips;
 }
 function getEventsForDate(ds){
@@ -2436,6 +2476,13 @@ function getEventsForDate(ds){
   // 獨立行銷時程
   for(const e of mktgEvents){
     if(e.date===ds)events.push({type:'mktgevent',label:e.title,color:tagColor(e.color).c,id:e.id});
+  }
+  if(calFilter==='holiday'){
+    return events.filter(e=>{
+      if(e.type==='mktgevent')return false;
+      const t=trips.find(x=>x.id===e.id);
+      return t&&tripOverlapsHoliday(t);
+    });
   }
   return calFilter==='all'?events:events.filter(e=>CAL_GROUP[e.type]===calFilter);
 }
@@ -2500,7 +2547,10 @@ function renderCal(){
     const {segs,laneCount}=weekBars(week.map(c=>c.ds));
     week.forEach((c,col)=>{
       const isToday=c.ds===todayStr;
-      const numH=isToday?`<span class="cal-today-num">${c.d}</span>`:`${c.d}`;
+      const hol=isHoliday(c.ds);
+      const holName=hol?getHolidayName(c.ds):'';
+      const holTag=hol?`<span class="cal-holiday-tag">${esc(holName)}</span>`:'';
+      const numH=isToday?`<span class="cal-today-num">${c.d}</span>${holTag}`:`${c.d}${holTag}`;
       let barsH='';
       if(laneCount>0){
         barsH='<div class="cspan-bars">';
@@ -2510,7 +2560,7 @@ function renderCal(){
         }
         barsH+='</div>';
       }
-      html+=`<div class="cal-day${c.other?' other':''}${isToday?' today':''}" onclick="calDayClick(event,'${c.ds}')"><div class="cal-num">${numH}</div>${barsH}${renderCalEvs(getEventsForDate(c.ds),c.ds)}</div>`;
+      html+=`<div class="cal-day${c.other?' other':''}${isToday?' today':''}${hol?' holiday':''}" onclick="calDayClick(event,'${c.ds}')"><div class="cal-num">${numH}</div>${barsH}${renderCalEvs(getEventsForDate(c.ds),c.ds)}</div>`;
     });
   }
   grid.innerHTML=html;
