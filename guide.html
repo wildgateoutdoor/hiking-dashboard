@@ -209,18 +209,7 @@ async function load(){
   try{const first=!D;D=await api('me');ERR='';if(first&&D.pending&&!D.guide.phone)TAB='me'}
   catch(e){if(TOKEN){D=null;ERR=e.message;if(/停用/.test(e.message))setToken('')}}
   render();
-  if(D)loadFilled();
-}
-// 已經找到嚮導的團（還沒出發）：只讀團名、日期、人數與「有沒有嚮導」，不顯示是誰帶
-let FILLED=[];
-async function loadFilled(){
-  try{
-    const rows=(await (await fetch(SB_URL+'/functions/v1/trips-api',{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY},body:JSON.stringify({action:'public:filled'})})).json()).trips;
-    if(!Array.isArray(rows))return;
-    const skip=new Set([...(D.recruit||[]).map(t=>t.id),...D.shifts.map(x=>x.trip&&x.trip.id)]);
-    FILLED=rows.filter(t=>!skip.has(t.id));
-    if(TAB==='avail')render();
-  }catch(e){console.warn('filled trips',e)}
+  if(D&&TAB==='avail')render();
 }
 async function refresh(msg){await load();if(msg)toast(msg)}
 
@@ -267,7 +256,7 @@ function render(){
   const pend=D.shifts.filter(s=>s.status==='assigned'&&s.trip.date&&(s.trip.dateEnd||s.trip.date)>=D.today).length;
   const certWarn=D.certs.filter(c=>c.expires_on&&daysLeft(c.expires_on)<=60).length;
   const rej=D.claims.filter(c=>c.status==='rejected').length;
-  const tabs=[['shift','排班',pend],['avail','可出團日',D.pending?0:(D.recruit||[]).filter(t=>!t.applied).length],['claim','報帳',rej],['me','我的資料',certWarn]];
+  const tabs=[['shift','排班',pend],['avail','可出團日',0],['claim','報帳',rej],['me','我的資料',certWarn]];
   app.innerHTML=`<div class="top"><img src="images/logo-wide.png" alt="" onerror="this.remove()"><h1>出團夥伴專區</h1><span class="who">${esc(D.guide.name)}</span></div>
     <main id="main">${D.pending&&(TAB==='shift'||TAB==='claim')?welcomeHTML():`${D.pending?`<div class="note-box ok welcome"><b>歡迎加入入野門！</b>填好「我的資料」後請告知入野門工作人員，確認身分後就會為您開通排班與報帳。</div>`:''}${{shift:shiftHTML,avail:availHTML,claim:claimsHTML,me:meHTML}[TAB]()}`}</main>
     <nav class="tabs">${tabs.map(([k,l,n])=>`<button class="${TAB===k?'on':''}" onclick="setTab('${k}')">${ICON[k]}<span>${l}</span>${n?`<span class="dot">${n}</span>`:''}</button>`).join('')}</nav>`;
@@ -284,7 +273,7 @@ function welcomeHTML(){
     <button class="btn p block" onclick="setTab('me')">前往填寫我的資料</button>
   </div>`;
 }
-function setTab(t){if(TAB==='avail'&&t!=='avail'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定離開？'))return;if(t!=='avail')AV_DIRTY={};TAB=t;try{localStorage.setItem('gd-tab',t)}catch{}render();scrollTo(0,0)}
+function setTab(t){if(TAB==='avail'&&t!=='avail'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定離開？'))return;if(t!=='avail')AV_DIRTY={};TAB=t;try{localStorage.setItem('gd-tab',t)}catch{};render();scrollTo(0,0)}
 function openView(v){VIEW=v;render();scrollTo(0,0)}
 function closeView(){VIEW=null;render();scrollTo(0,0)}
 function subTop(title){return`<div class="top"><button class="back" onclick="closeView()" aria-label="返回">‹</button><h1>${esc(title)}</h1></div>`}
@@ -326,57 +315,8 @@ async function replyShift(id,status){
 let AV_MONTH=0,AV_DIRTY={};
 function availMap(){const m={};D.availability.forEach(a=>m[a.day]=a.status);Object.assign(m,AV_DIRTY);return m}
 function shiftDays(){const s=new Set();D.shifts.filter(x=>x.status!=='declined'&&x.trip.date).forEach(x=>{for(let d=pd(x.trip.date),e=pd(x.trip.dateEnd||x.trip.date);d<=e;d.setDate(d.getDate()+1))s.add(ymd(d))});return s}
-let AV_MODE=null,REC_DAY='';
-function fillDays(){const m={};FILLED.forEach(t=>{for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))(m[ymd(d)]=m[ymd(d)]||[]).push(t)});return m}
-function recDays(){const m={};(D.recruit||[]).forEach(t=>{for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))(m[ymd(d)]=m[ymd(d)]||[]).push(t)});return m}
-function tripFits(t){const am=availMap();for(let d=pd(t.date),e=pd(t.dateEnd||t.date);d<=e;d.setDate(d.getDate()+1))if(am[ymd(d)]!=='ok')return false;return true}
 function availHTML(){
-  const R=D.recruit||[];if(!AV_MODE)AV_MODE=R.length?'rec':'free';
-  return`<h2>可出團日</h2>
-    <div class="seg2"><button class="${AV_MODE==='rec'?'on':''}" onclick="setAvMode('rec')">徵嚮導的團${R.length?`（${R.length}）`:''}</button><button class="${AV_MODE==='free'?'on':''}" onclick="setAvMode('free')">填我的空檔</button></div>
-    ${AV_MODE==='rec'?recHTML():freeHTML()}`;
-}
-function setAvMode(m){if(AV_MODE==='free'&&m!=='free'&&Object.keys(AV_DIRTY).length&&!confirm('可出團日期還沒儲存，確定切換？'))return;if(m!=='free')AV_DIRTY={};AV_MODE=m;REC_DAY='';render()}
-function recHTML(){
-  const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
-  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
-  const rd=recDays(),fdm=fillDays();
-  let cells=DAYS.split('').map(w=>`<div class="cal-w">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
-  for(let i=1;i<=dim;i++){
-    const k=ymd(new Date(first.getFullYear(),first.getMonth(),i)),ts=rd[k]||[],past=k<D.today;
-    const ap=ts.length&&ts.every(t=>t.applied),fs=fdm[k]||[],all=ts.length+fs.length;
-    cells+=`<button class="cal-d ${past?'past':''} ${ts.length?'rec':fs.length?'fill':''} ${ap?'ap':''} ${REC_DAY===k?'sel':''}" ${past||!all?'disabled':''} onclick="pickRecDay('${k}')">${i}<span class="mk nm">${all>1?all+' 團':ts.length?esc(ts[0].name):fs.length?esc(fs[0].name):''}</span></button>`;
-  }
-  const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  const list=REC_DAY?(rd[REC_DAY]||[]):(D.recruit||[]);
-  const flist=REC_DAY?(fdm[REC_DAY]||[]):FILLED;
-  return`<p class="hint" style="margin:0 4px 10px">標黃色的日子有團在徵嚮導，點日期可以只看那天的團。想帶的團按「我想帶這團」，入野門會再跟你確認。</p>
-    <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
-      <div class="cal-g">${cells}</div>
-      <div class="legend"><span><i style="background:#fbf1d3;border-color:#ecd38a"></i>徵嚮導中</span><span><i style="background:var(--mist);border-color:#bfd0b0"></i>已報名</span><span><i style="background:#eceae4;border-color:#d6d2c8"></i>已找到嚮導</span></div>
-    </div>
-    <h2>${REC_DAY?`${esc(fd(REC_DAY))} 的團 <small><a href="#" onclick="pickRecDay('');return false">看全部</a></small>`:'徵嚮導中的團'}</h2>
-    ${D.pending&&list.length?'<div class="note-box welcome" style="margin-bottom:10px">入野門確認你的嚮導資料後，就可以報名帶團。</div>':''}
-    ${list.length?list.map(recCard).join(''):REC_DAY?'':`<div class="card empty">目前沒有在徵嚮導的團。可以到「填我的空檔」標記能帶團的日子，方便入野門安排。</div>`}
-    ${flist.length?`<h2>${REC_DAY?'這天已找到嚮導的團':'已找到嚮導的團'}</h2>${flist.map(fillCard).join('')}`:''}`;
-}
-function recCard(t){
-  const n=Math.round((pd(t.dateEnd||t.date)-pd(t.date))/864e5)+1;
-  return`<div class="card rec-card"><div class="row">${t.applied?'<span class="pill ok">已報名</span>':'<span class="pill wait">徵嚮導</span>'}<span class="muted">${n} 天${t.capacity?`・報名 ${t.registered}/${t.capacity} 人`:''}</span></div>
-    <h3 style="margin-top:6px">${esc(t.name)}</h3><div class="meta">${esc(fr(t.date,t.dateEnd))}・${daysLeft(t.date)>0?daysLeft(t.date)+' 天後出發':'今天出發'}</div>
-    ${tripFits(t)?'<div class="rec-fit">✓ 這幾天你都標了「可以」</div>':''}
-    <div class="acts">${t.applied?`<button class="btn" onclick="applyTrip(${js(t.id)},false,this)">取消報名</button>`:`<button class="btn p" ${D.pending?'disabled':''} onclick="applyTrip(${js(t.id)},true,this)">我想帶這團</button>`}</div></div>`;
-}
-function fillCard(t){
-  const n=Math.round((pd(t.dateEnd||t.date)-pd(t.date))/864e5)+1;
-  return`<div class="card rec-card fill-card"><div class="row"><span class="pill">已有嚮導</span><span class="muted">${n} 天${t.capacity?`・報名 ${t.registered||0}/${t.capacity} 人`:''}</span></div>
-    <h3 style="margin-top:6px">${esc(t.name)}</h3><div class="meta">${esc(fr(t.date,t.dateEnd))}・${daysLeft(t.date)>0?daysLeft(t.date)+' 天後出發':'今天出發'}</div></div>`;
-}
-function pickRecDay(k){REC_DAY=REC_DAY===k?'':k;render()}
-async function applyTrip(id,on,b){
-  if(!on&&!confirm('確定取消報名這團？'))return;
-  b.disabled=true;
-  try{await api('me:apply',{trip_id:id,on});await refresh(on?'已報名，入野門會再跟你確認':'已取消報名')}catch(e){b.disabled=false;toast(e.message)}
+  return`<h2>可出團日</h2>${freeHTML()}`;
 }
 function freeHTML(){
   const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
@@ -389,7 +329,7 @@ function freeHTML(){
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後會幫你找出整團日期都在你空檔內的徵嚮導團。</p>
+  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後入野門就能看到你的空檔，方便安排排班。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
       <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
@@ -408,9 +348,7 @@ function fillMonth(v){
 }
 async function saveAvail(b){
   b.disabled=true;
-  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await load();
-    const n=(D.recruit||[]).filter(t=>!t.applied&&tripFits(t)).length;
-    if(n){AV_MODE='rec';REC_DAY='';render()}toast(n?`已儲存，符合你空檔的徵嚮導團有 ${n} 團`:'已儲存')}
+  try{await api('me:avail',{days:Object.entries(AV_DIRTY).map(([day,status])=>({day,status}))});AV_DIRTY={};await load();render();toast('已儲存')}
   catch(e){b.disabled=false;toast(e.message)}
 }
 
