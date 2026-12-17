@@ -1725,7 +1725,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
     <div class="hdr-sub" id="date-line"></div>
   </div>
 
-  <div id="view-list">
+  <div id="view-list" style="display:none">
     <div class="qt-page-h"><h3>團務列表</h3><span>報名人數、狀態在這裡改，會同步到收支、日曆與戰情室</span></div>
     <div class="qt-shell">
       <aside class="qt-nav" id="tl-nav"></aside>
@@ -2330,7 +2330,7 @@ const MKTG_KINDS=[
 function mktgKind(key){return MKTG_KINDS.find(k=>k.key===key)||null}
 function tagColor(key){return TAG_COLORS.find(x=>x.key===key)||TAG_COLORS[0]}
 let editId=null,sortKey='date',sortDir='asc',filter='all';
-let viewMode='schedule',calYear,calMonth,calFilter='all';
+let viewMode='list',calYear,calMonth,calFilter='all';
 const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'},{key:'holiday',label:'國定連假'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
 
@@ -2661,10 +2661,12 @@ function jumpToCard(tripId){
 
 function renderReminders(){
   const btns=document.querySelectorAll('#reminder-toggle button');
+  if(!btns.length)return;
   btns[0].classList.toggle('on',reminderMode==='time');
   btns[1].classList.toggle('on',reminderMode==='task');
   if(btns[2])btns[2].classList.toggle('on',reminderMode==='mktg');
   const sfEl=document.getElementById('sched-subfilter');
+  if(!sfEl)return;
   if(reminderMode==='time'){
     const twOpts=[{key:'7',label:'7天'},{key:'14',label:'14天'},{key:'all',label:'全部'}];
     sfEl.innerHTML=twOpts.map(o=>`<button class="chip${timeWindowFilter===o.key?' on':''}" onclick="setTimeWindow('${o.key}')">${o.label}</button>`).join('');
@@ -2694,6 +2696,7 @@ function taskDueLabel(t,tr){
 }
 function renderTimeReminders(){
   const container=document.getElementById('reminder-container');
+  if(!container)return;
   const now=today();
   const useAll=timeWindowFilter==='all';
   const winDays=timeWindowFilter==='7'?6:13;
@@ -2806,6 +2809,7 @@ function renderTimeReminders(){
 
 function renderTaskReminders(){
   const container=document.getElementById('reminder-container');
+  if(!container)return;
   const futureTrips=trips.filter(t=>daysUntil(t.date)>=0);
   const sf=scheduleSubFilter;
   const sections=[];
@@ -2901,6 +2905,7 @@ function renderTaskReminderCard(t,reasons){
 
 function renderMktgReminders(){
   const container=document.getElementById('reminder-container');
+  if(!container)return;
   const items=getMarketingItems();
   let html='';
   if(items.length>0){
@@ -5647,7 +5652,7 @@ function enterApp(){
   const g=document.getElementById('login-gate');if(g)g.hidden=true;
   if(appStarted)return;appStarted=true;
   loadTaskReminders();initCal();render();initDB();
-  try{const sv=localStorage.getItem('hk-view');if(sv&&VIEW_IDS.includes(sv))setView(sv)}catch{}
+  try{const sv=localStorage.getItem('hk-view');setView(sv&&VIEW_IDS.includes(sv)?sv:'list')}catch{setView('list')}
 }
 function logout(){try{localStorage.removeItem('hk-auth');localStorage.removeItem('hk-admin-pw');localStorage.removeItem('hk-dash-pw')}catch{}location.reload()}
 
