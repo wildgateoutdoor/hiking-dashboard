@@ -4708,7 +4708,7 @@ function gdShiftHTML(){
       const ds=gdTripDays(t),okAll=ds.length&&ds.every(d=>am[g.id+'|'+d]==='ok');const w=gdWarnings(g,t,am,sm);
       return{g,free:okAll&&!w.length,rank:applied.has(g.id)?-1:w.length?2:okAll?0:1,label:`${applied.has(g.id)?'🙋 ':''}${g.name}${g.level?'・'+g.level:''}${g.photo_ok?'・📷':''}　${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`,
         hint:`${applied.has(g.id)?'🙋 報名想帶・':''}${g.level?g.level+'・':''}${w.length?'⚠️ '+w.join('、'):okAll?'✓ 這幾天可以':'沒填這幾天的空檔'}`};
-    }).sort((a,b)=>a.rank-b.rank||a.g.name.localeCompare(b.g.name));
+    }).filter(x=>x.rank!==1).sort((a,b)=>a.rank-b.rank||a.g.name.localeCompare(b.g.name));
     const chips=ss.map(s=>{const g=gdGuide(s.guide_id)||{id:s.guide_id,name:'（已刪除）'};const w=s.status==='declined'?[]:gdWarnings(g,t,am,sm);
       return`<div class="gd-chip ${s.status}">
         <select class="qt-select sm" onchange="gdShiftUpd('${s.id}',{role:this.value})" title="角色">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===s.role?'selected':''}>${v}</option>`).join('')}</select>
