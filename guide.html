@@ -329,11 +329,21 @@ function freeHTML(){
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填。儲存後入野門就能看到你的空檔，方便安排排班。</p>
+  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填，或用下方日期欄位快速填入。儲存後入野門就能看到你的空檔，方便安排排班。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
       <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
       <div class="acts"><button class="btn" onclick="fillMonth('ok')">本月剩下的都可以</button><button class="btn" onclick="fillMonth('')">清除本月</button></div>
+    </div>
+    <div class="card" style="margin-top:12px;padding:14px 16px">
+      <b style="font-size:13px">快速填入有空日期</b>
+      <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap">
+        <input type="date" id="av-from" min="${D.today}" style="flex:1;min-width:120px;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);font:13px var(--font)">
+        <span style="color:var(--muted);font-size:13px">～</span>
+        <input type="date" id="av-to" min="${D.today}" style="flex:1;min-width:120px;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);font:13px var(--font)">
+        <button class="btn p" onclick="fillRange('ok')" style="white-space:nowrap">標為可以</button>
+        <button class="btn" onclick="fillRange('no')" style="white-space:nowrap">標為不行</button>
+      </div>
     </div>
     ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
 }
@@ -345,6 +355,16 @@ function fillMonth(v){
   const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();const am=availMap();
   for(let i=1;i<=dim;i++){const k=ymd(new Date(first.getFullYear(),first.getMonth(),i));if(k<D.today)continue;if(v==='ok'&&am[k]==='no')continue;setDay(k,v)}
   render();
+}
+function fillRange(v){
+  const f=document.getElementById('av-from').value,t=document.getElementById('av-to').value;
+  if(!f){toast('請選擇開始日期');return}
+  const end=t||f;
+  if(end<f){toast('結束日期不能早於開始日期');return}
+  if(f<D.today){toast('不能選過去的日期');return}
+  let count=0;
+  for(let d=pd(f);ymd(d)<=end;d.setDate(d.getDate()+1)){setDay(ymd(d),v);count++}
+  render();toast(`已標記 ${count} 天為「${v==='ok'?'可以':'不行'}」，記得按儲存`);
 }
 async function saveAvail(b){
   b.disabled=true;
