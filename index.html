@@ -4850,6 +4850,8 @@ function gdClaimsHTML(){
       <div class="qt-stat"><div class="qt-stat-l">本月已付款</div><div class="qt-stat-v">${gdMoney(paidM.reduce((a,c)=>a+Number(c.total),0))}</div><div class="qt-stat-s">${paidM.length} 張</div></div>
       <div class="qt-stat"><div class="qt-stat-l">新報帳寄信通知</div><div class="qt-stat-v gd-mail">${gdData.mail?`<span class="qt-pill ok">${QI.ok}已設定</span>`:'<span class="qt-pill bad">未設定</span>'}</div>
         <div class="qt-stat-s">${gdData.mail?'<a href="#" onclick="event.preventDefault();gdAct(\'admin:testMail\',{},\'測試信已寄出\')">寄測試信</a>':'與許願池共用設定，見 GUIDE_SETUP.md'}</div></div>
+      <div class="qt-stat"><div class="qt-stat-l">每週提醒嚮導</div><div class="qt-stat-v"><span class="qt-pill ok">${QI.ok}每週一 8:00</span></div>
+        <div class="qt-stat-s"><a href="#" onclick="event.preventDefault();gdWeeklyRemind()">立即寄送提醒</a></div></div>
     </div>
     <div class="qt-tabs">${tabs}</div>
     <div class="qt-card">
@@ -4915,6 +4917,7 @@ async function gdPayMany(){
   const r=await gdAct('admin:payMany',{ids:[...gdSel],paid_on:d.trim(),paid_note:n.trim()});
   if(r){toast(`已標記 ${r.count} 張為已付款`);gdSel.clear();renderGuides()}
 }
+async function gdWeeklyRemind(){if(!confirm('確定要立即寄送每週提醒信給所有嚮導？'))return;try{const r=await gdApi('admin:weeklyRemind',{});toast(`已寄出 ${r.sent||0} 封提醒信${r.failed?' ('+r.failed+' 封失敗)':''}`)}catch(e){toast(e.message)}}
 function gdExportClaims(){
   const list=gdClaimsFiltered();if(!list.length)return toast('沒有資料');
   const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
