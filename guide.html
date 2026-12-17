@@ -294,7 +294,8 @@ function shiftCard(s){
     ${s.status==='declined'&&s.guide_note?`<div class="note-box">無法出團原因：${esc(s.guide_note)}</div>`:''}
     ${future&&s.status==='assigned'&&s.respond_by?(()=>{const late=new Date(s.respond_by)<new Date();return`<div class="note-box${late?'':' due'}">${late?'已超過回覆期限，請盡快回覆或聯絡入野門':`請在 <b>${esc(dueText(s.respond_by))}</b> 前回覆`}</div>`})():''}
     ${future?(s.status==='assigned'?`<div class="acts"><button class="btn d" onclick="replyShift('${s.id}','declined')">無法出團</button><button class="btn p" onclick="replyShift('${s.id}','confirmed')">可以出團</button></div>`
-      :`<div class="acts"><button class="btn" onclick="replyShift('${s.id}','${s.status==='confirmed'?'declined':'confirmed'}')">改成「${s.status==='confirmed'?'無法出團':'可以出團'}」</button></div>`):''}
+      :s.status==='declined'?`<div class="acts"><button class="btn" onclick="replyShift('${s.id}','confirmed')">改成「可以出團」</button></div>`
+      :`<div class="note-box" style="background:#f5f5f0;color:#555;font-size:13px;line-height:1.6">若無法出團，請自行尋找接替的嚮導，<br>並主動聯繫<b>官方 LINE</b> 通知更換。</div>`):''}
   </div>`;
 }
 function shiftHTML(){
