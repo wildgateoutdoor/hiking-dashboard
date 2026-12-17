@@ -1624,10 +1624,9 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
       <div class="nav-dropdown">
         <button class="nav-cat on" data-cat="trip">團務管理</button>
         <div class="nav-drop-menu">
-          <button class="nav-drop-item on" data-view="schedule" onclick="setView('schedule')">時程提醒</button>
-          <button class="nav-drop-item" data-view="list" onclick="setView('list')">團務列表</button>
+          <button class="nav-drop-item on" data-view="list" onclick="setView('list')">團務列表</button>
           <button class="nav-drop-item" data-view="calendar" onclick="setView('calendar')">日曆總覽</button>
-          <button class="nav-drop-item" onclick="openSettings()">團務規則設定</button>
+          <button class="nav-drop-item" data-view="settings" onclick="setView('settings')">團務規則設定</button>
         </div>
       </div>
       <div class="nav-dropdown">
@@ -1690,10 +1689,9 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
     <div class="nav-mob-cat">戰情室</div>
     <button class="nav-mob-link" id="mob-dash" onclick="setView('dash');closeMobileMenu()">入野門戰情室</button>
     <div class="nav-mob-cat">團務管理</div>
-    <button class="nav-mob-link on" id="mob-schedule" onclick="setView('schedule');closeMobileMenu()">時程提醒</button>
-    <button class="nav-mob-link" id="mob-list" onclick="setView('list');closeMobileMenu()">團務列表</button>
+    <button class="nav-mob-link on" id="mob-list" onclick="setView('list');closeMobileMenu()">團務列表</button>
     <button class="nav-mob-link" id="mob-cal" onclick="setView('calendar');closeMobileMenu()">日曆總覽</button>
-    <button class="nav-mob-link" onclick="openSettings();closeMobileMenu()">團務規則設定</button>
+    <button class="nav-mob-link" id="mob-settings" onclick="setView('settings');closeMobileMenu()">團務規則設定</button>
     <div class="nav-mob-cat">行銷管理</div>
     <button class="nav-mob-link" id="mob-mktg" onclick="setView('mktgview');closeMobileMenu()">行銷列表</button>
     <div class="nav-mob-cat">帳務管理</div>
@@ -1727,17 +1725,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
     <div class="hdr-sub" id="date-line"></div>
   </div>
 
-  <div id="view-schedule">
-    <div class="reminder-toggle" id="reminder-toggle">
-      <button class="on" onclick="setReminderMode('time')">時間分類</button>
-      <button onclick="setReminderMode('task')">團務分類</button>
-      <button onclick="setReminderMode('mktg')">行銷重點</button>
-    </div>
-    <div class="sched-subfilter" id="sched-subfilter"></div>
-    <div id="reminder-container"></div>
-  </div>
-
-  <div id="view-list" style="display:none">
+  <div id="view-list">
     <div class="qt-page-h"><h3>團務列表</h3><span>報名人數、狀態在這裡改，會同步到收支、日曆與戰情室</span></div>
     <div class="qt-shell">
       <aside class="qt-nav" id="tl-nav"></aside>
@@ -1773,6 +1761,29 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div class="qt-pager-row"><span class="qt-count" id="tl-count"></span></div>
         </div>
       </section>
+    </div>
+  </div>
+
+  <div id="view-settings" style="display:none">
+    <div class="qt-page-h"><h3>團務規則設定</h3><span>管理各項團務規則</span></div>
+    <div class="qt-card" style="padding:20px">
+      <div class="stab-row">
+        <div class="stab-group active" data-group="ops">
+          <button class="stab on" data-tab="deadline" onclick="switchTab('deadline')">報名截止</button>
+          <button class="stab" data-tab="apply" onclick="switchTab('apply')">申請截止</button>
+          <button class="stab" data-tab="lodge" onclick="switchTab('lodge')">住宿預訂</button>
+          <button class="stab" data-tab="meal" onclick="switchTab('meal')">餐食預定</button>
+          <button class="stab" data-tab="taskrem" onclick="switchTab('taskrem')">團務提醒</button>
+        </div>
+        <div class="stab-group inactive" data-group="mktg">
+          <button class="stab" data-tab="mktg" onclick="switchTab('mktg')">行銷宣傳</button>
+        </div>
+        <div class="stab-group inactive" data-group="finance">
+          <button class="stab" data-tab="mingroup" onclick="switchTab('mingroup')">最低成團</button>
+          <button class="stab" data-tab="equip" onclick="switchTab('equip')">裝備費用</button>
+          <button class="stab" data-tab="porter" onclick="switchTab('porter')">代揹費用</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -3417,6 +3428,7 @@ function showItemPopup(evt,kind,id){
       +`<div class="cal-popup-item"><b>報名狀況</b><span>${t.registered||0} / ${t.capacity||0} 人</span></div>`
       +`<div class="cal-popup-item"><b>嚮導</b><span>${t.guide?esc(t.guide):'—'}</span></div>`;
     if(t.notes)html+=`<div class="cal-popup-item"><b>備註</b><span>${esc(t.notes)}</span></div>`;
+    html+=`<div style="margin-top:10px;text-align:right"><button class="btn btn-p" style="font-size:12px;padding:4px 12px" onclick="event.stopPropagation();document.getElementById('cal-popup').style.display='none';setView('list');setTimeout(()=>{const el=document.querySelector('[data-trip-id=\\'${t.id}\\']');if(el){el.scrollIntoView({behavior:'smooth',block:'center'});el.style.outline='2px solid var(--accent)';setTimeout(()=>el.style.outline='',2000)}},100)">前往團務列表</button></div>`;
   }
   popup.innerHTML=html;popup.style.display='block';
   positionPopup(evt,popup);
@@ -4438,23 +4450,25 @@ function quoteDel(id){
 // 版面沿用報價系統（qt-*）：左側導覽＋嚮導清單，右側內容
 const GUIDE_API=SB_URL+'/functions/v1/guide-api';
 const GUIDE_SITE='https://admin.wildgateoutdoor.com/guide.html';
-// 這團要不要找嚮導：團務列表「嚮導」欄的按鈕設定（needGuide）；舊資料有填嚮導名字的視為要找；已經有排班的一律列入
-// 排班只列出：按了「找嚮導」的團、已經有嚮導的團（團務填了嚮導名字，或在排班系統排了嚮導）
+// 這團要不要徵嚮導：團務列表「嚮導」欄的按鈕設定（needGuide）；舊資料有填嚮導名字的視為要找；已經有排班的一律列入
+// 排班只列出：按了「徵嚮導」的團、已經有嚮導的團（團務填了嚮導名字，或在排班系統排了嚮導）
 const tripHasGuideName=t=>!!String(t.guide||'').trim();
 function tripNeedsGuide(t){if(t.needGuide===true||tripHasGuideName(t))return true;try{return!!gdData&&gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')}catch{return false}}
 function setNeedGuide(id,on){
   const t=trips.find(x=>x.id===id);if(!t)return;
   if(!on){let n=0;try{n=gdData?gdData.shifts.filter(s=>s.trip_id===id&&s.status!=='declined').length:0}catch{}
-    if(n){alert(`這團已經排了 ${n} 位嚮導，請先到「嚮導管理 → 排班」把嚮導移除，再取消找嚮導。`);return}
-    if(!confirm(`「${t.name}」不需要找嚮導了？\n取消後排班系統就不會列出這團。`))return}
-  store.upd(id,{needGuide:on});toast(on?'已加入排班，可以到「嚮導管理 → 排班」安排嚮導':'已取消找嚮導');
+    if(n){alert(`這團已經排了 ${n} 位嚮導，請先到「嚮導管理 → 排班」把嚮導移除，再取消徵嚮導。`);return}
+    if(!confirm(`「${t.name}」不需要徵嚮導了？\n取消後排班系統就不會列出這團。`))return}
+  store.upd(id,{needGuide:on});
+  if(on){toast('已加入排班，前往排班日曆安排嚮導');setTimeout(()=>gdOpenShiftFor(id),200)}
+  else toast('已取消徵嚮導');
 }
 function gdOpenShiftFor(id){const t=trips.find(x=>x.id===id);if(t&&t.date){const d=parseD(t.date),n=today();gdMonth=(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth()}openGuides('shift')}
 // 台灣常見證照（和 guide.html 的 CERT_NAMES 相同）
 const GD_CERT_NAMES=['山域嚮導證（郊山／健行）', '山域嚮導證（中級山）', '山域嚮導證（高山）', '高山嚮導證', '健行嚮導證', '登山教練證', '登山領隊證', '無痕山林（LNT）教師', '山難搜救訓練', '繩索救援技術（Rope Rescue）', '運動攀登教練證', '攀岩指導員證', '攀樹師證照', '溯溪嚮導證', '溯溪教練證', '激流救援技術員（SRT）', '激流救生員', '救生員證', '開放水域救生員證', '獨木舟教練證', '獨木舟指導員證', 'SUP 立式划槳教練證', '浮潛教練證', '潛水證照（OW／AOW）', '潛水教練證', '動力小船駕駛執照', 'WFR 野外急救技術員', 'WFA 野外急救員', 'WAFA 進階野外急救員', 'EMT-1 初級救護技術員', 'EMT-2 中級救護技術員', '紅十字會急救員證', 'CPR＋AED 證書', '職場急救人員證', '高山症與野外醫學訓練', '導遊執照（華語）', '導遊執照（外語）', '領隊執照（華語）', '領隊執照（外語）', '職業小客車駕駛執照', '職業大客車駕駛執照'];
 const GD_ROLE={lead:'領隊',assist:'協作',trainee:'實習'};
 const GD_ROLE_ORDER={lead:0,assist:1,trainee:2};
-const GD_SHIFT_ST={assigned:['待回覆','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
+const GD_SHIFT_ST={assigned:['待確認','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
 const GD_CLAIM_ST={pending:['待審核','warn'],approved:['已核准','info'],paid:['已付款','ok'],rejected:['已退回','bad']};
 const GI={
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
@@ -4516,11 +4530,15 @@ const gdPill=([l,c])=>`<span class="qt-pill ${c}">${l}</span>`;
 // 排班回覆期限
 const gdLate=s=>s.status==='assigned'&&s.respond_by&&new Date(s.respond_by)<new Date();
 function gdDueTxt(iso){const d=new Date(iso);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
-function gdDuePill(s){if(!s.respond_by)return'';return gdLate(s)?'<span class="qt-pill bad">⏰ 逾期未回覆</span>':`<span class="qt-pill info">${gdDueTxt(s.respond_by)} 前回覆</span>`}
+function gdDuePill(s){if(!s.respond_by)return'';return gdLate(s)?'<span class="qt-pill bad">⏰ 逾期未確認</span>':`<span class="qt-pill info">${gdDueTxt(s.respond_by)} 前確認</span>`}
 async function gdRemind(id){
   const s=gdData.shifts.find(x=>x.id===id);if(!s)return;
-  if(!confirm(`再寄一次通知信給 ${gdName(s.guide_id)}？回覆期限會重新算 2 天。`))return;
-  const r=await gdAct('admin:remind',{id});if(r)toast(r.mailed?'已再寄通知信，回覆期限延到 2 天後':'通知信沒寄出（請確認寄信設定），回覆期限已延到 2 天後，請用 LINE 通知嚮導');
+  if(!confirm(`再寄一次通知信給 ${gdName(s.guide_id)}？確認期限會重新算 1 天。`))return;
+  const r=await gdAct('admin:remind',{id});if(r)toast(r.mailed?'已再寄通知信，確認期限延到 1 天後':'通知信沒寄出（請確認寄信設定），確認期限已延到 1 天後，請用 LINE 通知嚮導');
+}
+async function gdWeeklyRemind(){
+  if(!confirm('立即寄提醒信給所有啟用中的嚮導，提醒他們更新可排班時間？'))return;
+  const r=await gdAct('admin:weeklyRemind',{});if(r)toast(`已寄出 ${r.sent} 封提醒信${r.failed?`（${r.failed} 封失敗）`:''}`);
 }
 function gdTripDays(t){const out=[];if(!t||!t.date)return out;for(let d=parseD(t.date),e=parseD(t.dateEnd||t.date);d<=e&&out.length<40;d.setDate(d.getDate()+1))out.push(dateStr(d));return out}
 function gdCertState(c,ref){
@@ -4638,8 +4656,8 @@ function gdDayPick(d){
   document.getElementById('gd-day-title').textContent=`${x.getMonth()+1}/${x.getDate()}（${DAYS[x.getDay()]}）誰有空`;
   const tripH=dt.length?dt.map(t=>{const ss=live(t);const lg=ss.length?[]:gdLegacy(t);
     return`<div class="gd-day-trip"><b>${esc(t.name)}</b><span class="qt-sub">${esc(gdDateRange(t.date,t.dateEnd))}</span>
-      ${ss.length?ss.map(s=>`<span class="qt-pill ${s.status==='confirmed'?'ok':gdLate(s)?'bad':'warn'}">${esc(gdName(s.guide_id))}・${s.status==='confirmed'?'已確認':gdLate(s)?'逾期未回覆':'待回覆'}</span>`).join(''):lg.length?`<span class="qt-pill ok">${esc(lg.join('、'))}</span>`:'<span class="qt-pill bad">還沒排嚮導</span>'}
-      <span class="gd-day-acts"><button class="qt-btn sm" onclick="hideOv('ov-gd-day');gdCalPick('${t.id}')">到排班</button></span></div>`}).join(''):'<div class="qt-sub">這天沒有要找嚮導的團。在團務列表按「＋ 找嚮導」，團就會出現在這裡。</div>';
+      ${ss.length?ss.map(s=>`<span class="qt-pill ${s.status==='confirmed'?'ok':gdLate(s)?'bad':'warn'}">${esc(gdName(s.guide_id))}・${s.status==='confirmed'?'已確認':gdLate(s)?'逾期未回覆':'待確認'}</span>`).join(''):lg.length?`<span class="qt-pill ok">${esc(lg.join('、'))}</span>`:'<span class="qt-pill bad">還沒排嚮導</span>'}
+      <span class="gd-day-acts"><button class="qt-btn sm" onclick="hideOv('ov-gd-day');gdCalPick('${t.id}')">到排班</button></span></div>`}).join(''):'<div class="qt-sub">這天沒有要徵嚮導的團。在團務列表按「＋ 徵嚮導」，團就會出現在這裡。</div>';
   const rowH=(g,note)=>{
     const btns=past?'':dt.filter(t=>!gdData.shifts.some(s=>s.trip_id===t.id&&s.guide_id===g.id)).map(t=>{
       const w=gdWarnings(g,t,am,sm),days=gdTripDays(t),all=days.every(k=>am[g.id+'|'+k]==='ok');
@@ -4659,7 +4677,7 @@ function gdDayPick(d){
 }
 async function gdDayAssign(d,tid,gid,role){
   const t=trips.find(x=>x.id===tid),w=gdWarnings(gdGuide(gid),t,gdAvailMap(),gdShiftDays());
-  if(!confirm(`把 ${gdName(gid)} 排入「${t.name}」（${GD_ROLE[role]}）？\n${w.length?'⚠️ '+w.join('、')+'\n':''}會寄信請他 2 天內到出團夥伴專區回覆。`))return;
+  if(!confirm(`把 ${gdName(gid)} 排入「${t.name}」（${GD_ROLE[role]}）？\n${w.length?'⚠️ '+w.join('、')+'\n':''}會寄信請他 1 天內到出團夥伴專區確認。`))return;
   await gdShiftChanged(tid,'admin:assign',{trip_id:tid,guide_id:gid,role});gdDayPick(d);
 }
 function gdCalPick(id){gdSetShiftView('list');setTimeout(()=>{const el=document.getElementById('gd-trip-'+id);if(!el)return;el.scrollIntoView({behavior:'smooth',block:'center'});el.classList.add('flash');setTimeout(()=>el.classList.remove('flash'),1600)},30)}
@@ -4689,10 +4707,10 @@ function gdShiftHTML(){
     const chips=ss.map(s=>{const g=gdGuide(s.guide_id)||{id:s.guide_id,name:'（已刪除）'};const w=s.status==='declined'?[]:gdWarnings(g,t,am,sm);
       return`<div class="gd-chip ${s.status}">
         <select class="qt-select sm" onchange="gdShiftUpd('${s.id}',{role:this.value})" title="角色">${Object.entries(GD_ROLE).map(([k,v])=>`<option value="${k}" ${k===s.role?'selected':''}>${v}</option>`).join('')}</select>
-        <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}${s.status==='assigned'&&!past?gdDuePill(s)+`<button class="qt-icon" title="再寄一次通知信，回覆期限重新算 2 天" onclick="gdRemind('${s.id}')">${GI.mail}</button>`:''}
+        <button class="gd-chip-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</button>${gdPill(GD_SHIFT_ST[s.status])}${s.status==='assigned'&&!past?gdDuePill(s)+`<button class="qt-icon" title="再寄一次通知信，確認期限重新算 1 天" onclick="gdRemind('${s.id}')">${GI.mail}</button>`:''}
         ${cand.length&&!past?`<input class="gd-swap" list="gd-cand-${t.id}" placeholder="換人…（打名字）" title="打名字找嚮導，選了就換（角色不變）" onchange="gdSwap('${s.id}',gdPickId(this.value),this)">`:''}
         ${w.map(x=>`<span class="qt-pill warn">⚠️ ${esc(x)}</span>`).join('')}${s.status==='declined'&&s.guide_note?`<span class="qt-sub gd-note">${esc(s.guide_note)}</span>`:''}
-        ${s.status!=='assigned'?`<button class="qt-icon" title="改回待回覆" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
+        ${s.status!=='assigned'?`<button class="qt-icon" title="改回待確認" onclick="gdShiftUpd('${s.id}',{status:'assigned'})">${GI.undo}</button>`:''}<button class="qt-icon del" title="移除" onclick="gdUnassign('${s.id}')">${GI.x}</button></div>`}).join('');
     const legacyChips=(past?[]:legacy).map((n,i)=>`<div class="gd-chip"><span class="gd-chip-name" style="padding-left:10px;cursor:default">${esc(n)}</span>
         ${cand.length?`<input class="gd-swap" list="gd-cand-${t.id}" placeholder="換人…（打名字）" title="打名字找嚮導，選了就換（會寄通知信）" onchange="gdLegacySwap('${t.id}',${i},gdPickId(this.value),this)">`:''}
         <button class="qt-icon del" title="移除" onclick="gdLegacyDel('${t.id}',${i})">${GI.x}</button></div>`).join('');
@@ -4721,19 +4739,20 @@ function gdShiftHTML(){
   return`<div class="qt-stats qt-stats4">
       <div class="qt-stat"><div class="qt-stat-l">本月活動</div><div class="qt-stat-v">${mTrips.length}</div><div class="qt-stat-s">倒團不列入</div></div>
       <div class="qt-stat${unstaffed?' key':''}"><div class="qt-stat-l">還沒排嚮導</div><div class="qt-stat-v${unstaffed?' exp':''}">${unstaffed}</div><div class="qt-stat-s">未出發的活動</div></div>
-      <div class="qt-stat"><div class="qt-stat-l">嚮導待回覆</div><div class="qt-stat-v">${waiting}</div><div class="qt-stat-s">&nbsp;</div></div>
+      <div class="qt-stat"><div class="qt-stat-l">嚮導待確認</div><div class="qt-stat-v">${waiting}</div><div class="qt-stat-s">&nbsp;</div></div>
       <div class="qt-stat"><div class="qt-stat-l">回覆無法出團</div><div class="qt-stat-v${declined?' exp':''}">${declined}</div><div class="qt-stat-s">需要重新安排</div></div>
     </div>
     <div class="qt-card">
       <div class="qt-card-h"><button class="qt-icon" title="上個月" onclick="gdSetMonth(-1)">${QI.back}</button><h4>${R.label}</h4><button class="qt-icon" title="下個月" onclick="gdSetMonth(1)">${QI.next}</button>
         ${gdMonth?`<button class="qt-btn sm" onclick="gdSetMonth(0)">回本月</button>`:''}<span class="qt-sp"></span><span class="qt-sub qt-hide-sm">${mTrips.length} 個活動</span>
         <div class="gd-seg"><button class="${gdShiftView==='cal'?'on':''}" onclick="gdSetShiftView('cal')">${GI.cal}日曆</button><button class="${gdShiftView==='list'?'on':''}" onclick="gdSetShiftView('list')">${GI.list}排班</button></div></div>
-      ${gdShiftView==='cal'?`${gdCalHTML(R,mTrips,byTrip,td)}<div class="gd-cal-legend"><span><i class="ok"></i>嚮導已確認</span><span><i class="wait"></i>等嚮導回覆（灰字）</span><span><i class="none"></i>還沒排嚮導</span><span class="qt-sp"></span><span>點一下團就能排班</span></div>`:`
-      ${tripRows||'<div class="qt-none">這個月沒有要找嚮導的團。到團務列表的「嚮導」欄按「＋ 找嚮導」，這團就會出現在這裡</div>'}
-      <div class="qt-hint">這裡只列出在團務列表「嚮導」欄按了「找嚮導」的團。加嚮導時，標「可以」的嚮導排在前面；⚠️ 表示那幾天標了不行、已經排了別團，或證照在出團前到期。排班變動後，團務列表的「嚮導」欄會自動改成排班的嚮導。</div>`}
+      ${gdShiftView==='cal'?`${gdCalHTML(R,mTrips,byTrip,td)}<div class="gd-cal-legend"><span><i class="ok"></i>嚮導已確認</span><span><i class="wait"></i>等嚮導確認（灰字）</span><span><i class="none"></i>還沒排嚮導</span><span class="qt-sp"></span><span>點一下團就能排班</span></div>`:`
+      ${tripRows||'<div class="qt-none">這個月沒有要徵嚮導的團。到團務列表的「嚮導」欄按「＋ 徵嚮導」，這團就會出現在這裡</div>'}
+      <div class="qt-hint">這裡只列出在團務列表「嚮導」欄按了「徵嚮導」的團。加嚮導時，標「可以」的嚮導排在前面；⚠️ 表示那幾天標了不行、已經排了別團，或證照在出團前到期。排班變動後，團務列表的「嚮導」欄會自動改成排班的嚮導。</div>`}
     </div>
     <div class="qt-card">
-      <div class="qt-card-h"><h4>可出團日期總表</h4><span class="qt-sp"></span><span class="gd-legend"><i class="ok"></i>可以<i class="no"></i>不行<i class="sh"></i>已排班</span></div>
+      <div class="qt-card-h"><h4>可出團日期總表</h4><span class="qt-sp"></span><button class="qt-btn sm" onclick="gdWeeklyRemind()" title="立即寄提醒信給所有啟用中的嚮導，請他們更新可排班時間">${GI.mail}寄提醒信</button><span class="gd-legend"><i class="ok"></i>可以<i class="no"></i>不行<i class="sh"></i>已排班</span></div>
+      <div class="qt-hint" style="margin-top:0;margin-bottom:4px">系統每週一早上 8:00 自動寄提醒信給所有嚮導，請他們更新可排班時間。也可以手動寄。</div>
       ${grid}
     </div>`;
 }
@@ -5071,10 +5090,10 @@ async function gdViewFile(p){
   catch(e){w&&w.close();toast(e.message)}
 }
 
-const VIEW_IDS=['schedule','list','calendar','mktgview','finance','members','wish','guides','quote','dash'];
-const VIEW_CAT={dash:'dash',schedule:'trip',list:'trip',calendar:'trip',mktgview:'mktg',quote:'fin',finance:'fin',members:'member',wish:'member',guides:'guide'};
-const MOB_MAP={dash:'mob-dash',schedule:'mob-schedule',list:'mob-list',calendar:'mob-cal',mktgview:'mob-mktg',finance:'mob-finance',members:'mob-members',wish:'mob-wish',guides:'mob-guides',quote:'mob-quote'};
-const MTAB_MAP={schedule:'mtab-schedule',list:'mtab-list',calendar:'mtab-cal',mktgview:'mtab-mktg',finance:'mtab-finance',members:'mtab-members',wish:'mtab-wish',quote:'mtab-quote'};
+const VIEW_IDS=['list','calendar','settings','mktgview','finance','members','wish','guides','quote','dash'];
+const VIEW_CAT={dash:'dash',list:'trip',calendar:'trip',settings:'trip',mktgview:'mktg',quote:'fin',finance:'fin',members:'member',wish:'member',guides:'guide'};
+const MOB_MAP={dash:'mob-dash',list:'mob-list',calendar:'mob-cal',settings:'mob-settings',mktgview:'mob-mktg',finance:'mob-finance',members:'mob-members',wish:'mob-wish',guides:'mob-guides',quote:'mob-quote'};
+const MTAB_MAP={list:'mtab-list',calendar:'mtab-cal',settings:'mtab-settings',mktgview:'mtab-mktg',finance:'mtab-finance',members:'mtab-members',wish:'mtab-wish',quote:'mtab-quote'};
 function setView(mode){
   viewMode=mode;
   try{localStorage.setItem('hk-view',mode)}catch{}
@@ -5087,6 +5106,11 @@ function setView(mode){
   Object.entries(MTAB_MAP).forEach(([k,id])=>{const el=document.getElementById(id);if(el)el.classList.toggle('on',k===mode)});
   if(mode==='list')tlFit();
   if(mode==='calendar')renderCal();
+  if(mode==='settings'){
+    const dest=document.querySelector('#view-settings .qt-card');
+    if(!dest.querySelector('.stab-panel'))document.querySelectorAll('#ov-settings .stab-panel').forEach(p=>dest.appendChild(p));
+    renderAllRuleLists();switchTab('deadline');
+  }
   if(mode==='mktgview')renderMktgView();
   if(mode==='finance')renderFinance();
   if(mode==='members')loadMembers();
@@ -5099,8 +5123,8 @@ function toggleMobileMenu(){document.getElementById('nav-mobile-menu').classList
 function closeMobileMenu(){document.getElementById('nav-mobile-menu').classList.remove('open')}
 
 // ── Settings modal ──
-function openSettings(){renderAllRuleLists();switchTab('deadline');showOv('ov-settings')}
-function closeSettings(){hideOv('ov-settings')}
+function openSettings(){setView('settings')}
+function closeSettings(){setView('list')}
 function switchTab(tab){
   document.querySelectorAll('.stab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
   ['deadline','apply','lodge','meal','taskrem','mingroup','mktg','equip','porter'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('on',t===tab));
@@ -5776,8 +5800,8 @@ function render(){
     const guideH=t.guide
       ?`<button class="need-g-who" onclick="event.stopPropagation();gdOpenShiftFor('${t.id}')" title="到排班查看或調整嚮導">${esc(t.guide)}</button>`
       :t.needGuide===true
-      ?`<button class="need-g-btn wait" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="這團確定要找嚮導但還沒排到人，按一下取消找嚮導">取消找嚮導</button>`
-      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要找嚮導，排班系統才會列出這團">＋ 找嚮導</button>`;
+      ?`<button class="need-g-btn wait" onclick="event.stopPropagation();setNeedGuide('${t.id}',false)" title="這團確定要徵嚮導但還沒排到人，按一下取消徵嚮導">取消徵嚮導</button>`
+      :`<button class="need-g-btn" onclick="event.stopPropagation();setNeedGuide('${t.id}',true)" title="確定這團要徵嚮導，排班系統才會列出這團">＋ 徵嚮導</button>`;
     const deadlineDays=t.deadline?daysUntil(t.deadline):null;
     const deadlineH=deadlineDays===null?fmtDate(t.deadline):deadlineDays<0?'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">已截止</span>':deadlineDays===0?'<span class="cd cd-urgent">今天截止</span>':`<span style="font-weight:600">${fmtDate(t.deadline)}</span>`;
     const excelMainH=t.excelLink?`<a href="${escAttr(t.excelLink)}" target="_blank" rel="noopener" onclick="event.stopPropagation()">開啟 ↗</a>`:'<span style="color:var(--text-muted);font-weight:normal;font-size:12px">未設定</span>';
@@ -5789,7 +5813,7 @@ function render(){
     const mkTd=mkSelecting?`<td class="mk-col"><input type="checkbox" onclick="event.stopPropagation()" onchange="mkToggle('${t.id}',this.checked)"${mkSel.has(t.id)?' checked':''}></td>`:'';
     const wordH=`<button class="qt-btn sm tl-word" onclick="event.stopPropagation();exportSingleToWord('${t.id}')">匯出Word</button>`;
     // 電腦版合併欄位（tl-dk-only）＋手機版各自一列（tl-mb-only），內容相同
-    const mainRow=`<tr class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span></td><td data-label="出團日期"><span class="tl-dt">${dateCol}</span></td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div><div class="cd ${applyCdC}">${ai.state==='none'&&!isPast?'—':applyCdH}</div></td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
+    const mainRow=`<tr data-trip-id="${t.id}" class="${isPast?'past':''}${isOpen?' expanded-main':''}${moreIds.has(t.id)?' more-open':''}">${mkTd}<td data-label="狀態" class="tl-st">${statusH}${finRefundBadge(t)}</td><td class="td-name"><span class="tl-nm">${esc(t.name)}</span></td><td data-label="出團日期"><span class="tl-dt">${dateCol}</span></td><td data-label="報名截止">${deadlineH}</td><td class="tl-dk-only tl-ap"><div>${applyDeadH}</div><div class="cd ${applyCdC}">${ai.state==='none'&&!isPast?'—':applyCdH}</div></td><td data-label="申請日期" class="tl-mb-only">${applyDeadH}</td><td data-label="申請倒數" class="tl-mb-only"><span class="cd ${applyCdC}">${applyCdH}</span></td><td data-label="報名人數">${regCapH}</td><td data-label="嚮導">${guideH}</td><td class="tl-dk-only tl-docs"><div class="tl-doc"><span class="tl-doc-k">報名名單</span>${excelMainH}</div><div class="tl-doc"><span class="tl-doc-k">出團資訊</span>${depInfoH}</div>${wordH}</td><td data-label="報名名單" class="tl-mb-only">${excelMainH}</td><td data-label="出團資訊" class="tl-mb-only">${depInfoH}</td><td data-label="匯出" class="tl-mb-only">${wordH}</td><td class="td-acts"><div class="acts"><button class="act-btn more${moreIds.has(t.id)?' open':''}" onclick="toggleMore('${t.id}')" title="更多資料"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>${expandBtn}${editDelH}</div></td></tr>`;
 
     let detailRow='';
     if(isOpen){
