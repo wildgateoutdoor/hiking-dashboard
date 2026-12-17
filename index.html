@@ -4534,7 +4534,7 @@ const gdD=s=>s?s.replace(/-/g,'/'):'';
 const gdPill=([l,c])=>`<span class="qt-pill ${c}">${l}</span>`;
 // 排班回覆期限
 const gdLate=s=>s.status==='assigned'&&s.respond_by&&new Date(s.respond_by)<new Date();
-function gdDueTxt(iso){const d=new Date(iso);return`${d.getMonth()+1}/${d.getDate()} ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`}
+function gdDueTxt(iso){const d=new Date(iso),h=d.getHours(),m=d.getMinutes();if(h===0&&m===0){const p=new Date(d-864e5);return`${p.getMonth()+1}/${p.getDate()} 24:00`}return`${d.getMonth()+1}/${d.getDate()} ${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}`}
 function gdDuePill(s){if(!s.respond_by)return'';return gdLate(s)?'<span class="qt-pill bad">⏰ 逾期未確認</span>':`<span class="qt-pill info">${gdDueTxt(s.respond_by)} 前確認</span>`}
 async function gdRemind(id){
   const s=gdData.shifts.find(x=>x.id===id);if(!s)return;
