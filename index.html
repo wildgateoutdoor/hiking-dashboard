@@ -11,7 +11,6 @@
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
-<script src="cert-catalog.js"></script>
 
 <style>
 :root {
@@ -4474,8 +4473,6 @@ function setNeedGuide(id,on){
   else toast('已取消徵嚮導');
 }
 function gdOpenShiftFor(id){const t=trips.find(x=>x.id===id);if(t&&t.date){const d=parseD(t.date),n=today();gdMonth=(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth()}openGuides('shift')}
-// 台灣常見證照（cert-catalog.js，和出團夥伴專區共用）
-const GD_CERT_NAMES=(window.CERT_CATALOG&&CERT_CATALOG.ALL)||[];
 const GD_ROLE={lead:'領隊',assist:'協作',trainee:'實習'};
 const GD_ROLE_ORDER={lead:0,assist:1,trainee:2};
 const GD_SHIFT_ST={assigned:['待確認','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
@@ -5044,13 +5041,12 @@ function gdGuideHTML(){
       </tbody></table></div>`:(ce?'':'<div class="qt-none">還沒有證照</div>')}
       ${ce?`<div class="gd-subform"><div class="gd-sec" style="margin-top:0">${ce.id?'修改證照':'新增證照'}</div>
         <div class="gd-form">
-          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" list="gd-cert-names" value="${escAttr(ce.name||'')}" placeholder="山域嚮導證書（登山嚮導）、野外第一線急救員（WFR）…"></div>
+          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" maxlength="60" value="${escAttr(ce.name||'')}" placeholder="山域嚮導證書（登山嚮導）、野外第一線急救員（WFR）…"></div>
           <div class="qt-field"><label>證號</label><input class="qt-input" id="gc-no" value="${escAttr(ce.cert_no||'')}"></div>
           <div class="qt-field"><label>發證單位</label><input class="qt-input" id="gc-issuer" value="${escAttr(ce.issuer||'')}"></div>
           <div class="qt-field"><label>發證日期</label><input class="qt-input" id="gc-issued" type="date" value="${escAttr(ce.issued_on||'')}"></div>
           <div class="qt-field"><label>到期日（永久有效免填）</label><input class="qt-input" id="gc-exp" type="date" value="${escAttr(ce.expires_on||'')}"></div>
         </div>
-        <datalist id="gd-cert-names">${GD_CERT_NAMES.map(n=>`<option value="${escAttr(n)}">`).join('')}</datalist>
         <div class="gd-acts"><span class="qt-sp"></span><button class="qt-btn" onclick="gdCertEdit=null;renderGuides()">取消</button><button class="qt-btn pri" onclick="gdSaveCert()">儲存證照</button></div></div>`:''}
       ${(()=>{const ps=(gdData.plans||[]).filter(x=>x.guide_id===g.id);return`<div class="gd-sec">進修計畫<span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區填的「想考的證照」</span></div>
         ${ps.length?`<div class="gd-alert-list">${ps.map(x=>`<div class="gd-alert-row gd-plan"><span class="qt-pill info">準備中</span><b>${esc(x.name)}</b>${x.note?`<span class="muted">${esc(x.note)}</span>`:''}<span class="qt-sp"></span><span class="muted">${x.planned_month?`預計 ${x.planned_month.slice(0,4)} 年 ${+x.planned_month.slice(5,7)} 月`:'時間未定'}</span></div>`).join('')}</div>`:'<div class="qt-sub">還沒有填</div>'}`})()}
