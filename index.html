@@ -1871,6 +1871,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div class="f-row"><label for="f-date">出發日期</label><input id="f-date" type="date" required></div>
           <div class="f-row"><label for="f-date-end">回程日期</label><input id="f-date-end" type="date" required></div>
         </div>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:-4px 0 10px"><input id="f-transport" type="checkbox" style="width:auto"> 第一天是交通日（玉山、雪山主東這類：日期顯示成「12/25-12/26（交通日：12/24）」）</label>
         <div class="f-row">
           <label for="f-dead">報名截止日期</label>
           <input id="f-dead" type="date" required>
@@ -2379,6 +2380,10 @@ function today(){const d=new Date();d.setHours(0,0,0,0);return d}
 function parseD(s){return new Date(s+'T00:00:00')}
 function fmtDate(s){const d=parseD(s);return`${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）`}
 function fmtShort(s){const d=parseD(s);return`${d.getMonth()+1}/${d.getDate()}`}
+// 2天2夜＋交通日的行程（玉山、雪山主東）：後台梯次從交通日開始，顯示成「12/25-12/26（交通日：12/24）」
+function tripTransport(t){return!!(t&&t.transport&&t.dateEnd&&t.dateEnd>t.date)}
+function tripTxLabel(t){const d=parseD(t.date);d.setDate(d.getDate()+1);return`${fmtShort(dateStr(d))}-${fmtShort(t.dateEnd)}（交通日：${fmtShort(t.date)}）`}
+function tripDateShort(t,single){return tripTransport(t)?tripTxLabel(t):t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:(single||fmtShort)(t.date)}
 function daysUntil(s){return Math.ceil((parseD(s)-today())/864e5)}
 function genId(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8)}
 function dateStr(d){return`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`}
@@ -2580,7 +2585,7 @@ function renderMktg(){
   if(items.length===0){sec.innerHTML='';return}
   let html=`<div class="mktg-header"><h2>本週行銷重點</h2></div><div class="mktg-cards">`;
   for(const it of items){
-    const dateRange=it.trip.dateEnd?`${fmtShort(it.trip.date)}~${fmtShort(it.trip.dateEnd)}`:`${fmtDate(it.trip.date)}`;
+    const dateRange=tripDateShort(it.trip,fmtDate);
     html+=`<div class="mktg-card"><div class="mktg-card-name">${esc(it.trip.name)}</div>`;
     html+=`<div class="mktg-card-date">${dateRange} 出發｜${it.trip.registered}/${it.trip.capacity} 人</div>`;
     html+=`<div class="mktg-card-actions">`;
@@ -2890,7 +2895,7 @@ function renderTaskReminders(){
   container.innerHTML=html;
 }
 function renderTaskReminderCard(t,reasons){
-  const dateRange=t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:fmtDate(t.date);
+  const dateRange=tripDateShort(t,fmtDate);
   let h=`<div class="rc-card"><button class="rc-jump" onclick="jumpToCard('${t.id}')" title="跳到方格卡片">&#8599;</button>`;
   h+=`<div class="rc-head"><div class="rc-name">${esc(t.name)}</div><div class="rc-date">${dateRange}</div></div>`;
   if(reasons&&reasons.length>0){
@@ -2910,7 +2915,7 @@ function renderMktgReminders(){
   if(items.length>0){
     html+=`<div class="mktg" style="margin-bottom:16px"><div class="mktg-header"><h2>本週行銷重點</h2></div><div class="mktg-cards">`;
     for(const it of items){
-      const dateRange=it.trip.dateEnd?`${fmtShort(it.trip.date)}~${fmtShort(it.trip.dateEnd)}`:`${fmtDate(it.trip.date)}`;
+      const dateRange=tripDateShort(it.trip,fmtDate);
       html+=`<div class="mktg-card"><div class="mktg-card-name">${esc(it.trip.name)}</div>`;
       html+=`<div class="mktg-card-date">${dateRange} 出發｜${it.trip.registered}/${it.trip.capacity} 人</div>`;
       html+=`<div class="mktg-card-actions">`;
@@ -2925,7 +2930,7 @@ function renderMktgReminders(){
 }
 
 function renderReminderCard(t,ai,reasons){
-  const dateRange=t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:fmtDate(t.date);
+  const dateRange=tripDateShort(t,fmtDate);
   let h=`<div class="rc-card"><button class="rc-jump" onclick="jumpToCard('${t.id}')" title="跳到方格卡片">&#8599;</button>`;
   h+=`<div class="rc-head"><div class="rc-name">${esc(t.name)}</div><div class="rc-date">${dateRange}（報名：${t.registered}/${t.capacity}人）</div></div>`;
   if(reasons&&reasons.length>0){
@@ -3098,7 +3103,7 @@ function renderMktgView(){
     let h='<div class="mktg-cards">';
     if(items.length===0){h+='<div style="color:var(--text-muted);font-size:13px;padding:8px 0">目前無項目</div>'}
     for(const it of items){
-      const dateRange=it.trip.dateEnd?`${fmtShort(it.trip.date)}~${fmtShort(it.trip.dateEnd)}`:`${fmtDate(it.trip.date)}`;
+      const dateRange=tripDateShort(it.trip,fmtDate);
       h+=`<div class="mktg-card"><div class="mktg-card-name">${esc(it.trip.name)}</div>`;
       h+=`<div class="mktg-card-date">${dateRange} 出發｜${it.trip.registered}/${it.trip.capacity} 人</div>`;
       h+=`<div class="mktg-card-actions">`;
@@ -3116,7 +3121,7 @@ function renderMktgView(){
   const rows=[];
   for(const it of getAllMktgPeriods()){
     const t=it.trip;
-    const tripDates=t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:fmtShort(t.date);
+    const tripDates=tripDateShort(t);
     const promoRange=`${fmtShort(dateStr(it.start))}~${fmtShort(t.deadline)}`;
     const posts=(t.posts||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
     if(posts.length){
@@ -3423,7 +3428,7 @@ function showItemPopup(evt,kind,id){
       +`<div class="cal-popup-item"><b>日期</b><span>${fmtDate(e.date)}</span></div>`;
   }else{
     const t=trips.find(x=>x.id===id);if(!t){popup.style.display='none';return}
-    const dr=t.dateEnd&&t.dateEnd!==t.date?`${fmtDate(t.date)} ～ ${fmtDate(t.dateEnd)}`:fmtDate(t.date);
+    const dr=tripTransport(t)?tripTxLabel(t):t.dateEnd&&t.dateEnd!==t.date?`${fmtDate(t.date)} ～ ${fmtDate(t.dateEnd)}`:fmtDate(t.date);
     const milestone={trip:'活動出發',deadline:'報名截止',promo:'開始宣傳',apply:'申請截止',post:'發文排程'}[kind]||'';
     html=`<h4>${esc(t.name)}</h4>`;
     if(milestone)html+=`<div class="cal-popup-item"><b>此標記</b><span>${milestone}</span></div>`;
@@ -4659,7 +4664,7 @@ function gdDayPick(d){
   const x=parseD(d),past=d<td;
   document.getElementById('gd-day-title').textContent=`${x.getMonth()+1}/${x.getDate()}（${DAYS[x.getDay()]}）誰有空`;
   const tripH=dt.length?dt.map(t=>{const ss=live(t);const lg=ss.length?[]:gdLegacy(t);
-    return`<div class="gd-day-trip"><b>${esc(t.name)}</b><span class="qt-sub">${esc(gdDateRange(t.date,t.dateEnd))}</span>
+    return`<div class="gd-day-trip"><b>${esc(t.name)}</b><span class="qt-sub">${esc((tripTransport(t)?tripTxLabel(t):gdDateRange(t.date,t.dateEnd)))}</span>
       ${ss.length?ss.map(s=>`<span class="qt-pill ${s.status==='confirmed'?'ok':gdLate(s)?'bad':'warn'}">${esc(gdName(s.guide_id))}・${s.status==='confirmed'?'已確認':gdLate(s)?'逾期未回覆':'待確認'}</span>`).join(''):lg.length?`<span class="qt-pill ok">${esc(lg.join('、'))}</span>`:'<span class="qt-pill bad">還沒排嚮導</span>'}
       <span class="gd-day-acts"><button class="qt-btn sm" onclick="hideOv('ov-gd-day');gdCalPick('${t.id}')">到排班</button></span></div>`}).join(''):'<div class="qt-sub">這天沒有要徵嚮導的團。在團務列表按「＋ 徵嚮導」，團就會出現在這裡。</div>';
   const rowH=(g,note)=>{
@@ -4724,7 +4729,7 @@ function gdShiftHTML(){
     return`<div class="gd-trip${!gNames&&!past?' empty':''}${past?' past':''}" id="gd-trip-${t.id}">
       <div class="gd-trip-h">
         <span class="gd-c-st"><span class="pill ${st.cls}">${st.label}</span></span>
-        <span class="gd-trip-date">${esc(gdDateRange(t.date,t.dateEnd))}</span>
+        <span class="gd-trip-date">${esc((tripTransport(t)?tripTxLabel(t):gdDateRange(t.date,t.dateEnd)))}</span>
         <span class="gd-c-name qt-route-name">${esc(t.name)}</span>
         <span class="gd-c-reg">報名人數 ${t.registered||0}/${t.capacity||0}</span>
         <button class="qt-btn sm gd-c-go" onclick="jumpToCard('${t.id}')">團務 ${QI.next}</button></div>
@@ -5801,7 +5806,7 @@ function render(){
     const curStatus=STATUS_OPTS.find(s=>s.key===t.status)||STATUS_OPTS[0];
     const statusH=`<span class="status-select-wrap"><select class="pill ${curStatus.cls}" onclick="event.stopPropagation()" onchange="event.stopPropagation();setStatus('${t.id}',this.value)">${STATUS_OPTS.map(s=>`<option value="${s.key}"${s.key===curStatus.key?' selected':''}>${s.label}</option>`).join('')}</select></span>`;
 
-    const dateCol=fmtRange(t.date,t.dateEnd);
+    const dateCol=tripTransport(t)?tripTxLabel(t):fmtRange(t.date,t.dateEnd);
     const isOpen=expandedIds.has(t.id);
     const expandBtn=`<button class="act-btn expand${isOpen?' open':''}" onclick="toggleExpand('${t.id}')" title="更多資訊"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`;
     const guideH=t.guide
@@ -6480,13 +6485,14 @@ function toggleExpandAll(){
   render();
 }
 
-async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-folder-link').value='';document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
+async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
 async function openEdit(id){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;editId=id;
   document.getElementById('m-title').textContent='編輯活動';
   document.getElementById('f-name').value=t.name;document.getElementById('f-date').value=t.date;
   document.getElementById('f-date-end').value=t.dateEnd||t.date;
+  document.getElementById('f-transport').checked=!!t.transport;
   document.getElementById('f-dead').value=t.deadline;document.getElementById('f-reg').value=t.registered;
   document.getElementById('f-cap').value=t.capacity;document.getElementById('f-notes').innerHTML=t.notesHtml||escNl(t.notes||'');
   document.getElementById('f-lodge-notes').value=t.lodgeNotes||'';document.getElementById('f-meal-notes').value=t.mealNotes||'';
@@ -6517,7 +6523,7 @@ function closeTrip(){hideOv('ov-trip')}
 function saveTrip(e){
   e.preventDefault();
   const _notesEl=document.getElementById('f-notes');const _notesHtml=_notesEl.innerHTML.trim();const _notesTxt=_notesEl.textContent.trim();
-  const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value,};
+  const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,transport:document.getElementById('f-transport').checked,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value};
   data.fullAlert=document.getElementById('f-full-alert').checked;
   if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
   data.startPoints=collectStartPoints();
@@ -6930,7 +6936,7 @@ function finRenderStats(){
 const FIN_COLS=9;
 function finRowHTML(d){
   const t=d.t,open=finOpen.has(t.id);
-  const dr=fmtShort(t.date)+(t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):'')+`（${DAYS[parseD(t.date).getDay()]}）`;
+  const dr=tripTransport(t)?tripTxLabel(t):fmtShort(t.date)+(t.dateEnd&&t.dateEnd!==t.date?'～'+fmtShort(t.dateEnd):'')+`（${DAYS[parseD(t.date).getDay()]}）`;
   return`<tr class="fin-row${open?' open':''}" data-fid="${t.id}" onclick="finToggle('${t.id}')">
       <td><span class="qt-route-name">${esc(t.name)}</span><span class="qt-sub">${dr}<span class="fin-st-sm"> ${finStatusPill(t)}</span></span>${(s=>s&&s.k!=='done'?`<span class="fin-rf-tag">${QI.warn}${s.short}</span>`:'')(finRefundState(t))}</td>
       <td class="qt-hide-sm" onclick="event.stopPropagation()">${finStatusSel(t)}</td>
@@ -7384,13 +7390,13 @@ function buildReport(){
   if(promoted.length>0){
     lines.push('⭐ 重點宣傳','───────────');
     promoted.forEach(t=>{const cd=daysUntil(t.deadline);const cdTxt=cd<0?'已截止':cd===0?'今天截止':`剩${cd}天`;
-      const dr=t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:`${fmtShort(t.date)}（${DAYS[parseD(t.date).getDay()]}）`;
+      const dr=tripDateShort(t,x=>`${fmtShort(x)}（${DAYS[parseD(x).getDay()]}）`);
       lines.push(`🏔 ${t.name} ${'⭐'.repeat(t.promoted)}`);lines.push(`   日期：${dr}｜截止：${fmtShort(t.deadline)}（${cdTxt}）`);lines.push(`   報名：${t.registered} / ${t.capacity} 人`,'')});
   }
   lines.push('📊 全部活動','───────────');
   if(future.length===0)lines.push('（目前無活動）');
   else future.forEach(t=>{const cd=daysUntil(t.deadline);const cdTxt=cd<0?'已截止':cd===0?'今天截止':`剩${cd}天`;const isFull=t.capacity>0&&t.registered>=t.capacity;
-    const dr=t.dateEnd&&t.dateEnd!==t.date?`${fmtShort(t.date)}~${fmtShort(t.dateEnd)}`:`${fmtShort(t.date)}`;
+    const dr=tripDateShort(t);
     lines.push(`🏔 ${t.name}${isFull?'【滿】':''}｜${dr}｜${t.registered}/${t.capacity}人｜截止${fmtShort(t.deadline)}（${cdTxt}）`)});
   const warnings=[];
   future.forEach(t=>{if(t.capacity>0&&t.registered>=t.capacity)return;if(t.capacity>0&&t.registered/t.capacity>=0.8)warnings.push(`❗ ${t.name} 即將額滿（剩${t.capacity-t.registered}名額）`);const cd=daysUntil(t.deadline);if(cd>=0&&cd<=3)warnings.push(`⏰ ${t.name} 報名即將截止（${cd===0?'今天':`剩${cd}天`}）`)});

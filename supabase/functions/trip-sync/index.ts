@@ -11,10 +11,13 @@
 //   - 同步紀錄 sheetSync（時間、來源、無法辨識的內容）
 //   - 報名名單 members（每個人在試算表第幾列）、待轉團 transferPending（出團日期寫「2027?」的人，不算人數）
 //     → 團務列表按「轉團／待轉團／取消」時用來寫回試算表（sheet-writeback）
+//   - 包團報名表在後台找不到梯次 → 自動新增一梯「包團」（第一天是交通日的路線會沿用 transport 設定）
 //
 // 只送姓名與上面這些欄位，身分證、電話、地址等個資不會傳過來。
 // 梯次日期：有填「出團日期」（客服換梯後改的）就以它為準，沒有才看「行程日期」（客人報名時選的）。
-// 被槓掉的列視為取消，不算人數；同一梯同名只算一人（取最後一筆）。
+// 被槓掉的列視為取消，不算人數；同一梯「同一個人」只算一次（取最後一筆）：
+//   判斷同一人用身分證／護照號碼算出的一次性代號 pid（Apps Script／readxl.py 每次執行換一把鑰匙，原始號碼不會傳過來）；
+//   該列沒有 pid（表單沒有身分證欄或沒填）才用姓名。
 // 後台手動新增的租借者／代揹購買者（不在報名表裡的人）會保留。已結束的梯次不更新。
 //
 // 驗證：header x-sync-key 必須等於 secret TRIP_SYNC_KEY。
@@ -28,7 +31,7 @@ const db = createClient(
   { auth: { persistSession: false } },
 );
 
-type Row = { name?: string; equip?: string; porter?: string; diet?: string | null; avoid?: string; allergy?: string;
+type Row = { pid?: string; name?: string; equip?: string; porter?: string; diet?: string | null; avoid?: string; allergy?: string;
   date?: string; tripDate?: string; ts?: string; struck?: boolean; start?: string; row?: number };
 type Trip = Record<string, any> & { id: string; name: string; date: string; dateEnd?: string };
 
@@ -200,12 +203,47 @@ function porterPrice(weight: number, pricing: { kg: number; price: number }[]) {
   return (sorted.find((r) => weight <= r.kg) || sorted[sorted.length - 1]).price;
 }
 
+// 報名截止：和網站一樣，活動名稱包含的規則關鍵字取最長的；沒有規則就用出發日
+function deadlineOf(name: string, date: string, rules: { months?: number; days?: number; names?: string[] }[]): string {
+  let best: any = null, len = -1;
+  for (const r of rules || []) for (const n of r.names || []) if (n && name.includes(n) && n.length > len) { best = r; len = n.length; }
+  if (!best) return date;
+  const [y, m, d] = date.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCMonth(dt.getUTCMonth() - (best.months || 0));
+  dt.setUTCDate(dt.getUTCDate() - (best.days || 0));
+  return ymd(dt);
+}
+
+// 新梯次的預設內容（和後台「新增活動」、form_dates.ts 相同的欄位）
+function newTripData(name: string, start: string, end: string, rules: any[], status: string, transport: boolean) {
+  const nights = Math.max(0, daysBetween(start, end));
+  const id = "sy" + start.replace(/-/g, "") + Math.random().toString(36).slice(2, 8);
+  return {
+    id, name, date: start, dateEnd: end, deadline: deadlineOf(name, start, rules), status, transport,
+    capacity: 8, registered: 0, applied: 0, promoted: 0, guide: "", notes: "", notesHtml: "",
+    meal: { pay: "no", book: "no" }, porter: { weight: 0, totalCost: 0 },
+    lodging: Array.from({ length: nights }, () => ({ pay: "no", beds: "", book: "no", cost: 0, hutName: "", lodgeDate: "" })),
+    tripFee: 0, tripFees: [], guideFee: 0, mealCost: 0, createdAt: Date.now(),
+    departure: { time: "", notes: "", location: "" }, equipment: [], excelLink: "", lodgeCost: 0, mealNotes: "",
+    folderLink: "", lodgeNotes: "", applyStatus: "notApplied", charterCost: 0, mealDetails: [], shuttleCost: 0,
+    equipRenters: [], porterBuyers: [], charterDetail: { qty: "", contacts: [] },
+    insuranceCost: 0, shuttleDetail: { qty: "", contacts: [] }, insuranceNotes: "", applyStatusNotes: "",
+  };
+}
+
 function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
   equipPricing: { item: string; price: number }[], porterPricing: { kg: number; price: number }[]) {
-  // 被槓掉的不算；同名只留最後一筆（同一人重填表單）
-  const byName = new Map<string, Row & { name: string }>();
-  for (const r of rows) { const name = clean(r.name); if (name && !r.struck && !isTestName(name)) byName.set(name, { ...r, name }); }
-  const people = [...byName.values()];
+  // 被槓掉的不算；同一個人只留最後一筆（重填表單）。同一人＝身分證代號相同；沒有代號才看姓名
+  const byPerson = new Map<string, Row & { name: string }>();
+  for (const r of rows) {
+    const name = clean(r.name);
+    if (!name || r.struck || isTestName(name)) continue;
+    const k = clean(r.pid) ? `id:${clean(r.pid)}` : `name:${name}`;
+    byPerson.delete(k);   // 重新放到最後，維持報名順序
+    byPerson.set(k, { ...r, name });
+  }
+  const people = [...byPerson.values()];
   const names = new Set(people.map((p) => p.name));
   const warnings: string[] = [];
   const tripDays = trip.dateEnd && trip.dateEnd > trip.date ? daysBetween(trip.date, trip.dateEnd) + 1 : 1;
@@ -287,7 +325,7 @@ function finishPatch(patch: any, sheet: string, pending: Row[]) {
   for (const r of pending) {
     const name = clean(r.name);
     if (!name || r.struck || isTestName(name)) continue;
-    byName.set(name, { name, row: r.row ?? null, sheet, mark: clean(r.tripDate), from: clean(r.date), start: clean(r.start) });
+    byName.set(clean(r.pid) ? `id:${clean(r.pid)}` : `name:${name}`, { name, row: r.row ?? null, sheet, mark: clean(r.tripDate), from: clean(r.date), start: clean(r.start) });
   }
   // 待轉團的人如果也在這梯的名單（同名重填），以名單為準
   const inTrip = new Set(patch.members.map((m: any) => m.name));
@@ -313,7 +351,7 @@ Deno.serve(async (req) => {
   const all: Trip[] = (tripRows || []).map((r: any) => ({ ...r.data, id: r.id }));
   const names = [...new Set(all.map((t) => clean(t.name)).filter(Boolean))];
 
-  const { data: settingRows } = await db.from("settings").select("key,data").in("key", ["equipPricing", "porterPricing"]);
+  const { data: settingRows } = await db.from("settings").select("key,data").in("key", ["equipPricing", "porterPricing", "deadlineRules"]);
   const setting = (k: string) => (settingRows || []).find((r: any) => r.key === k)?.data || [];
   const equipPricing = setting("equipPricing"), porterPricing = setting("porterPricing");
 
@@ -327,13 +365,25 @@ Deno.serve(async (req) => {
     const name = resolveRoute(names, pv.route, pv.route);
     const cands = names.filter((x) => norm(x) && (norm(pv.route).includes(norm(x)) || norm(x) === norm(name)));
     const routeTrips = all.filter((t) => cands.some((c) => norm(c) === norm(t.name)));
-    const trip = findTrip(routeTrips.filter(isPrivate), pv.start, pv.end);
+    let trip = findTrip(routeTrips.filter(isPrivate), pv.start, pv.end);
     const other = trip ? null : findTrip(routeTrips, pv.start, pv.end);
     if (pv.end < today) return json({ ok: true, route: pv.route, results: [], unmatched: [], note: "包團已結束" });
+    let created = "";
+    if (!trip && other) {
+      return json({ ok: true, route: pv.route, results: [], unmatched: [
+        `後台 ${other.name} ${other.date} 不是「包團」狀態，先不寫；改成包團後下次同步就會更新`] });
+    }
     if (!trip) {
-      const why = other ? `後台 ${other.name} ${other.date} 不是「包團」狀態，先不寫；改成包團後下次同步就會更新`
-        : `後台找不到 ${pv.route} ${pv.start} 出發的包團梯次`;
-      return json({ ok: true, route: pv.route, results: [], unmatched: [why] });
+      // 後台還沒有這一團 → 自動新增一梯「包團」
+      const tname = name || titleRoute(pv.route) || pv.route;
+      const transport = routeTrips.some((t) => t.transport) || all.some((t) => norm(t.name) === norm(tname) && t.transport);
+      const data = newTripData(tname, pv.start, pv.end, setting("deadlineRules"), "private", transport);
+      if (!body.dryRun) {
+        const { error: inErr } = await db.from("trips").insert({ id: data.id, data });
+        if (inErr) return json({ ok: false, error: inErr.message }, 500);
+      }
+      trip = data as Trip;
+      created = `已自動新增包團梯次：${tname} ${pv.start}～${pv.end}`;
     }
     const all0 = body.rows.filter((r) => clean(r.name));
     const pendingRows = all0.filter((r) => pendingYear(r.tripDate));
@@ -351,7 +401,7 @@ Deno.serve(async (req) => {
       trip: `${trip.name} ${trip.date}`, registered: `${trip.registered || 0} → ${patch.registered}`,
       removed: rows.filter((r) => r.struck).length,
       equipment: patch.equipment.map((e: any) => `${e.item}×${e.quantity}`).join("、"),
-      porter: patch.porter.weight ? `${patch.porter.weight}kg` : "", warnings }] });
+      porter: patch.porter.weight ? `${patch.porter.weight}kg` : "", warnings: created ? [created, ...warnings] : warnings, created: !!created }] });
   }
 
   // 一般報名表：每列分到對應梯次（包團梯次不寫，包團由包團報名表負責）

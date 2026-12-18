@@ -16,6 +16,8 @@
  *   部署成「網頁應用程式」後是即時寫回；沒部署也會每 10 分鐘補寫一次。寫完會馬上重新同步那份試算表。
  *
  * 只送出填表時間、行程日期、姓名、出發地點、租借、代揹、葷素、不吃、過敏；身分證、電話、地址等個資不會送出。
+ * 判斷「同一個人」用身分證（沒有就用護照號碼）：只在這裡算成一次性的代號（每次執行都換一把隨機鑰匙），
+ * 送出去的只有代號，看不出原本的號碼，也無法和別次同步對照。
  */
 
 const SYNC_KEY = '貼上同步金鑰';  // 和 Supabase secret TRIP_SYNC_KEY 相同
@@ -43,6 +45,15 @@ const COLUMNS = {
   start:   ['行程費用', '出發地點', '上車地點'],
 };
 
+// 身分證／護照號碼欄：只用來判斷同一個人，不會送出原始內容
+const ID_COLUMNS = [['身分證', '身份證'], ['護照號碼']];
+const RUN_SALT = Utilities.getUuid();   // 每次執行換一把，代號無法還原、也無法跨次比對
+function personKey(v) {
+  const s = String(v || '').replace(/\s+/g, '').toUpperCase();
+  if (s.length < 5) return '';
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(s, RUN_SALT)).slice(0, 16);
+}
+
 // 表頭不一定在第一列：前 5 列裡找有「姓名」的那列
 function headerRow(values) {
   return values.slice(0, 5).findIndex(function (r) {
@@ -65,6 +76,11 @@ function readResponses(ss) {
     });
   });
   if (col.name < 0) return [];
+  let idCol = -1;
+  ID_COLUMNS.some(function (kws) {
+    idCol = values[h].findIndex(function (cell) { return kws.some(function (kw) { return String(cell).indexOf(kw) >= 0; }); });
+    return idCol >= 0;
+  });
   // 行程日期可能有好幾欄（例：富士山 2天／3天／5天各一欄），取第一個有填的
   const dateCols = [];
   values[h].forEach(function (cell, j) { if (String(cell).indexOf('行程日期') >= 0) dateCols.push(j); });
@@ -79,6 +95,7 @@ function readResponses(ss) {
     Object.keys(col).forEach(function (k) { o[k] = col[k] >= 0 ? String(r[col[k]]) : (k === 'diet' ? null : ''); });
     const dc = dateCols.find(function (j) { return String(r[j]).trim(); });
     if (dc !== undefined) o.date = String(r[dc]);
+    if (idCol >= 0) o.pid = personKey(r[idCol]);
     rows.push(o);
   }
   return rows;

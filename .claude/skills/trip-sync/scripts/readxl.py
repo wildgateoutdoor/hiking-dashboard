@@ -3,9 +3,11 @@
 用法：python3 -I readxl.py <manifest.json> > sheets.json
 manifest.json：[{"title": "試算表標題", "id": "Drive 檔案 id", "file": "下載的 xlsx 路徑"}, ...]
 輸出：[{"title", "url", "rows": [{ts, tripDate, date, name, equip, porter, diet, avoid, allergy, start, row, struck}]}]
-只輸出同步需要的欄位；身分證、電話、地址等個資不讀。
+只輸出同步需要的欄位；電話、地址等個資不讀。
+身分證（沒有就用護照號碼）只用來判斷同一個人：在這裡算成一次性代號 pid（每次執行換一把隨機鑰匙），
+不輸出、不印出原始號碼，代號也無法還原或跨次比對。
 """
-import json, sys
+import hashlib, hmac, json, re, secrets, sys
 import openpyxl
 
 COLS = {
@@ -20,6 +22,15 @@ COLS = {
     'allergy': ['過敏'],
     'start': ['行程費用', '出發地點', '上車地點'],
 }
+ID_COLS = [['身分證', '身份證'], ['護照號碼']]
+RUN_SALT = secrets.token_bytes(32)
+
+
+def person_key(v):
+    s = re.sub(r'\s+', '', str(v or '')).upper()
+    if len(s) < 5:
+        return ''
+    return hmac.new(RUN_SALT, s.encode(), hashlib.sha256).hexdigest()[:16]
 
 
 def read(path):
@@ -30,7 +41,8 @@ def read(path):
         return []
     hdr = [str(c.value or '') for c in rows[h]]
     col = {k: next((i for i, x in enumerate(hdr) if any(kw in x for kw in v)), -1) for k, v in COLS.items()}
-    date_cols = [i for i, x in enumerate(hdr) if '行程日期' in x]   # 富士山這類有好幾欄行程日期
+    date_cols = [i for i, x in enumerate(hdr) if '行程日期' in x]
+    id_col = next((i for kws in ID_COLS for i, x in enumerate(hdr) if any(k in x for k in kws)), -1)   # 富士山這類有好幾欄行程日期
     out = []
     for r in rows[h + 1:]:
         if col['name'] < 0 or col['name'] >= len(r):
@@ -48,6 +60,8 @@ def read(path):
             if j < len(r) and r[j].value not in (None, ''):
                 o['date'] = str(r[j].value)
                 break
+        if 0 <= id_col < len(r):
+            o['pid'] = person_key(r[id_col].value)
         o['row'] = name.row   # 試算表第幾列（寫回報名表用）
         o['struck'] = bool(name.font and name.font.strike) or (len(cells) > 0 and struck_n * 2 >= len(cells))
         out.append(o)
