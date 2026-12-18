@@ -11,6 +11,7 @@
 <script src="https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/file-saver@2.0.5/dist/FileSaver.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script src="cert-catalog.js"></script>
 
 <style>
 :root {
@@ -4469,8 +4470,8 @@ function setNeedGuide(id,on){
   else toast('已取消徵嚮導');
 }
 function gdOpenShiftFor(id){const t=trips.find(x=>x.id===id);if(t&&t.date){const d=parseD(t.date),n=today();gdMonth=(d.getFullYear()-n.getFullYear())*12+d.getMonth()-n.getMonth()}openGuides('shift')}
-// 台灣常見證照（和 guide.html 的 CERT_NAMES 相同）
-const GD_CERT_NAMES=['山域嚮導證（郊山／健行）', '山域嚮導證（中級山）', '山域嚮導證（高山）', '高山嚮導證', '健行嚮導證', '登山教練證', '登山領隊證', '無痕山林（LNT）教師', '山難搜救訓練', '繩索救援技術（Rope Rescue）', '運動攀登教練證', '攀岩指導員證', '攀樹師證照', '溯溪嚮導證', '溯溪教練證', '激流救援技術員（SRT）', '激流救生員', '救生員證', '開放水域救生員證', '獨木舟教練證', '獨木舟指導員證', 'SUP 立式划槳教練證', '浮潛教練證', '潛水證照（OW／AOW）', '潛水教練證', '動力小船駕駛執照', 'WFR 野外急救技術員', 'WFA 野外急救員', 'WAFA 進階野外急救員', 'EMT-1 初級救護技術員', 'EMT-2 中級救護技術員', '紅十字會急救員證', 'CPR＋AED 證書', '職場急救人員證', '高山症與野外醫學訓練', '導遊執照（華語）', '導遊執照（外語）', '領隊執照（華語）', '領隊執照（外語）', '職業小客車駕駛執照', '職業大客車駕駛執照'];
+// 台灣常見證照（cert-catalog.js，和出團夥伴專區共用）
+const GD_CERT_NAMES=(window.CERT_CATALOG&&CERT_CATALOG.ALL)||[];
 const GD_ROLE={lead:'領隊',assist:'協作',trainee:'實習'};
 const GD_ROLE_ORDER={lead:0,assist:1,trainee:2};
 const GD_SHIFT_ST={assigned:['待確認','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
@@ -4892,7 +4893,7 @@ function gdClaimDetail(c){
     </tbody></table>
     <div class="gd-det-foot">
       <div class="gd-kv">
-        <span>匯款帳戶</span><div><b>${esc(c.bank_code||'')}</b> ${esc(c.bank_name||'')}　帳號 <b>${esc(c.bank_account||'')}</b>　戶名 <b>${esc(c.account_name||'')}</b> <button class="qt-icon" title="複製帳戶" onclick="gdCopy(${escAttr(JSON.stringify(bank))})">${QI.copy}</button></div>
+        <span>匯款帳戶</span><div><b>${esc(c.bank_code||'')}</b> ${esc(c.bank_name||'')} ${esc(c.bank_branch||'')}　帳號 <b>${esc(c.bank_account||'')}</b>　戶名 <b>${esc(c.account_name||'')}</b> <button class="qt-icon" title="複製帳戶" onclick="gdCopy(${escAttr(JSON.stringify(bank))})">${QI.copy}</button></div>
         ${c.note?`<span>嚮導備註</span><div>${esc(c.note)}</div>`:''}
         ${c.reject_reason?`<span>退回原因</span><div class="gd-red">${esc(c.reject_reason)}</div>`:''}
         ${c.status==='paid'?`<span>付款</span><div>${esc(gdD(c.paid_on))}${c.paid_note?'・'+esc(c.paid_note):''}</div>`:''}
@@ -4926,8 +4927,8 @@ async function gdWeeklyRemind(){if(!confirm('確定要立即寄送每週提醒�
 function gdExportClaims(){
   const list=gdClaimsFiltered();if(!list.length)return toast('沒有資料');
   const q=v=>{const s=String(v??'');return/[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s};
-  const rows=[['送出時間','嚮導','活動','出團日期','狀態','類別','日期','說明','金額','單據張數','報帳單合計','銀行代碼','銀行','帳號','戶名','付款日期','付款備註']];
-  list.forEach(c=>c.items.forEach((i,k)=>rows.push([new Date(c.submitted_at).toLocaleString('zh-TW',{hour12:false}),gdName(c.guide_id),c.trip_name||'不屬於特定團',c.trip_date||'',GD_CLAIM_ST[c.status][0],i.category,i.spent_on||'',i.description||'',i.amount,i.receipts.length,k===0?c.total:'',c.bank_code||'',c.bank_name||'',"'"+(c.bank_account||''),c.account_name||'',c.paid_on||'',c.paid_note||''])));
+  const rows=[['送出時間','嚮導','活動','出團日期','狀態','類別','日期','說明','金額','單據張數','報帳單合計','銀行代碼','銀行','分行','帳號','戶名','付款日期','付款備註']];
+  list.forEach(c=>c.items.forEach((i,k)=>rows.push([new Date(c.submitted_at).toLocaleString('zh-TW',{hour12:false}),gdName(c.guide_id),c.trip_name||'不屬於特定團',c.trip_date||'',GD_CLAIM_ST[c.status][0],i.category,i.spent_on||'',i.description||'',i.amount,i.receipts.length,k===0?c.total:'',c.bank_code||'',c.bank_name||'',c.bank_branch||'',"'"+(c.bank_account||''),c.account_name||'',c.paid_on||'',c.paid_note||''])));
   const blob=new Blob(['﻿'+rows.map(r=>r.map(q).join(',')).join('\r\n')],{type:'text/csv;charset=utf-8'});
   const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`嚮導報帳_${dateStr(today())}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
@@ -5015,12 +5016,12 @@ function gdGuideHTML(){
         ${f('email','Gmail（登入帳號）',{cls:'span2',type:'email'})}${f('name','姓名')}
         ${f('level','職稱',{list:'gd-levels',ph:'嚮導／實習嚮導／協作／司機'})}${f('phone','手機',{type:'tel'})}${f('birthday','生日',{type:'date'})}
         ${f('id_number','身分證字號')}<div class="qt-field"><label>狀態</label><select class="qt-select gd-sel-full" id="gf-active"><option value="1" ${g.active?'selected':''}>啟用</option><option value="0" ${g.active?'':'selected'}>停用（不能登入、不能排班）</option></select></div>
-        ${f('address','通訊地址',{cls:'span2'})}${f('emergency_name','緊急聯絡人')}${f('emergency_phone','緊急聯絡電話',{type:'tel'})}
+        ${f('reg_address','戶籍地址',{cls:'span2'})}${f('address','通訊地址',{cls:'span2'})}${f('emergency_name','緊急聯絡人')}${f('emergency_phone','緊急聯絡電話',{type:'tel'})}
       </div>
       <datalist id="gd-levels"><option value="嚮導"><option value="實習嚮導"><option value="協作"><option value="司機"></datalist>
       <div class="gd-sec">匯款帳戶</div>
       <div class="gd-form">
-        ${f('bank_code','銀行代碼',{ph:'822',im:'numeric'})}${f('bank_name','銀行／分行',{ph:'中國信託 南京分行'})}${f('bank_account','帳號',{im:'numeric'})}${f('account_name','戶名')}
+        ${f('bank_code','銀行代碼',{ph:'822',im:'numeric'})}${f('bank_name','銀行',{ph:'中國信託商業銀行'})}${f('bank_branch','分行',{ph:'南京分行'})}${f('bank_account','帳號',{im:'numeric'})}${f('account_name','戶名')}
       </div>
       <div class="gd-sec">攝影 <span class="qt-sub" style="display:inline;margin-left:8px">嚮導在嚮導專區自己填</span></div>
       <div class="gd-photo">${g.photo_ok===true?`<span class="qt-pill ok">📷 可協助拍攝</span>${(g.photo_gear||[]).map(x=>`<span class="qt-pill tag">${esc(x)}</span>`).join('')}${(g.photo_skills||[]).map(x=>`<span class="qt-pill info">${esc(x)}</span>`).join('')}${g.photo_note?`<span class="qt-sub">${esc(g.photo_note)}</span>`:''}`:g.photo_ok===false?'<span class="qt-sub">無攝影相關經驗</span>':'<span class="qt-sub">還沒填</span>'}</div>
@@ -5039,7 +5040,7 @@ function gdGuideHTML(){
       </tbody></table></div>`:(ce?'':'<div class="qt-none">還沒有證照</div>')}
       ${ce?`<div class="gd-subform"><div class="gd-sec" style="margin-top:0">${ce.id?'修改證照':'新增證照'}</div>
         <div class="gd-form">
-          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" list="gd-cert-names" value="${escAttr(ce.name||'')}" placeholder="高山嚮導證、WFR 野外急救技術員…"></div>
+          <div class="qt-field span2"><label>證照名稱 *</label><input class="qt-input" id="gc-name" list="gd-cert-names" value="${escAttr(ce.name||'')}" placeholder="山域嚮導證書（登山嚮導）、野外第一線急救員（WFR）…"></div>
           <div class="qt-field"><label>證號</label><input class="qt-input" id="gc-no" value="${escAttr(ce.cert_no||'')}"></div>
           <div class="qt-field"><label>發證單位</label><input class="qt-input" id="gc-issuer" value="${escAttr(ce.issuer||'')}"></div>
           <div class="qt-field"><label>發證日期</label><input class="qt-input" id="gc-issued" type="date" value="${escAttr(ce.issued_on||'')}"></div>
@@ -5069,7 +5070,7 @@ function gdGuideHTML(){
 async function gdToggleClaimFiles(id){gdOpen.delete(id);await gdToggleClaim(id)}
 const gfv=k=>document.getElementById('gf-'+k).value.trim();
 function gdSaveGuide(id){
-  const keys=['email','name','level','phone','birthday','id_number','address','emergency_name','emergency_phone','bank_code','bank_name','bank_account','account_name','admin_note'];
+  const keys=['email','name','level','phone','birthday','id_number','reg_address','address','emergency_name','emergency_phone','bank_code','bank_name','bank_branch','bank_account','account_name','admin_note'];
   const body={id,active:gfv('active')==='1'};keys.forEach(k=>body[k]=gfv(k));
   if(!body.name)return toast('請填姓名');
   gdAct('admin:saveGuide',body,'已儲存');

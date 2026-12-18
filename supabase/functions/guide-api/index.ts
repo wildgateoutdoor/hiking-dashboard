@@ -7,12 +7,13 @@
 //   { action:'me:photo', photo_ok, photo_gear[], photo_skills[], photo_note } → 攝影能力
 //   { action:'me:plan' | 'me:planDelete' }     → 新增／修改／刪除準備考取的證照
 //   { action:'me:avail', days:[{day,status}] }  → 標記可出團日期（status: ok / no / ''＝清除）
-//   後台 admin:assign 排入時寄信給被指派的嚮導並設定 2 天回覆期限；admin:remind 再寄一次（嚮導只會收到排班通知信）
+//   後台 admin:assign 排入時寄信給被指派的嚮導並設定 1 天回覆期限；admin:remind 再寄一次（嚮導只會收到排班通知信）
 //   { action:'me:apply', trip_id, on }         → 報名／取消報名徵嚮導中的團
 //   { action:'me:shift', id, status, note }    → 回覆排班（confirmed / declined）
 //   { action:'me:upload', kind, type }         → 拿一個上傳單據／證照照片的短時效連結
 //   { action:'me:claim' | 'me:claimDelete' }   → 送出／修改／撤回報帳單（只有待審核、已退回的可以改）
 // 後台（index.html 的「嚮導管理」分頁）：{ action:'admin:*' } + header x-admin-pw
+//   { action:'cron:weeklyRemind' } + x-cron-secret 或 Authorization: Bearer <service_role_key>  → 每週寄提醒信給所有嚮導
 //
 // 需要的 secrets（Supabase → Edge Functions → Secrets，和許願池共用）：
 //   RESEND_API_KEY / NOTIFY_EMAIL  有新的報帳單時寄信到內部信箱（沒設定的話功能照常，只是不寄信）
@@ -118,7 +119,7 @@ function bank(o: Record<string, unknown>) {
   if (code && !/^[0-9]{3}$/.test(code)) throw new HttpError(400, "銀行代碼請填 3 碼數字（例：822）");
   const acct = str(o.bank_account, 30).replace(/[\s-]/g, "");
   if (acct && !/^[0-9]{6,20}$/.test(acct)) throw new HttpError(400, "銀行帳號請填數字");
-  return { bank_code: code || null, bank_name: strOrNull(o.bank_name, 60), bank_account: acct || null, account_name: strOrNull(o.account_name, 60) };
+  return { bank_code: code || null, bank_name: strOrNull(o.bank_name, 60), bank_branch: strOrNull(o.bank_branch, 60), bank_account: acct || null, account_name: strOrNull(o.account_name, 60) };
 }
 function todayTW() {
   return new Date(Date.now() + TZ_OFFSET_H * 3600e3).toISOString().slice(0, 10);
@@ -196,12 +197,21 @@ async function loadTrips(): Promise<Trip[]> {
   const rows = must(await db.from("trips").select("id,data"));
   return rows.map((r: any) => ({ ...r.data, id: r.id }));
 }
-// 排班回覆期限：排入後 2 天
-const RESPOND_HOURS = 48;
-const respondBy = () => new Date(Date.now() + RESPOND_HOURS * 3600e3).toISOString();
+// 排班回覆期限：現在 +24hr → 台灣時間當天 24:00
+function respondBy(): string {
+  const future = Date.now() + 24 * 3600e3;
+  const twDate = new Date(future + TZ_OFFSET_H * 3600e3).toISOString().slice(0, 10);
+  const nextDay = addDays(twDate, 1);
+  return new Date(Date.parse(nextDay + "T00:00:00Z") - TZ_OFFSET_H * 3600e3).toISOString();
+}
 function fmtTW(iso: string) {
   const x = new Date(Date.parse(iso) + TZ_OFFSET_H * 3600e3);
-  return `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${"日一二三四五六"[x.getUTCDay()]}）${String(x.getUTCHours()).padStart(2, "0")}:${String(x.getUTCMinutes()).padStart(2, "0")}`;
+  const h = x.getUTCHours(), m = x.getUTCMinutes();
+  if (h === 0 && m === 0) {
+    const prev = new Date(x.getTime() - 864e5);
+    return `${prev.getUTCMonth() + 1}/${prev.getUTCDate()}（${"日一二三四五六"[prev.getUTCDay()]}）24:00`;
+  }
+  return `${x.getUTCMonth() + 1}/${x.getUTCDate()}（${"日一二三四五六"[x.getUTCDay()]}）${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
 }
 const ROLE_NAME: Record<string, string> = { lead: "領隊嚮導", assist: "協作嚮導", trainee: "實習" };
 // 寄排班通知信給嚮導（寄信失敗不影響排班），回傳是否寄出
@@ -216,6 +226,24 @@ async function mailAssign(g: any, tid: string, role: string, due: string, again 
       ["下一步", `1. 到出團夥伴專區按「可以出團」或「無法出團」：${GUIDE_SITE}\n2. 到入野門官方 LINE 完成交接`],
     ], `${g.name || ""} 你好，入野門${again ? "再次提醒，" : "已"}將你排入這團帶隊。請在 ${fmtTW(due)} 前到出團夥伴專區回覆能否出團，並至入野門官方 LINE 完成交接，謝謝！`, undefined, g.email);
   } catch (e) { console.error("assign mail", e); return false; }
+}
+
+// 每週提醒所有嚮導更新可排班時間
+async function weeklyRemind() {
+  if (!Deno.env.get("RESEND_API_KEY")) return { ok: false, error: "RESEND_API_KEY 未設定" };
+  const guides: any[] = must(await db.from("guides").select("id,name,email").eq("active", true).eq("pending", false));
+  let sent = 0, failed = 0;
+  for (const g of guides) {
+    if (!g.email) { failed++; continue; }
+    const ok = await sendMail(
+      "【入野門】提醒更新可排班時間",
+      [["下一步", `請到出團夥伴專區更新你的可排班時間：${GUIDE_SITE}`]],
+      `${g.name || ""} 你好，這是每週定期提醒，請到出團夥伴專區更新你近期可以出團的日期，方便我們安排排班，謝謝！`,
+      undefined, g.email
+    );
+    if (ok) sent++; else failed++;
+  }
+  return { ok: true, sent, failed, total: guides.length };
 }
 
 // 徵嚮導中的團：團務列表按了「找嚮導」、還沒排到嚮導、還沒出發
@@ -273,7 +301,7 @@ async function currentGuide(token: unknown) {
 }
 
 // ── 嚮導前台 ──
-const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,emergency_name,emergency_phone,bank_code,bank_name,bank_account,account_name,level,photo_ok,photo_gear,photo_skills,photo_note";
+const PUBLIC_GUIDE_FIELDS = "id,email,name,phone,birthday,id_number,address,reg_address,emergency_name,emergency_phone,bank_code,bank_name,bank_branch,bank_account,account_name,level,photo_ok,photo_gear,photo_skills,photo_note";
 const PHOTO_GEAR = ["手機", "相機（單眼／微單）", "運動攝影機（GoPro 等）", "空拍機", "360 相機", "穩定器"];
 const PHOTO_SKILLS = ["拍照", "錄影", "剪輯短影音", "空拍"];
 const pickList = (v: unknown, allow: string[]) => (Array.isArray(v) ? v : []).map((x) => str(x, 30)).filter((x, i, a) => allow.includes(x) && a.indexOf(x) === i);
@@ -352,6 +380,7 @@ function profileFields(b: Record<string, any>) {
     birthday: dateOrNull(b.birthday, "生日"),
     id_number: idNumber(b.id_number),
     address: strOrNull(b.address, 200),
+    reg_address: strOrNull(b.reg_address, 200),
     emergency_name: strOrNull(b.emergency_name, 50),
     emergency_phone: phone(b.emergency_phone, "緊急聯絡人電話"),
     ...bank(b),
@@ -398,7 +427,7 @@ async function deleteCert(guideId: string, id: string) {
 function monthOrNull(v: unknown) {
   const s = str(v, 10);
   if (!s) return null;
-  const m = s.match(/^(\d{4})-(\d{2})(-\d{2})?$/);
+  const m = s.match(/^(\d{4})-(\d{2})(-(\d{2}))?$/);
   if (!m || +m[2] < 1 || +m[2] > 12) throw new HttpError(400, "預計報考時間請選年月");
   return `${m[1]}-${m[2]}-01`;
 }
@@ -715,7 +744,7 @@ async function admin(action: string, b: Record<string, any>) {
       if (mailed) must(await db.from("guide_shifts").update({ notified_at: new Date().toISOString() }).eq("id", sid));
       return { ok: true, mailed };
     }
-    // 再寄一次排班通知，回覆期限重新算 2 天
+    // 再寄一次排班通知，回覆期限重新算 1 天
     case "admin:remind": {
       const s: any = must(await db.from("guide_shifts").select("id,trip_id,role,status,guide_id,guides(name,email)").eq("id", uuid(b.id)).single());
       if (s.status !== "assigned") throw new HttpError(409, "這位嚮導已經回覆了");
@@ -776,6 +805,9 @@ async function admin(action: string, b: Record<string, any>) {
       if (!ok) throw new HttpError(500, "寄送失敗，請到 Supabase 的 Edge Function 紀錄查看原因");
       return { ok: true };
     }
+
+    case "admin:weeklyRemind":
+      return await weeklyRemind();
   }
   throw new HttpError(400, "unknown action");
 }
@@ -788,6 +820,19 @@ Deno.serve(async (req) => {
     const action = String(body.action || "");
     if (action === "config") return json({ google_client_id: GOOGLE_CLIENT_ID, categories: CLAIM_CATEGORIES, photo_gear: PHOTO_GEAR, photo_skills: PHOTO_SKILLS });
     if (action === "me" || action.startsWith("me:")) return json(await guideAction(action, body));
+    // cron:weeklyRemind — 由 pg_cron 呼叫，用 x-cron-secret 或 service_role_key 驗證
+    if (action === "cron:weeklyRemind") {
+      const cronSecret = req.headers.get("x-cron-secret") || "";
+      if (cronSecret) {
+        const { data, error } = await db.rpc("get_cron_secret");
+        if (error || !data || cronSecret !== data) throw new HttpError(401, "unauthorized");
+      } else {
+        const auth = (req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "");
+        const key = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") || "";
+        if (!auth || !key || auth !== key) throw new HttpError(401, "unauthorized");
+      }
+      return json(await weeklyRemind());
+    }
     if (action.startsWith("admin:")) {
       await checkAdmin(req);
       return json(await admin(action, body));
