@@ -3,7 +3,8 @@
  *
  * 到 https://script.google.com 建一個新專案，貼上這整份，設定步驟見 TRIP_SYNC_SETUP.md。
  *
- * 每天 07:50、18:00（台灣時間）自動執行：
+ * 每 10 分鐘自動檢查：有新報名或被修改過的回覆試算表才重新同步（幾乎即時，沒變動的不讀）；
+ * 另外每天 07:50（台灣時間）全部重新同步一次。
  *   1. 找出報名資料夾裡所有「(回覆)」試算表（沒有回覆試算表的表單＝還沒有人報名，略過）
  *   2. 讀每份試算表的第一頁「表單回覆」，每一列依「出團日期」（有填的話）或「行程日期」分到後台對應的梯次
  *   3. 整列（或姓名）被刪除線槓掉的人＝取消，從該梯移除
@@ -15,12 +16,32 @@
  *   取消   → 那一列加刪除線
  *   部署成「網頁應用程式」後是即時寫回；沒部署也會每 10 分鐘補寫一次。寫完會馬上重新同步那份試算表。
  *
+ * 第一次安裝：執行 makeKey（產生同步金鑰，貼到 Supabase secret TRIP_SYNC_KEY）→ testSync → installTriggers。
+ * 金鑰存在這個專案的「指令碼屬性」，不用改程式。
+ *
  * 只送出填表時間、行程日期、姓名、出發地點、租借、代揹、葷素、不吃、過敏；身分證、電話、地址等個資不會送出。
  * 判斷「同一個人」用身分證（沒有就用護照號碼）：只在這裡算成一次性的代號（每次執行都換一把隨機鑰匙），
  * 送出去的只有代號，看不出原本的號碼，也無法和別次同步對照。
  */
 
-const SYNC_KEY = '貼上同步金鑰';  // 和 Supabase secret TRIP_SYNC_KEY 相同
+// 同步金鑰：執行 makeKey 產生，存在「專案設定 → 指令碼屬性」的 SYNC_KEY，要和 Supabase secret TRIP_SYNC_KEY 相同
+function syncKey_() {
+  const k = PropertiesService.getScriptProperties().getProperty('SYNC_KEY') || '';
+  if (!k) throw new Error('還沒有同步金鑰：請先執行 makeKey');
+  return k;
+}
+
+/** 第一次安裝時執行一次：產生同步金鑰，到「執行記錄」複製，貼到 Supabase secret TRIP_SYNC_KEY */
+function makeKey() {
+  const props = PropertiesService.getScriptProperties();
+  let k = props.getProperty('SYNC_KEY');
+  if (!k) {
+    k = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('SYNC_KEY', k);
+  }
+  Logger.log('同步金鑰（複製下面這一行，貼到 Supabase secret TRIP_SYNC_KEY）：');
+  Logger.log(k);
+}
 
 // 報名表單資料夾；要多同步其他資料夾，把 id 加進來
 const FOLDER_IDS = ['11-aOeIW07zZ0-JaoAfIBvW7_Ed4-MOy6', '1179tJGVgcX-lPaF5aXE6Am6sjIerW8Hr', '1qtllDwJNPkks-QKxQ1i60MHmRznKqkih'];  // 包團、多日付費活動（山）、單日付費
@@ -122,7 +143,7 @@ function syncSheet(ss, dryRun) {
   const res = UrlFetchApp.fetch(SYNC_URL, {
     method: 'post',
     contentType: 'application/json',
-    headers: { 'x-sync-key': SYNC_KEY },
+    headers: { 'x-sync-key': syncKey_() },
     payload: JSON.stringify({ source: ss.getName(), url: ss.getUrl(), rows: readResponses(ss), dryRun: !!dryRun }),
     muteHttpExceptions: true,
   });
@@ -130,11 +151,29 @@ function syncSheet(ss, dryRun) {
 }
 
 function syncAll(dryRun) {
+  const props = PropertiesService.getScriptProperties();
   responseSheets().forEach(function (f) {
     try {
       syncSheet(SpreadsheetApp.openById(f.getId()), dryRun);
+      if (!dryRun) props.setProperty('mtime:' + f.getId(), String(f.getLastUpdated().getTime()));
     } catch (e) {
       Logger.log('【' + f.getName() + '】讀取失敗：' + e);   // 一份失敗不影響其他份
+    }
+  });
+}
+
+/** 每 10 分鐘：只同步「上次之後有變動」的試算表（新報名、改資料、加刪除線都算） */
+function syncChanged() {
+  const props = PropertiesService.getScriptProperties();
+  responseSheets().forEach(function (f) {
+    const key = 'mtime:' + f.getId();
+    const t = f.getLastUpdated().getTime();
+    if (String(t) === props.getProperty(key)) return;
+    try {
+      syncSheet(SpreadsheetApp.openById(f.getId()), false);
+      props.setProperty(key, String(t));
+    } catch (e) {
+      Logger.log('【' + f.getName() + '】讀取失敗：' + e);
     }
   });
 }
@@ -201,7 +240,7 @@ function applyOps(ops) {
   SpreadsheetApp.flush();
   // 回報結果，再重新同步改過的試算表（後台名單、人數、租借、餐食跟著更新）
   UrlFetchApp.fetch(WRITEBACK_API, {
-    method: 'post', contentType: 'application/json', headers: { 'x-sync-key': SYNC_KEY },
+    method: 'post', contentType: 'application/json', headers: { 'x-sync-key': syncKey_() },
     payload: JSON.stringify({ action: 'done', results: results }), muteHttpExceptions: true,
   });
   Object.keys(touched).forEach(function (sid) {
@@ -214,7 +253,7 @@ function applyOps(ops) {
 function doPost(e) {
   let body = {};
   try { body = JSON.parse(e.postData.contents); } catch (err) {}
-  if (body.key !== SYNC_KEY) {
+  if (body.key !== syncKey_()) {
     return ContentService.createTextOutput(JSON.stringify({ error: 'unauthorized' })).setMimeType(ContentService.MimeType.JSON);
   }
   const lock = LockService.getScriptLock();
@@ -225,27 +264,35 @@ function doPost(e) {
   } finally { lock.releaseLock(); }
 }
 
-/** 每 10 分鐘：補寫還沒寫回的動作（網頁應用程式沒部署、或當時沒連上） */
-function processPending() {
+/** 每 10 分鐘：補寫團務列表還沒寫回的動作，再同步有變動的試算表 */
+function tick() {
   const lock = LockService.getScriptLock();
   if (!lock.tryLock(30000)) return;
   try {
+    processPending_();
+    syncChanged();
+  } finally { lock.releaseLock(); }
+}
+
+/** 補寫還沒寫回的動作（網頁應用程式沒部署、或當時沒連上） */
+function processPending_() {
+  {
     const res = UrlFetchApp.fetch(WRITEBACK_API, {
-      method: 'post', contentType: 'application/json', headers: { 'x-sync-key': SYNC_KEY },
+      method: 'post', contentType: 'application/json', headers: { 'x-sync-key': syncKey_() },
       payload: JSON.stringify({ action: 'pending' }), muteHttpExceptions: true,
     });
     const ops = (JSON.parse(res.getContentText() || '{}').ops) || [];
     if (ops.length) Logger.log(JSON.stringify(applyOps(ops)));
-  } finally { lock.releaseLock(); }
+  }
 }
 
-/** 執行一次就好：之後每天 07:50、18:00（台灣時間）自動同步，每 10 分鐘補寫團務列表的變更 */
+/** 執行一次就好：之後每 10 分鐘同步有變動的試算表＋補寫團務列表的變更，每天 07:50（台灣時間）全部重新同步 */
 function installTriggers() {
+  syncKey_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['runSync', 'processPending'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['runSync', 'processPending', 'tick'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('runSync').timeBased().everyDays(1).atHour(7).nearMinute(50).inTimezone('Asia/Taipei').create();
-  ScriptApp.newTrigger('runSync').timeBased().everyDays(1).atHour(18).nearMinute(0).inTimezone('Asia/Taipei').create();
-  ScriptApp.newTrigger('processPending').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('tick').timeBased().everyMinutes(10).create();
   runSync();
 }
