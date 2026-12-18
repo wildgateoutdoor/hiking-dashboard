@@ -67,15 +67,15 @@ for (const f of forms) {
     if (hit) continue;
     if (r.end < today) continue;   // 已經過去的選項不補
     const nights = Math.round((Date.parse(r.end) - Date.parse(start)) / 86400000);
-    const t = { name, date: start, dateEnd: r.end, deadline: deadlineOf(name, start), nights, from: opt };
+    const t = { name, date: start, dateEnd: r.end, deadline: deadlineOf(name, start), nights, from: opt, transport: !!tx };
     created.push(t);
     console.log(`   ＋ 後台沒有：${name} ${start}～${r.end}（報名截止 ${t.deadline || "無規則"}）  ← ${opt}`);
   }
 }
-const vals = created.map((t, i) => `('ff${t.date.replace(/-/g, "")}${i}${Math.random().toString(36).slice(2, 6)}','${t.name.replace(/'/g, "''")}','${t.date}','${t.dateEnd}','${t.deadline}',${t.nights})`).join(",\n");
-const sql = created.length ? `with v(id,name,d,de,dl,nights) as (values\n${vals})
+const vals = created.map((t, i) => `('ff${t.date.replace(/-/g, "")}${i}${Math.random().toString(36).slice(2, 6)}','${t.name.replace(/'/g, "''")}','${t.date}','${t.dateEnd}','${t.deadline}',${t.nights},${t.transport})`).join(",\n");
+const sql = created.length ? `with v(id,name,d,de,dl,nights,tx) as (values\n${vals})
 insert into trips (id, data)
-select id, jsonb_build_object('id',id,'name',name,'date',d,'dateEnd',de,'deadline',dl,'status','reg','capacity',8,'registered',0,'applied',0,'promoted',0,
+select id, jsonb_build_object('id',id,'name',name,'date',d,'dateEnd',de,'deadline',dl,'transport',tx,'status','reg','capacity',8,'registered',0,'applied',0,'promoted',0,
 'meal',jsonb_build_object('pay','no','book','no'),'guide','','notes','','notesHtml','','porter',jsonb_build_object('weight',0,'totalCost',0),
 'lodging',coalesce((select jsonb_agg(jsonb_build_object('pay','no','beds','','book','no','cost',0,'hutName','','lodgeDate','')) from generate_series(1,nights)),'[]'::jsonb),
 'tripFee',0,'tripFees','[]'::jsonb,'guideFee',0,'mealCost',0,'createdAt',(extract(epoch from now())*1000)::bigint,
