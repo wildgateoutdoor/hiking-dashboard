@@ -375,15 +375,19 @@ Deno.serve(async (req) => {
     }
     if (!trip) {
       // 後台還沒有這一團 → 自動新增一梯「包團」
-      const tname = name || titleRoute(pv.route) || pv.route;
-      const transport = routeTrips.some((t) => t.transport) || all.some((t) => norm(t.name) === norm(tname) && t.transport);
-      const data = newTripData(tname, pv.start, pv.end, setting("deadlineRules"), "private", transport);
+      // 名稱：標題對到好幾個後台名稱（例：「玉山主峰」「玉山主峰2天2夜」）時，用梯次最多的那個
+      const count = (c: string) => all.filter((t) => norm(t.name) === norm(c)).length;
+      const tname = [...cands].sort((a, b) => count(b) - count(a))[0] || name || titleRoute(pv.route) || pv.route;
+      const transport = all.some((t) => norm(t.name) === norm(tname) && t.transport);
+      // 第一天是交通日的路線（玉山、雪山主東）：包團標題寫的是登山日，梯次從前一天（交通日）開始
+      const start = transport ? ymd(new Date(Date.parse(pv.start) - 86400000)) : pv.start;
+      const data = newTripData(tname, start, pv.end, setting("deadlineRules"), "private", transport);
       if (!body.dryRun) {
         const { error: inErr } = await db.from("trips").insert({ id: data.id, data });
         if (inErr) return json({ ok: false, error: inErr.message }, 500);
       }
       trip = data as Trip;
-      created = `已自動新增包團梯次：${tname} ${pv.start}～${pv.end}`;
+      created = `已自動新增包團梯次：${tname} ${start}～${pv.end}`;
     }
     const all0 = body.rows.filter((r) => clean(r.name));
     const pendingRows = all0.filter((r) => pendingYear(r.tripDate));
