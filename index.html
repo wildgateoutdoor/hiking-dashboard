@@ -5807,7 +5807,7 @@ function render(){
     const curStatus=STATUS_OPTS.find(s=>s.key===t.status)||STATUS_OPTS[0];
     const statusH=`<span class="status-select-wrap"><select class="pill ${curStatus.cls}" onclick="event.stopPropagation()" onchange="event.stopPropagation();setStatus('${t.id}',this.value)">${STATUS_OPTS.map(s=>`<option value="${s.key}"${s.key===curStatus.key?' selected':''}>${s.label}</option>`).join('')}</select></span>`;
 
-    const dateCol=tripTransport(t)?tripTxLabel(t):fmtRange(t.date,t.dateEnd);
+    const dateCol=tripTransport(t)?(()=>{const d=parseD(t.date);d.setDate(d.getDate()+1);return`${fmtShort(dateStr(d))}-${fmtShort(t.dateEnd)}<br><span style="font-size:12px;font-weight:normal;color:var(--text-2)">交通日：${fmtShort(t.date)}</span>`})():fmtRange(t.date,t.dateEnd);
     const isOpen=expandedIds.has(t.id);
     const expandBtn=`<button class="act-btn expand${isOpen?' open':''}" onclick="toggleExpand('${t.id}')" title="更多資訊"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`;
     const guideH=t.guide
