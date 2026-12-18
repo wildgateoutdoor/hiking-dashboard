@@ -18,6 +18,8 @@ description: 入野門報名表 → 後台團務同步。使用者說「更新�
 
 ## 梯次來源：表單的「行程日期」選項（每次更新都要先做）
 
+**已自動化**：Apps Script（`apps-script/trip-sync-all.gs` 的 `syncForms`，執行過 `enableFormSync` 後每小時）會把表單選項送到 trip-sync（`{form:{title,options}}`），後台沒有的梯次自動新增，報名截止的日期從表單移除。手動更新時仍照下面步驟核對。
+
 回覆 Excel 只有「已經有人報名」的梯次；**完整的梯次清單在 Google 表單的「行程日期」選擇題**。還沒人報名的日期，只看 Excel 會漏掉。
 
 - 讀三個資料夾裡的**表單**（mimeType 是 Google Forms）。**標題開頭有 ❌ 的表單不用看**（停用的表單）。

@@ -13,6 +13,11 @@
 //     → 團務列表按「轉團／待轉團／取消」時用來寫回試算表（sheet-writeback）
 //   - 包團報名表在後台找不到梯次 → 自動新增一梯「包團」（第一天是交通日的路線會沿用 transport 設定）
 //
+// 另一種呼叫：{ form: { title, options } }（Apps Script 讀 Google 表單「行程日期」選項送來）
+//   → 後台沒有的梯次自動新增（狀態報名中、滿團 8 人、報名截止照規則）；
+//     回傳每個選項對到的梯次與報名截止日，報名已截止（或日期已過）的選項 remove: true，Apps Script 會把它從表單移除。
+//   選項開頭有 ❌ 的、「其他」、包團表單都不處理。
+//
 // 只送姓名與上面這些欄位，身分證、電話、地址等個資不會傳過來。
 // 梯次日期：有填「出團日期」（客服換梯後改的）就以它為準，沒有才看「行程日期」（客人報名時選的）。
 // 被槓掉的列視為取消，不算人數；同一梯「同一個人」只算一次（取最後一筆）：
@@ -333,18 +338,61 @@ function finishPatch(patch: any, sheet: string, pending: Row[]) {
   return patch;
 }
 
+// Google 表單「行程日期」選項 → 後台梯次（缺的就新增），並標出報名已截止、要從表單移除的選項
+async function syncFormOptions(form: { title?: string; options?: string[] }, all: Trip[], names: string[], rules: any[], dryRun: boolean) {
+  const title = clean(form.title);
+  const today = todayTW();
+  if (privateTitle(title)) return { ok: true, title, note: "包團表單：梯次由包團報名表建立", options: [] };
+  const out: any[] = [];
+  for (const raw of form.options || []) {
+    const opt = clean(raw);
+    if (!opt || /^❌/.test(opt) || /^(其他|Other)/i.test(opt)) continue;
+    const prefix = opt.includes("｜") || opt.includes("|") ? opt.split(/[｜|]/)[0].trim() : "";
+    const rest = opt.slice(prefix ? prefix.length + 1 : 0);
+    const r = rowRange(rest, today);
+    if (!r) { out.push({ option: raw, error: "看不出日期" }); continue; }
+    // 「(交通天12/24)」：梯次從交通天開始（玉山、雪山主東）
+    const tx = rest.match(/交通[天日]\s*[:：]?\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+    let start = r.start;
+    if (tx) {
+      const y = +r.start.slice(0, 4);
+      const cand = `${y}-${pad(+tx[1])}-${pad(+tx[2])}`;
+      start = cand > r.start ? `${y - 1}-${pad(+tx[1])}-${pad(+tx[2])}` : cand;
+    }
+    const name = resolveRoute(names, prefix, titleRoute(title)) || prefix || titleRoute(title);
+    const routeTrips = all.filter((t) => norm(t.name) === norm(name) && t.status !== "private");
+    let trip = findTrip(routeTrips, r.start, r.end) || findTrip(routeTrips, start, r.end);
+    let created = false;
+    if (!trip && r.end >= today) {
+      const data = newTripData(name, start, r.end, rules, "reg", !!tx || routeTrips.some((t) => t.transport));
+      if (!dryRun) {
+        const { error } = await db.from("trips").insert({ id: data.id, data });
+        if (error) { out.push({ option: raw, error: error.message }); continue; }
+      }
+      trip = data as Trip; created = true;
+      all.push(trip);
+    }
+    const deadline = trip?.deadline || "";
+    // 報名截止日已過（截止當天還可以報名），或日期已經過去 → 從表單移除
+    const remove = (!!deadline && deadline < today) || r.start < today;
+    out.push({ option: raw, trip: trip ? `${trip.name} ${trip.date}` : "", deadline, created, remove });
+  }
+  return { ok: true, title, dryRun, options: out };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const key = Deno.env.get("TRIP_SYNC_KEY");
   if (!key || req.headers.get("x-sync-key") !== key) return json({ error: "unauthorized" }, 401);
 
-  let body: { route?: string; source?: string; url?: string; rows?: Row[]; tabs?: unknown; dryRun?: boolean };
+  let body: { route?: string; source?: string; url?: string; rows?: Row[]; tabs?: unknown; dryRun?: boolean;
+    form?: { title?: string; options?: string[] } };
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   // 舊版（讀日期分頁）的試算表程式：停用，避免和第一頁的資料互相覆蓋
   if (body.tabs) return json({ error: "舊版同步程式已停用，請改用集中版 apps-script/trip-sync-all.gs，並刪除這份試算表 Apps Script 的觸發條件" }, 410);
   const source = clean(body.source);
   const route = titleRoute(body.route || source);
-  if (!Array.isArray(body.rows)) return json({ error: "需要 rows" }, 400);
+  if (!body.form && !Array.isArray(body.rows)) return json({ error: "需要 rows" }, 400);
 
   const { data: tripRows, error } = await db.from("trips").select("id,data");
   if (error) return json({ error: error.message }, 500);
@@ -357,6 +405,8 @@ Deno.serve(async (req) => {
 
   const today = todayTW();
   const isPrivate = (t: Trip) => t.status === "private";
+
+  if (body.form) return json(await syncFormOptions(body.form, all, names, setting("deadlineRules"), !!body.dryRun));
 
   // 包團報名表：整份表的人都算進標題日期那一團；只寫入狀態是「包團」的梯次
   const pv = privateTitle(source);
