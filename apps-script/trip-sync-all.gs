@@ -231,6 +231,7 @@ function syncForms(dryRun) {
         if (o.created) Logger.log('【' + f.getName() + '】' + (dryRun ? '會新增' : '已新增') + '梯次：' + o.trip + '（' + o.option + '）');
         if (o.remove) removeSet[o.option] = o;
         if (o.error) Logger.log('【' + f.getName() + '】看不懂的選項：' + o.option + '（' + o.error + '）');
+        if (o.warning) Logger.log('【' + f.getName() + '】請確認：' + o.option + '（' + o.warning + '）');
       });
       items.forEach(function (it) {
         const keep = it.getChoices().filter(function (c) { return !removeSet[c.getValue()]; });

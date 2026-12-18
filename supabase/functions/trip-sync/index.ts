@@ -349,8 +349,15 @@ async function syncFormOptions(form: { title?: string; options?: string[] }, all
     if (!opt || /^❌/.test(opt) || /^(其他|Other)/i.test(opt)) continue;
     const prefix = opt.includes("｜") || opt.includes("|") ? opt.split(/[｜|]/)[0].trim() : "";
     const rest = opt.slice(prefix ? prefix.length + 1 : 0);
-    const r = rowRange(rest, today);
+    let r = rowRange(rest, today);
     if (!r) { out.push({ option: raw, error: "看不出日期" }); continue; }
+    // 寫的日期已經過了 60 天以上：多半是年份打錯（例：寫 2026/2/28，其實是 2027）→ 改用下一年
+    let yearFix = false;
+    if (daysBetween(r.start, today) > 60) {
+      const next = (d: string) => `${+d.slice(0, 4) + 1}${d.slice(4)}`;
+      r = { start: next(r.start), end: next(r.end) };
+      yearFix = true;
+    }
     // 「(交通天12/24)」：梯次從交通天開始（玉山、雪山主東）
     const tx = rest.match(/交通[天日]\s*[:：]?\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
     let start = r.start;
@@ -362,6 +369,10 @@ async function syncFormOptions(form: { title?: string; options?: string[] }, all
     const name = resolveRoute(names, prefix, titleRoute(title)) || prefix || titleRoute(title);
     const routeTrips = all.filter((t) => norm(t.name) === norm(name) && t.status !== "private");
     let trip = findTrip(routeTrips, r.start, r.end) || findTrip(routeTrips, start, r.end);
+    if (yearFix && !trip) {
+      out.push({ option: raw, warning: "日期已過很久，可能是年份寫錯，後台也找不到隔年的梯次，先不動，請確認" });
+      continue;
+    }
     let created = false;
     if (!trip && r.end >= today) {
       const data = newTripData(name, start, r.end, rules, "reg", !!tx || routeTrips.some((t) => t.transport));
@@ -375,7 +386,8 @@ async function syncFormOptions(form: { title?: string; options?: string[] }, all
     const deadline = trip?.deadline || "";
     // 報名截止日已過（截止當天還可以報名），或日期已經過去 → 從表單移除
     const remove = (!!deadline && deadline < today) || r.start < today;
-    out.push({ option: raw, trip: trip ? `${trip.name} ${trip.date}` : "", deadline, created, remove });
+    out.push({ option: raw, trip: trip ? `${trip.name} ${trip.date}` : "", deadline, created, remove,
+      warning: yearFix ? `表單年份可能寫錯，已對到後台 ${trip!.date} 那梯，請把表單上的年份改正` : undefined });
   }
   return { ok: true, title, dryRun, options: out };
 }
