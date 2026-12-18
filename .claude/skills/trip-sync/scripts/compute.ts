@@ -26,9 +26,11 @@ const trips = JSON.parse(fs.readFileSync(tripsF, "utf8"));
 const settings = JSON.parse(fs.readFileSync(settingsF, "utf8"));
 const KEYS = ["registered", "equipRenters", "equipment", "porterBuyers", "porter", "diet", "startPoints", "sheetSync", "excelLink", "members", "transferPending"];
 const updates = new Map<string, any>();
+const inserts = new Map<string, any>();   // 包團報名表在後台找不到梯次 → 自動新增
 const fakeDb = {
   from: (t: string) => ({
     select: () => t === "trips" ? Promise.resolve({ data: trips }) : { in: () => Promise.resolve({ data: settings }) },
+    insert: (row: any) => { inserts.set(row.id, row.data); trips.push({ id: row.id, data: row.data }); return Promise.resolve({ error: null }); },
     update: (row: any) => ({ eq: (_c: string, id: string) => {
       const patch: any = {};
       for (const k of KEYS) if (k in row.data) patch[k] = row.data[k];
@@ -47,8 +49,11 @@ for (const s of sheets) {
   for (const r of j.results) console.log(`   ${r.trip}  人數 ${r.registered}${r.removed ? `（槓掉 ${r.removed}）` : ""}${r.pending ? `（待轉團 ${r.pending}）` : ""}  ${r.equipment}  ${r.porter}  ${r.warnings.join("；")}`);
   if (j.unmatched?.length) console.log(`   ⚠ 對不到梯次：${j.unmatched.join(" / ")}`);
 }
-const sql = [...updates.entries()].map(([id, p]) =>
-  `update trips set data = data || '${JSON.stringify(p).replace(/'/g, "''")}'::jsonb, updated_at = now() where id = '${id}';`).join("\n");
+const sql = [...inserts.entries()].map(([id, d]) =>
+  `insert into trips (id, data) values ('${id}', '${JSON.stringify(d).replace(/'/g, "''")}'::jsonb);`)
+  .concat([...updates.entries()].map(([id, p]) =>
+  `update trips set data = data || '${JSON.stringify(p).replace(/'/g, "''")}'::jsonb, updated_at = now() where id = '${id}';`)).join("\n");
 fs.writeFileSync(outF, sql + "\n");
 fs.unlinkSync(tmp);
-console.log(`\n${updates.size} 梯，SQL 寫到 ${outF}`);
+for (const [, d] of inserts) console.log(`＋ 自動新增包團梯次：${d.name} ${d.date}～${d.dateEnd}`);
+console.log(`\n${updates.size} 梯（新增 ${inserts.size} 梯），SQL 寫到 ${outF}`);
