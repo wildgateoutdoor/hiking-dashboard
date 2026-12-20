@@ -4,12 +4,12 @@
 // 列出還沒完成的事：已逾期（還沒出發的活動）、今天到期、明天到期，推播到已開啟的 LINE 群組。都沒有就不傳。群組打「全部待辦」可看跟後台「時程提醒」一樣的 7天內／14天內清單。
 //
 // 四種呼叫方式：
-//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 07:00 昨日新增報名；每月 1 號加上個月報）
+//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 06:59 昨日新增報名；每月 1 號加上個月報）
 //      + header x-cron-key（= line_remind_config.cron_key，migration 自動產生）
 //   2. LINE webhook：header x-line-signature（用 LINE_CHANNEL_SECRET 驗證）
 //        - 只處理群組；客人私訊、加好友不理會
 //        - 機器人被加進群組 → 記下來但預設不提醒，要在後台開啟
-//        - 已開啟的群組打「報名」→ 各團報名人數；「昨日」「新增」「12月新增」「2026新增」→ 報名新增統計；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
+//        - 已開啟的群組打「報名」→ 各團報名人數；「昨日」「新增」「12新增」「202612新增」「2026新增」→ 報名新增統計；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
 //        - 有待回覆的入園申請驗證碼時，群組回覆的英數字會當成驗證碼（見 permit.ts）
 //   3. 後台（index.html → 規則設定 → LINE 提醒）：{ action:'admin:*' } + header x-admin-pw
 //   4. 入園申請腳本：{ action:'permit:*' } + header x-permit-key；GET ?img=&t= 提供驗證碼圖片給 LINE（見 permit.ts）
@@ -366,8 +366,8 @@ async function signupMessage(): Promise<string> {
 // ───────── 報名新增統計 ─────────
 // 資料來源：trip-sync 寫入的 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，只有時間沒有姓名）；
 // 被槓掉／取消的人不算（淨人數）；倒團、未成團的梯次不算。時間一律是台灣時間、以 00:00 為一天的開始。
-//   每天 07:00：前一天 00:00～23:59 新增（群組打「昨日」也一樣）
-//   每月 1 號 07:00：另外推上個月各梯次累積新增＋各行程圓餅圖（群組打「12月新增」「2026年12月新增」）
+//   每天 06:59：前一天 00:00～23:59 新增（群組打「昨日」也一樣）
+//   每月 1 號 06:59：另外推上個月各梯次累積新增＋各行程圓餅圖（群組打「12新增」「202612新增」）
 //   群組打「新增」：本週（週一起）、本月累積到現在；「2026新增」：整年累計＋圓餅圖
 type Cnt = { t: Trip; n: number };
 const stampOf = (x: unknown) => { const s = String(x); return s.length === 10 ? `${s} 00:00` : s; };
@@ -393,8 +393,8 @@ const tripLabel = (t: Trip) => {
   const nm = t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
   return `${yr}${r} ${nm}`;
 };
-// 相同行程一起算：去掉「N天N夜」「包團」，＆／& 視為相同
-const routeOf = (t: Trip) => String(t.name).replace(/\d+天\d+夜/g, "").replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
+// 相同行程一起算：去掉「包團」，＆／& 視為相同；幾天幾夜不同算不同行程
+const routeOf = (t: Trip) => String(t.name).replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
 const sumN = (cs: Cnt[]) => cs.reduce((a, c) => a + c.n, 0);
 const ymdZh = (d: string) => `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日（${DAYS[parseD(d).getUTCDay()]}）`;
 const nextDay = (d: string) => dateStr(addDays(parseD(d), 1));
@@ -498,7 +498,7 @@ async function yearReport(y: number) {
   return summaryReport(`${y}-01-01`, `${y + 1}-01-01`, `📊 年度報名新增｜${y}年`, false);
 }
 
-// 每天 07:00 排程：昨日新增；每月 1 號另外附上個月報
+// 每天 06:59 排程：昨日新增；每月 1 號另外附上個月報
 async function sendSignupReport() {
   const today = todayStr();
   const msgs: any[] = [{ type: "text", text: await dayReport(dateStr(addDays(parseD(today), -1))) }];
@@ -583,7 +583,9 @@ async function lineSignatureOk(body: string, sig: string) {
 //   - 只處理「群組」；客人的一對一私訊、加好友一律不理會，也不綁定
 //   - 機器人被拉進任何群組只會記下來、預設「不提醒」，要在後台「LINE 提醒」按開啟（避免客人把機器人拉進自己的群組就收到團務資料）
 //   - 「待辦」「解除提醒」只在已開啟的群組有作用
-const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・昨日：昨天新增的報名\n・新增：本週、本月累積新增\n・12月新增：某個月累積新增＋圓餅圖\n・2026新增：整年累計新增＋圓餅圖\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
+const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・昨日：昨天新增的報名\n・新增：本週、本月累積新增\n・12新增／202612新增：某個月累積新增＋圓餅圖\n・2026新增：整年累計新增＋圓餅圖\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
+// 「12新增」「202612新增」（也接受「12月新增」「2026年12月新增」）；「2026新增」是年度
+const MONTH_CMD = /^(?:(\d{4})\s*年?\s*)?(\d{1,2})\s*月?\s*新增$/;
 async function onLineEvent(ev: any) {
   const src = ev.source || {};
   if (src.type !== "group" || !src.groupId) return;
@@ -610,8 +612,8 @@ async function onLineEvent(ev: any) {
     await reply(ev.replyToken, await dayReport(dateStr(addDays(parseD(todayStr()), -1))));
   } else if (/^(新增|新增報名|新增报名)$/.test(msg)) {
     await reply(ev.replyToken, await weekMonthReport());
-  } else if (/^(?:(\d{4})\s*年?\s*)?(\d{1,2})\s*月\s*新增$/.test(msg)) {
-    const m = msg.match(/^(?:(\d{4})\s*年?\s*)?(\d{1,2})\s*月/)!;
+  } else if (MONTH_CMD.test(msg)) {
+    const m = msg.match(MONTH_CMD)!;
     const mon = +m[2], today = todayStr();
     if (mon < 1 || mon > 12) return;
     // 沒寫年份：今年；這個月份今年還沒到就用去年
