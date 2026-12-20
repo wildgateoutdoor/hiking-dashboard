@@ -4,12 +4,12 @@
 // 列出還沒完成的事：已逾期（還沒出發的活動）、今天到期、明天到期，推播到已開啟的 LINE 群組。都沒有就不傳。群組打「全部待辦」可看跟後台「時程提醒」一樣的 7天內／14天內清單。
 //
 // 四種呼叫方式：
-//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 21:00 報名日報）
+//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 07:00 昨日新增報名；每月 1 號加上個月報）
 //      + header x-cron-key（= line_remind_config.cron_key，migration 自動產生）
 //   2. LINE webhook：header x-line-signature（用 LINE_CHANNEL_SECRET 驗證）
 //        - 只處理群組；客人私訊、加好友不理會
 //        - 機器人被加進群組 → 記下來但預設不提醒，要在後台開啟
-//        - 已開啟的群組打「報名」→ 各團報名人數；「新增」→ 今日／本週／本月新增報名；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
+//        - 已開啟的群組打「報名」→ 各團報名人數；「昨日」「新增」「12月新增」「2026新增」→ 報名新增統計；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
 //        - 有待回覆的入園申請驗證碼時，群組回覆的英數字會當成驗證碼（見 permit.ts）
 //   3. 後台（index.html → 規則設定 → LINE 提醒）：{ action:'admin:*' } + header x-admin-pw
 //   4. 入園申請腳本：{ action:'permit:*' } + header x-permit-key；GET ?img=&t= 提供驗證碼圖片給 LINE（見 permit.ts）
@@ -19,6 +19,7 @@
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
 import { permitAction, permitAuthOk, permitImage, permitOnText } from "./permit.ts";
+import { PIE_COLORS, pieImage } from "./chart.ts";
 
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -362,73 +363,157 @@ async function signupMessage(): Promise<string> {
   return `📝 報名人數｜${fmtDate(today)}\n\n${lines.join("\n")}\n\n共 ${list.length} 團、${total} 位`;
 }
 
-// 報名日報（每晚 21:00 推播、群組打「新增」）：各梯次「今日」「本週」「本月」新增的報名人數
-// 一律以每晚 21:00 為界：今日＝前一晚 21:00～今晚 21:00；本週＝上週日 21:00 起；本月＝上個月最後一天 21:00 起
-// 資料來源：trip-sync 寫入的 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，舊資料只有日期＝當天 00:00）；
-// 被槓掉／取消的人不算（淨人數）。
-// final=true（21:00 排程）：統計到今晚 21:00；false（群組打「新增」）：統計到現在，今日從最近一次 21:00 起算
-async function signupReport(header = "📈 報名日報", final = true): Promise<{ text: string; count: number }> {
+// ───────── 報名新增統計 ─────────
+// 資料來源：trip-sync 寫入的 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，只有時間沒有姓名）；
+// 被槓掉／取消的人不算（淨人數）；倒團、未成團的梯次不算。時間一律是台灣時間、以 00:00 為一天的開始。
+//   每天 07:00：前一天 00:00～23:59 新增（群組打「昨日」也一樣）
+//   每月 1 號 07:00：另外推上個月各梯次累積新增＋各行程圓餅圖（群組打「12月新增」「2026年12月新增」）
+//   群組打「新增」：本週（週一起）、本月累積到現在；「2026新增」：整年累計＋圓餅圖
+type Cnt = { t: Trip; n: number };
+const stampOf = (x: unknown) => { const s = String(x); return s.length === 10 ? `${s} 00:00` : s; };
+async function signupTrips(): Promise<Trip[]> {
   const { data, error } = await db.from("trips").select("id,data");
   if (error) throw new Error(error.message);
-  const nowTW = new Date(Date.now() + 8 * 3600000);
-  const nowStamp = `${dateStr(nowTW)} ${pad(nowTW.getUTCHours())}:${pad(nowTW.getUTCMinutes())}`;
-  // 報表所屬的「日」：21:00 之後打「新增」算明天那一期
-  const day = !final && nowTW.getUTCHours() >= 21 ? dateStr(addDays(parseD(dateStr(nowTW)), 1)) : todayStr();
-  const D = parseD(day);
-  const cut = (d: Date) => `${dateStr(d)} 21:00`;   // 某天 21:00
-  const end = final ? cut(D) : nowStamp;
-  const dayStart = cut(addDays(D, -1));
-  const weekStart = cut(addDays(D, -((D.getUTCDay() + 6) % 7) - 1));          // 上週日 21:00
-  const monthStart = cut(addDays(parseD(day.slice(0, 8) + "01"), -1));        // 上個月最後一天 21:00
-  const inRange = (d: string, from: string) => d >= from && d < end;
-  const rows = (data || []).map((r: any) => ({ id: r.id, ...r.data }) as Trip)
-    .filter((t) => Array.isArray(t.signupDates) && !["collapsed", "notFormed"].includes(t.status))
-    .map((t) => {
-      const ds: string[] = t.signupDates.map((x: string) => String(x).length === 10 ? `${x} 00:00` : String(x));
-      return {
-        t,
-        day: ds.filter((d) => inRange(d, dayStart)).length,
-        week: ds.filter((d) => inRange(d, weekStart)).length,
-        month: ds.filter((d) => inRange(d, monthStart)).length,
-      };
-    })
-    .filter((x) => x.week || x.month)
-    .sort((a, b) => a.t.date.localeCompare(b.t.date));
-  const sum = (k: "day" | "week" | "month") => rows.reduce((a, x) => a + x[k], 0);
-  const range = (t: Trip) => {
-    const s = parseD(t.date);
-    if (!t.dateEnd || t.dateEnd === t.date) return `${s.getUTCMonth() + 1}/${s.getUTCDate()}`;
+  return (data || []).map((r: any) => ({ id: r.id, ...r.data }) as Trip)
+    .filter((t) => Array.isArray(t.signupDates) && t.signupDates.length && !["collapsed", "notFormed"].includes(t.status));
+}
+// [from, to) 之間的新增，依出發日排序
+function countIn(trips: Trip[], from: string, to: string): Cnt[] {
+  return trips.map((t) => ({ t, n: (t.signupDates as unknown[]).map(stampOf).filter((d) => d >= from && d < to).length }))
+    .filter((x) => x.n > 0).sort((a, b) => a.t.date.localeCompare(b.t.date) || String(a.t.name).localeCompare(String(b.t.name)));
+}
+const tripLabel = (t: Trip) => {
+  const s = parseD(t.date);
+  let r = `${s.getUTCMonth() + 1}/${s.getUTCDate()}`;
+  if (t.dateEnd && t.dateEnd !== t.date) {
     const e = parseD(t.dateEnd);
-    return e.getUTCMonth() === s.getUTCMonth()
-      ? `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCDate()}`
-      : `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
-  };
-  const md = (stamp: string) => `${fmtShort(stamp.slice(0, 10))} ${stamp.slice(11)}`;
-  const head = [
-    `${header}｜${fmtDate(day)}`,
-    `今日新增 ${sum("day")} 位｜本週 ${sum("week")} 位｜本月 ${sum("month")} 位`,
-    `（今日：${md(dayStart)}～${final ? md(end) : "現在"}；本週 ${md(weekStart)} 起、本月 ${md(monthStart)} 起）`,
-  ].join("\n");
-  if (!rows.length) return { text: `${head}\n\n本月還沒有新的報名`, count: 0 };
-  const nm = (t: Trip) => t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
-  const today1 = rows.filter((x) => x.day);
-  const lines = rows.map((x) => `▍${range(x.t)} ${nm(x.t)}\n　今日 ${x.day ? "+" + x.day : "0"}｜本週 ${x.week}｜本月 ${x.month}`);
-  const todayLine = today1.length ? `\n\n🆕 今日新增：${today1.map((x) => `${nm(x.t)} +${x.day}`).join("、")}` : "\n\n今天沒有新增報名";
-  let text = `${head}${todayLine}\n\n${lines.join("\n")}`;
-  if (text.length > 4900) text = text.slice(0, 4850) + "\n…（太長了，其餘請看後台）";
-  return { text, count: rows.length };
+    r += e.getUTCMonth() === s.getUTCMonth() ? `-${e.getUTCDate()}` : `-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
+  }
+  const yr = s.getUTCFullYear() !== parseD(todayStr()).getUTCFullYear() ? `${s.getUTCFullYear()}/` : "";
+  const nm = t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
+  return `${yr}${r} ${nm}`;
+};
+// 相同行程一起算：去掉「N天N夜」「包團」，＆／& 視為相同
+const routeOf = (t: Trip) => String(t.name).replace(/\d+天\d+夜/g, "").replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
+const sumN = (cs: Cnt[]) => cs.reduce((a, c) => a + c.n, 0);
+const ymdZh = (d: string) => `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日（${DAYS[parseD(d).getUTCDay()]}）`;
+const nextDay = (d: string) => dateStr(addDays(parseD(d), 1));
+// ISO 週次（週一開始）
+function isoWeek(d: string): { year: number; week: number } {
+  const x = parseD(d); const dow = (x.getUTCDay() + 6) % 7;
+  const th = addDays(x, 3 - dow);   // 同一週的週四
+  const y = th.getUTCFullYear();
+  const jan4 = parseD(`${y}-01-04`);
+  return { year: y, week: 1 + Math.round((th.getTime() - addDays(jan4, -((jan4.getUTCDay() + 6) % 7)).getTime()) / (7 * 864e5)) };
+}
+const nowStampTW = () => { const n = new Date(Date.now() + 8 * 3600000); return `${dateStr(n)} ${pad(n.getUTCHours())}:${pad(n.getUTCMinutes())}`; };
+
+// 每天：某一天 00:00～23:59 的新增
+async function dayReport(day: string, header = "📅 昨日新增報名"): Promise<string> {
+  const cs = countIn(await signupTrips(), `${day} 00:00`, `${nextDay(day)} 00:00`);
+  const head = `${header}｜${ymdZh(day)}\n（${fmtShort(day)} 00:00～23:59 填表）`;
+  if (!cs.length) return `${head}\n\n這天沒有新增報名`;
+  return `${head}\n\n共 ${sumN(cs)} 位\n\n${cs.map((c) => `▍${tripLabel(c.t)} +${c.n}`).join("\n")}`.slice(0, 4900);
 }
 
+// 「新增」：本週（週一 00:00 起）與本月（1 號 00:00 起）累積到現在
+async function weekMonthReport(): Promise<string> {
+  const trips = await signupTrips();
+  const today = todayStr(), now = nowStampTW(), D = parseD(today);
+  const weekStart = dateStr(addDays(D, -((D.getUTCDay() + 6) % 7)));
+  const monthStart = today.slice(0, 8) + "01";
+  const w = countIn(trips, `${weekStart} 00:00`, now), m = countIn(trips, `${monthStart} 00:00`, now);
+  const { year, week } = isoWeek(today);
+  const wk = new Map(w.map((c) => [c.t.id, c.n]));
+  const head = [
+    `📈 報名新增｜統計到 ${fmtShort(today)} ${now.slice(11)}`,
+    `本週：${year}年第${week}週（${fmtShort(weekStart)}～${fmtShort(dateStr(addDays(parseD(weekStart), 6)))}）共 ${sumN(w)} 位`,
+    `本月：${+today.slice(0, 4)}年${+today.slice(5, 7)}月 共 ${sumN(m)} 位`,
+  ].join("\n");
+  if (!m.length && !w.length) return `${head}\n\n本月還沒有新增報名`;
+  const ids = new Set([...m, ...w].map((c) => c.t.id));
+  const rows = [...m, ...w.filter((c) => !m.some((x) => x.t.id === c.t.id))].filter((c) => ids.has(c.t.id))
+    .sort((a, b) => a.t.date.localeCompare(b.t.date));
+  const mm = new Map(m.map((c) => [c.t.id, c.n]));
+  return `${head}\n\n${rows.map((c) => `▍${tripLabel(c.t)}\n　本週 ${wk.get(c.t.id) || 0}｜本月 ${mm.get(c.t.id) || 0}`).join("\n")}`.slice(0, 4900);
+}
+
+// 月／年累計：各行程圓餅圖＋佔比（Flex 卡片）；月報另外列各梯次
+async function summaryReport(from: string, to: string, title: string, perTrip: boolean): Promise<any[]> {
+  const cs = countIn(await signupTrips(), `${from} 00:00`, `${to} 00:00`);
+  const total = sumN(cs);
+  const period = `${fmtShort(from)}～${fmtShort(dateStr(addDays(parseD(to), -1)))}`;
+  if (!total) return [{ type: "text", text: `${title}\n（${period}）\n\n沒有新增報名` }];
+  const byRoute = new Map<string, number>();
+  for (const c of cs) byRoute.set(routeOf(c.t), (byRoute.get(routeOf(c.t)) || 0) + c.n);
+  let routes = [...byRoute.entries()].sort((a, b) => b[1] - a[1]);
+  if (routes.length > PIE_COLORS.length) {
+    const keep = routes.slice(0, PIE_COLORS.length - 1);
+    routes = [...keep, ["其他", routes.slice(PIE_COLORS.length - 1).reduce((a, r) => a + r[1], 0)]];
+  }
+  const pct = (n: number) => `${(Math.round((n / total) * 1000) / 10).toFixed(1)}%`;
+  const imgUrl = `${Deno.env.get("SUPABASE_URL")}/functions/v1/line-remind?pie=1&v=${routes.map((r) => r[1]).join(",")}`;
+  const legend = routes.map(([name, n], i) => ({
+    type: "box", layout: "horizontal", spacing: "sm", margin: "sm", alignItems: "center",
+    contents: [
+      { type: "box", layout: "vertical", width: "12px", height: "12px", cornerRadius: "2px", backgroundColor: PIE_COLORS[i], contents: [] },
+      { type: "text", text: name, size: "sm", color: INK, flex: 5, wrap: true },
+      { type: "text", text: `${n} 位`, size: "sm", color: SUB, flex: 2, align: "end" },
+      { type: "text", text: pct(n), size: "sm", color: INK, weight: "bold", flex: 2, align: "end" },
+    ],
+  }));
+  const body: any[] = [
+    { type: "text", text: title, weight: "bold", size: "md", color: INK, wrap: true },
+    { type: "text", text: `${period}｜共 ${total} 位`, size: "sm", color: SUB, margin: "xs" },
+    { type: "separator", margin: "md" },
+    { type: "text", text: "各行程佔比", weight: "bold", size: "sm", color: INK, margin: "md" },
+    ...legend,
+  ];
+  if (perTrip) {
+    body.push({ type: "separator", margin: "lg" }, { type: "text", text: "各梯次新增", weight: "bold", size: "sm", color: INK, margin: "md" });
+    for (const c of cs) body.push({ type: "text", text: `${tripLabel(c.t)} +${c.n}`, size: "xs", color: SUB, wrap: true, margin: "xs" });
+  }
+  const bubble = (b: any[]) => ({
+    type: "flex", altText: `${title}｜共 ${total} 位`.slice(0, 400),
+    contents: {
+      type: "bubble", size: "giga",
+      hero: { type: "image", url: imgUrl, size: "full", aspectRatio: "1:1", aspectMode: "fit", backgroundColor: "#FFFFFF" },
+      body: { type: "box", layout: "vertical", contents: b },
+    },
+  });
+  let msg = bubble(body);
+  if (JSON.stringify(msg).length > 28000) msg = bubble(body.slice(0, 5 + legend.length));   // 太長就只留圓餅圖與佔比
+  return [msg];
+}
+const monthRange = (y: number, m: number) => {
+  const from = `${y}-${pad(m)}-01`;
+  const to = m === 12 ? `${y + 1}-01-01` : `${y}-${pad(m + 1)}-01`;
+  return { from, to };
+};
+async function monthReport(y: number, m: number, header = "📊 月報名新增") {
+  const { from, to } = monthRange(y, m);
+  return summaryReport(from, to, `${header}｜${y}年${m}月`, true);
+}
+async function yearReport(y: number) {
+  return summaryReport(`${y}-01-01`, `${y + 1}-01-01`, `📊 年度報名新增｜${y}年`, false);
+}
+
+// 每天 07:00 排程：昨日新增；每月 1 號另外附上個月報
 async function sendSignupReport() {
-  const { text, count } = await signupReport();
+  const today = todayStr();
+  const msgs: any[] = [{ type: "text", text: await dayReport(dateStr(addDays(parseD(today), -1))) }];
+  if (today.endsWith("-01")) {
+    const lm = addDays(parseD(today), -1);
+    msgs.push(...await monthReport(lm.getUTCFullYear(), lm.getUTCMonth() + 1, "📊 上個月報名新增"));
+  }
   const { data: targets, error } = await db.from("line_targets").select("id,name").eq("enabled", true).eq("kind", "group");
   if (error) throw new Error(error.message);
   const results: { id: string; name: string; ok: boolean; error?: string }[] = [];
   for (const t of targets || []) {
-    try { await push(t.id, text); results.push({ id: t.id, name: t.name, ok: true }); }
+    try { await push(t.id, msgs); results.push({ id: t.id, name: t.name, ok: true }); }
     catch (e) { results.push({ id: t.id, name: t.name, ok: false, error: String((e as Error).message || e) }); }
   }
-  return { at: new Date().toISOString(), trips: count, targets: results };
+  return { at: new Date().toISOString(), messages: msgs.length, targets: results };
 }
 
 // ───────── LINE API ─────────
@@ -498,7 +583,7 @@ async function lineSignatureOk(body: string, sig: string) {
 //   - 只處理「群組」；客人的一對一私訊、加好友一律不理會，也不綁定
 //   - 機器人被拉進任何群組只會記下來、預設「不提醒」，要在後台「LINE 提醒」按開啟（避免客人把機器人拉進自己的群組就收到團務資料）
 //   - 「待辦」「解除提醒」只在已開啟的群組有作用
-const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・新增：今日／本週／本月新增的報名人數\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
+const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・昨日：昨天新增的報名\n・新增：本週、本月累積新增\n・12月新增：某個月累積新增＋圓餅圖\n・2026新增：整年累計新增＋圓餅圖\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
 async function onLineEvent(ev: any) {
   const src = ev.source || {};
   if (src.type !== "group" || !src.groupId) return;
@@ -521,8 +606,19 @@ async function onLineEvent(ev: any) {
   if (/^(待辦|待办)$/.test(msg)) {
     const msgs = dailyMessages(await loadReminders(), "📋 目前待辦");
     await reply(ev.replyToken, msgs || "🎉 沒有逾期、今天或明天到期的待辦事項\n（打「全部待辦」看 14 天內的清單）");
+  } else if (/^(昨日|昨天)(新增)?$/.test(msg)) {
+    await reply(ev.replyToken, await dayReport(dateStr(addDays(parseD(todayStr()), -1))));
   } else if (/^(新增|新增報名|新增报名)$/.test(msg)) {
-    await reply(ev.replyToken, (await signupReport("📈 報名統計", false)).text);
+    await reply(ev.replyToken, await weekMonthReport());
+  } else if (/^(?:(\d{4})\s*年?\s*)?(\d{1,2})\s*月\s*新增$/.test(msg)) {
+    const m = msg.match(/^(?:(\d{4})\s*年?\s*)?(\d{1,2})\s*月/)!;
+    const mon = +m[2], today = todayStr();
+    if (mon < 1 || mon > 12) return;
+    // 沒寫年份：今年；這個月份今年還沒到就用去年
+    const y = m[1] ? +m[1] : (mon > +today.slice(5, 7) ? +today.slice(0, 4) - 1 : +today.slice(0, 4));
+    await reply(ev.replyToken, await monthReport(y, mon));
+  } else if (/^(\d{4})\s*年?\s*新增$/.test(msg)) {
+    await reply(ev.replyToken, await yearReport(+msg.match(/^(\d{4})/)![1]));
   } else if (/^(報名|报名|報名人數|报名人数)$/.test(msg)) {
     await reply(ev.replyToken, await signupMessage());
   } else if (/^(全部待辦|全部待办)$/.test(msg)) {
@@ -538,9 +634,12 @@ async function onLineEvent(ev: any) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
-  // 驗證碼圖片給 LINE 下載
+  // 驗證碼圖片、圓餅圖給 LINE 下載
   if (req.method === "GET") {
-    const r = await permitImage(db, new URL(req.url));
+    const u = new URL(req.url);
+    const pie = await pieImage(u);
+    if (pie) return pie;
+    const r = await permitImage(db, u);
     return r || json({ error: "POST only" }, 405);
   }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
@@ -565,7 +664,11 @@ Deno.serve(async (req) => {
       const { data: cfg } = await db.from("line_remind_config").select("cron_key").eq("id", 1).single();
       const key = req.headers.get("x-cron-key") || "";
       if (!cfg?.cron_key || !sameStr(key, cfg.cron_key)) return json({ error: "bad key" }, 401);
-      if (action === "test_signup") return json(await signupReport());   // 只算、不傳
+      if (action === "test_signup") {   // 只算、不傳
+        const today = todayStr(), y = +today.slice(0, 4), m = +today.slice(5, 7);
+        return json({ yesterday: await dayReport(dateStr(addDays(parseD(today), -1))), weekMonth: await weekMonthReport(),
+          month: await monthReport(b.y || y, b.m || m), year: await yearReport(b.y || y) });
+      }
       if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
       return json(await sendSignupReport());
     }
