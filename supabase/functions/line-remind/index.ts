@@ -394,7 +394,19 @@ const tripLabel = (t: Trip) => {
   return `${yr}${r} ${nm}`;
 };
 // 相同行程一起算：去掉「包團」，＆／& 視為相同；幾天幾夜不同算不同行程
-const routeOf = (t: Trip) => String(t.name).replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
+// 名稱沒寫幾天幾夜的（例如「眠月線」）用出團日期補上，才會跟「眠月線2天1夜」算同一個；「兩天一夜」也視為 2天1夜
+const CN_NUM: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
+const toNum = (x: string) => /^\d+$/.test(x) ? +x : (CN_NUM[x] ?? NaN);
+const routeOf = (t: Trip) => {
+  let base = String(t.name).replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
+  const m = base.match(/([0-9一二兩两三四五六七八九十]+)天([0-9一二兩两三四五六七八九十]+)夜/);
+  if (m && !isNaN(toNum(m[1])) && !isNaN(toNum(m[2]))) return base.replace(m[0], "") + `${toNum(m[1])}天${toNum(m[2])}夜`;
+  if (t.dateEnd && t.dateEnd > t.date) {
+    const span = Math.round((parseD(t.dateEnd).getTime() - parseD(t.date).getTime()) / 864e5) + 1;
+    base += `${span}天${span - 1}夜`;
+  }
+  return base;
+};
 const sumN = (cs: Cnt[]) => cs.reduce((a, c) => a + c.n, 0);
 const ymdZh = (d: string) => `${+d.slice(0, 4)}年${+d.slice(5, 7)}月${+d.slice(8, 10)}日（${DAYS[parseD(d).getUTCDay()]}）`;
 const nextDay = (d: string) => dateStr(addDays(parseD(d), 1));
