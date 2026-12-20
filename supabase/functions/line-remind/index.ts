@@ -362,24 +362,34 @@ async function signupMessage(): Promise<string> {
   return `📝 報名人數｜${fmtDate(today)}\n\n${lines.join("\n")}\n\n共 ${list.length} 團、${total} 位`;
 }
 
-// 報名日報（每晚 21:00 推播、群組打「新增」）：各梯次今日新增、本週（週一起）累積、本月累積的報名人數
-// 資料來源：trip-sync 寫入的 signupDates（每人第一次填表日期，只有日期）；被槓掉／取消的人不算（淨人數）
-async function signupReport(header = "📈 報名日報"): Promise<{ text: string; count: number }> {
+// 報名日報（每晚 21:00 推播、群組打「新增」）：各梯次「今日」「本週」「本月」新增的報名人數
+// 一律以每晚 21:00 為界：今日＝前一晚 21:00～今晚 21:00；本週＝上週日 21:00 起；本月＝上個月最後一天 21:00 起
+// 資料來源：trip-sync 寫入的 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，舊資料只有日期＝當天 00:00）；
+// 被槓掉／取消的人不算（淨人數）。
+// final=true（21:00 排程）：統計到今晚 21:00；false（群組打「新增」）：統計到現在，今日從最近一次 21:00 起算
+async function signupReport(header = "📈 報名日報", final = true): Promise<{ text: string; count: number }> {
   const { data, error } = await db.from("trips").select("id,data");
   if (error) throw new Error(error.message);
-  const today = todayStr(), now = parseD(today);
-  const dow = now.getUTCDay();   // 0=日
-  const weekStart = dateStr(addDays(now, -((dow + 6) % 7)));
-  const monthStart = today.slice(0, 8) + "01";
+  const nowTW = new Date(Date.now() + 8 * 3600000);
+  const nowStamp = `${dateStr(nowTW)} ${pad(nowTW.getUTCHours())}:${pad(nowTW.getUTCMinutes())}`;
+  // 報表所屬的「日」：21:00 之後打「新增」算明天那一期
+  const day = !final && nowTW.getUTCHours() >= 21 ? dateStr(addDays(parseD(dateStr(nowTW)), 1)) : todayStr();
+  const D = parseD(day);
+  const cut = (d: Date) => `${dateStr(d)} 21:00`;   // 某天 21:00
+  const end = final ? cut(D) : nowStamp;
+  const dayStart = cut(addDays(D, -1));
+  const weekStart = cut(addDays(D, -((D.getUTCDay() + 6) % 7) - 1));          // 上週日 21:00
+  const monthStart = cut(addDays(parseD(day.slice(0, 8) + "01"), -1));        // 上個月最後一天 21:00
+  const inRange = (d: string, from: string) => d >= from && d < end;
   const rows = (data || []).map((r: any) => ({ id: r.id, ...r.data }) as Trip)
     .filter((t) => Array.isArray(t.signupDates) && !["collapsed", "notFormed"].includes(t.status))
     .map((t) => {
-      const ds: string[] = t.signupDates;
+      const ds: string[] = t.signupDates.map((x: string) => String(x).length === 10 ? `${x} 00:00` : String(x));
       return {
         t,
-        day: ds.filter((d) => d === today).length,
-        week: ds.filter((d) => d >= weekStart && d <= today).length,
-        month: ds.filter((d) => d >= monthStart && d <= today).length,
+        day: ds.filter((d) => inRange(d, dayStart)).length,
+        week: ds.filter((d) => inRange(d, weekStart)).length,
+        month: ds.filter((d) => inRange(d, monthStart)).length,
       };
     })
     .filter((x) => x.week || x.month)
@@ -393,10 +403,11 @@ async function signupReport(header = "📈 報名日報"): Promise<{ text: strin
       ? `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCDate()}`
       : `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
   };
+  const md = (stamp: string) => `${fmtShort(stamp.slice(0, 10))} ${stamp.slice(11)}`;
   const head = [
-    `${header}｜${fmtDate(today)}`,
+    `${header}｜${fmtDate(day)}`,
     `今日新增 ${sum("day")} 位｜本週 ${sum("week")} 位｜本月 ${sum("month")} 位`,
-    `（本週 ${fmtShort(weekStart)} 起、本月 ${fmtShort(monthStart)} 起）`,
+    `（今日：${md(dayStart)}～${final ? md(end) : "現在"}；本週 ${md(weekStart)} 起、本月 ${md(monthStart)} 起）`,
   ].join("\n");
   if (!rows.length) return { text: `${head}\n\n本月還沒有新的報名`, count: 0 };
   const nm = (t: Trip) => t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
@@ -511,7 +522,7 @@ async function onLineEvent(ev: any) {
     const msgs = dailyMessages(await loadReminders(), "📋 目前待辦");
     await reply(ev.replyToken, msgs || "🎉 沒有逾期、今天或明天到期的待辦事項\n（打「全部待辦」看 14 天內的清單）");
   } else if (/^(新增|新增報名|新增报名)$/.test(msg)) {
-    await reply(ev.replyToken, (await signupReport("📈 報名統計")).text);
+    await reply(ev.replyToken, (await signupReport("📈 報名統計", false)).text);
   } else if (/^(報名|报名|報名人數|报名人数)$/.test(msg)) {
     await reply(ev.replyToken, await signupMessage());
   } else if (/^(全部待辦|全部待办)$/.test(msg)) {
