@@ -3,18 +3,22 @@
 // 每天 07:00（台灣時間）由 pg_cron 呼叫一次，讀取後台 trips 與 settings，
 // 列出還沒完成的事：已逾期（還沒出發的活動）、今天到期、明天到期，推播到已開啟的 LINE 群組。都沒有就不傳。群組打「全部待辦」可看跟後台「時程提醒」一樣的 7天內／14天內清單。
 //
-// 三種呼叫方式：
-//   1. pg_cron：{ action:'cron' } + header x-cron-key（= line_remind_config.cron_key，migration 自動產生）
+// 四種呼叫方式：
+//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 21:00 報名日報）
+//      + header x-cron-key（= line_remind_config.cron_key，migration 自動產生）
 //   2. LINE webhook：header x-line-signature（用 LINE_CHANNEL_SECRET 驗證）
 //        - 只處理群組；客人私訊、加好友不理會
 //        - 機器人被加進群組 → 記下來但預設不提醒，要在後台開啟
-//        - 已開啟的群組打「報名」→ 各團報名人數；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
+//        - 已開啟的群組打「報名」→ 各團報名人數；「新增」→ 今日／本週／本月新增報名；「待辦」→ 已逾期＋今明兩天的待辦；「全部待辦」→ 14 天內清單（回覆訊息不計入每月推播則數）；打「解除提醒」→ 停止
+//        - 有待回覆的入園申請驗證碼時，群組回覆的英數字會當成驗證碼（見 permit.ts）
 //   3. 後台（index.html → 規則設定 → LINE 提醒）：{ action:'admin:*' } + header x-admin-pw
+//   4. 入園申請腳本：{ action:'permit:*' } + header x-permit-key；GET ?img=&t= 提供驗證碼圖片給 LINE（見 permit.ts）
 //
 // LINE 金鑰：Secrets LINE_CHANNEL_ACCESS_TOKEN、LINE_CHANNEL_SECRET，或存在 line_remind_config.line_token／line_secret（優先）
 // SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY 由 Supabase 自動提供。
 
 import { createClient } from "jsr:@supabase/supabase-js@2";
+import { permitAction, permitAuthOk, permitImage, permitOnText } from "./permit.ts";
 
 const db = createClient(
   Deno.env.get("SUPABASE_URL")!,
@@ -358,6 +362,63 @@ async function signupMessage(): Promise<string> {
   return `📝 報名人數｜${fmtDate(today)}\n\n${lines.join("\n")}\n\n共 ${list.length} 團、${total} 位`;
 }
 
+// 報名日報（每晚 21:00 推播、群組打「新增」）：各梯次今日新增、本週（週一起）累積、本月累積的報名人數
+// 資料來源：trip-sync 寫入的 signupDates（每人第一次填表日期，只有日期）；被槓掉／取消的人不算（淨人數）
+async function signupReport(header = "📈 報名日報"): Promise<{ text: string; count: number }> {
+  const { data, error } = await db.from("trips").select("id,data");
+  if (error) throw new Error(error.message);
+  const today = todayStr(), now = parseD(today);
+  const dow = now.getUTCDay();   // 0=日
+  const weekStart = dateStr(addDays(now, -((dow + 6) % 7)));
+  const monthStart = today.slice(0, 8) + "01";
+  const rows = (data || []).map((r: any) => ({ id: r.id, ...r.data }) as Trip)
+    .filter((t) => Array.isArray(t.signupDates) && !["collapsed", "notFormed"].includes(t.status))
+    .map((t) => {
+      const ds: string[] = t.signupDates;
+      return {
+        t,
+        day: ds.filter((d) => d === today).length,
+        week: ds.filter((d) => d >= weekStart && d <= today).length,
+        month: ds.filter((d) => d >= monthStart && d <= today).length,
+      };
+    })
+    .filter((x) => x.week || x.month)
+    .sort((a, b) => a.t.date.localeCompare(b.t.date));
+  const sum = (k: "day" | "week" | "month") => rows.reduce((a, x) => a + x[k], 0);
+  const range = (t: Trip) => {
+    const s = parseD(t.date);
+    if (!t.dateEnd || t.dateEnd === t.date) return `${s.getUTCMonth() + 1}/${s.getUTCDate()}`;
+    const e = parseD(t.dateEnd);
+    return e.getUTCMonth() === s.getUTCMonth()
+      ? `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCDate()}`
+      : `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
+  };
+  const head = [
+    `${header}｜${fmtDate(today)}`,
+    `今日新增 ${sum("day")} 位｜本週 ${sum("week")} 位｜本月 ${sum("month")} 位`,
+    `（本週 ${fmtShort(weekStart)} 起、本月 ${fmtShort(monthStart)} 起）`,
+  ].join("\n");
+  if (!rows.length) return { text: `${head}\n\n本月還沒有新的報名`, count: 0 };
+  const today1 = rows.filter((x) => x.day);
+  const lines = rows.map((x) => `▍${range(x.t)} ${x.t.name}\n　今日 ${x.day ? "+" + x.day : "0"}｜本週 ${x.week}｜本月 ${x.month}`);
+  const todayLine = today1.length ? `\n\n🆕 今日新增：${today1.map((x) => `${x.t.name} +${x.day}`).join("、")}` : "\n\n今天沒有新增報名";
+  let text = `${head}${todayLine}\n\n${lines.join("\n")}`;
+  if (text.length > 4900) text = text.slice(0, 4850) + "\n…（太長了，其餘請看後台）";
+  return { text, count: rows.length };
+}
+
+async function sendSignupReport() {
+  const { text, count } = await signupReport();
+  const { data: targets, error } = await db.from("line_targets").select("id,name").eq("enabled", true).eq("kind", "group");
+  if (error) throw new Error(error.message);
+  const results: { id: string; name: string; ok: boolean; error?: string }[] = [];
+  for (const t of targets || []) {
+    try { await push(t.id, text); results.push({ id: t.id, name: t.name, ok: true }); }
+    catch (e) { results.push({ id: t.id, name: t.name, ok: false, error: String((e as Error).message || e) }); }
+  }
+  return { at: new Date().toISOString(), trips: count, targets: results };
+}
+
 // ───────── LINE API ─────────
 async function lineApi(path: string, body?: unknown) {
   const res = await fetch(`https://api.line.me${path}`, {
@@ -425,7 +486,7 @@ async function lineSignatureOk(body: string, sig: string) {
 //   - 只處理「群組」；客人的一對一私訊、加好友一律不理會，也不綁定
 //   - 機器人被拉進任何群組只會記下來、預設「不提醒」，要在後台「LINE 提醒」按開啟（避免客人把機器人拉進自己的群組就收到團務資料）
 //   - 「待辦」「解除提醒」只在已開啟的群組有作用
-const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
+const HELP = "可用指令：\n・待辦：已逾期、今天、明天要做的事\n・全部待辦：14 天內的待辦清單\n・報名：各團目前報名人數\n・新增：今日／本週／本月新增的報名人數\n・解除提醒：停止每日提醒（要再開啟請到後台「規則設定 → LINE 提醒」）";
 async function onLineEvent(ev: any) {
   const src = ev.source || {};
   if (src.type !== "group" || !src.groupId) return;
@@ -444,9 +505,12 @@ async function onLineEvent(ev: any) {
   if (!row?.enabled) return;
   if (!row.name) { const name = await targetName(src); if (name) await db.from("line_targets").update({ name }).eq("id", id); }
   const msg = String(ev.message.text || "").trim();
+  if (await permitOnText(db, reply, id, msg, ev.replyToken)) return;
   if (/^(待辦|待办)$/.test(msg)) {
     const msgs = dailyMessages(await loadReminders(), "📋 目前待辦");
     await reply(ev.replyToken, msgs || "🎉 沒有逾期、今天或明天到期的待辦事項\n（打「全部待辦」看 14 天內的清單）");
+  } else if (/^(新增|新增報名|新增报名)$/.test(msg)) {
+    await reply(ev.replyToken, (await signupReport("📈 報名統計")).text);
   } else if (/^(報名|报名|報名人數|报名人数)$/.test(msg)) {
     await reply(ev.replyToken, await signupMessage());
   } else if (/^(全部待辦|全部待办)$/.test(msg)) {
@@ -462,6 +526,11 @@ async function onLineEvent(ev: any) {
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
+  // 驗證碼圖片給 LINE 下載
+  if (req.method === "GET") {
+    const r = await permitImage(db, new URL(req.url));
+    return r || json({ error: "POST only" }, 405);
+  }
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const raw = await req.text();
   try {
@@ -480,12 +549,27 @@ Deno.serve(async (req) => {
     const b = JSON.parse(raw || "{}");
     const action = String(b.action || "");
 
+    if (action === "cron_signup" || action === "test_signup") {
+      const { data: cfg } = await db.from("line_remind_config").select("cron_key").eq("id", 1).single();
+      const key = req.headers.get("x-cron-key") || "";
+      if (!cfg?.cron_key || !sameStr(key, cfg.cron_key)) return json({ error: "bad key" }, 401);
+      if (action === "test_signup") return json(await signupReport());   // 只算、不傳
+      if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
+      return json(await sendSignupReport());
+    }
+
     if (action === "cron") {
       const { data: cfg } = await db.from("line_remind_config").select("cron_key").eq("id", 1).single();
       const key = req.headers.get("x-cron-key") || "";
       if (!cfg?.cron_key || !sameStr(key, cfg.cron_key)) return json({ error: "bad key" }, 401);
       if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
       return json(await sendAll());
+    }
+
+    if (action.startsWith("permit:")) {
+      if (!(await permitAuthOk(db, req.headers.get("x-permit-key") || ""))) return json({ error: "bad key" }, 401);
+      if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
+      return json(await permitAction(db, push, action, b));
     }
 
     if (action.startsWith("admin:")) {
