@@ -9,6 +9,7 @@
 //   - 出發地點 startPoints（「行程費用」那題選的上車地點：各地人數與名單）
 //   - 報名名單連結 excelLink（空白時補上這份回覆試算表的網址）
 //   - 同步紀錄 sheetSync（時間、來源、無法辨識的內容）
+//   - 報名日期 signupDates（每人第一次填表的日期，只有日期沒有姓名；LINE 每晚的報名統計用）
 //   - 報名名單 members（每個人在試算表第幾列）、待轉團 transferPending（出團日期寫「2027?」的人，不算人數）
 //     → 團務列表按「轉團／待轉團／取消」時用來寫回試算表（sheet-writeback）
 //   - 包團報名表在後台找不到梯次 → 自動新增一梯「包團」（第一天是交通日的路線會沿用 transport 設定）
@@ -100,6 +101,12 @@ function resolveRoute(names: string[], prefix: string, route: string): string | 
     if (hit) return hit;
   }
   return null;
+}
+
+// 填表時間「2026/12/18 下午 3:45:12」→「2026-12-18」
+function tsDay(ts: unknown): string | null {
+  const t = clean(ts).match(/(\d{4})\s*[\/.\-]\s*(\d{1,2})\s*[\/.\-]\s*(\d{1,2})/);
+  return t ? `${t[1]}-${pad(+t[2])}-${pad(+t[3])}` : null;
 }
 
 // 「合歡群峰｜2026/12/12-13 (六日)」「富士山5天4夜｜【開山梯】6/30（三）」「6/20-21」→ 出發日
@@ -241,14 +248,19 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
   equipPricing: { item: string; price: number }[], porterPricing: { kg: number; price: number }[]) {
   // 被槓掉的不算；同一個人只留最後一筆（重填表單）。同一人＝身分證代號相同；沒有代號才看姓名
   const byPerson = new Map<string, Row & { name: string }>();
+  const firstDay = new Map<string, string>();   // 每個人第一次填表的日期（LINE「新增」報名統計用）
   for (const r of rows) {
     const name = clean(r.name);
     if (!name || r.struck || isTestName(name)) continue;
     const k = clean(r.pid) ? `id:${clean(r.pid)}` : `name:${name}`;
     byPerson.delete(k);   // 重新放到最後，維持報名順序
     byPerson.set(k, { ...r, name });
+    const d = tsDay(r.ts);
+    if (d && (!firstDay.has(k) || d < firstDay.get(k)!)) firstDay.set(k, d);
   }
   const people = [...byPerson.values()];
+  // 報名日期（只有日期，沒有姓名）：LINE 每晚 9 點的報名統計用
+  const signupDates = [...byPerson.keys()].map((k) => firstDay.get(k)).filter(Boolean).sort() as string[];
   const names = new Set(people.map((p) => p.name));
   const warnings: string[] = [];
   const tripDays = trip.dateEnd && trip.dateEnd > trip.date ? daysBetween(trip.date, trip.dateEnd) + 1 : 1;
@@ -315,7 +327,7 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
 
   return {
     patch: {
-      registered: people.length, members,
+      registered: people.length, members, signupDates,
       equipRenters, equipment, porterBuyers, porter, diet, startPoints,
       sheetSync: { at: new Date().toISOString(), source, tab, count: people.length, removed: rows.filter((r) => r.struck).length, warnings },
     },
