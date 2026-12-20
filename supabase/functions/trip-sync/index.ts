@@ -9,9 +9,20 @@
 //   - 出發地點 startPoints（「行程費用」那題選的上車地點：各地人數與名單）
 //   - 報名名單連結 excelLink（空白時補上這份回覆試算表的網址）
 //   - 同步紀錄 sheetSync（時間、來源、無法辨識的內容）
+//   - 報名名單 members（每個人在試算表第幾列）、待轉團 transferPending（出團日期寫「2027?」的人，不算人數）
+//     → 團務列表按「轉團／待轉團／取消」時用來寫回試算表（sheet-writeback）
+//   - 包團報名表在後台找不到梯次 → 自動新增一梯「包團」（第一天是交通日的路線會沿用 transport 設定）
+//
+// 另一種呼叫：{ form: { title, options } }（Apps Script 讀 Google 表單「行程日期」選項送來）
+//   → 後台沒有的梯次自動新增（狀態報名中、滿團 8 人、報名截止照規則）；
+//     回傳每個選項對到的梯次與報名截止日，報名已截止（或日期已過）的選項 remove: true，Apps Script 會把它從表單移除。
+//   選項開頭有 ❌ 的、「其他」、包團表單都不處理。
 //
 // 只送姓名與上面這些欄位，身分證、電話、地址等個資不會傳過來。
-// 被槓掉的列視為取消，不算人數；同一梯同名只算一人（取最後一筆）。
+// 梯次日期：有填「出團日期」（客服換梯後改的）就以它為準，沒有才看「行程日期」（客人報名時選的）。
+// 被槓掉的列視為取消，不算人數；同一梯「同一個人」只算一次（取最後一筆）：
+//   判斷同一人用身分證／護照號碼算出的一次性代號 pid（Apps Script／readxl.py 每次執行換一把鑰匙，原始號碼不會傳過來）；
+//   該列沒有 pid（表單沒有身分證欄或沒填）才用姓名。
 // 後台手動新增的租借者／代揹購買者（不在報名表裡的人）會保留。已結束的梯次不更新。
 //
 // 驗證：header x-sync-key 必須等於 secret TRIP_SYNC_KEY。
@@ -25,8 +36,8 @@ const db = createClient(
   { auth: { persistSession: false } },
 );
 
-type Row = { name?: string; equip?: string; porter?: string; diet?: string | null; avoid?: string; allergy?: string;
-  date?: string; ts?: string; struck?: boolean; start?: string };
+type Row = { pid?: string; name?: string; equip?: string; porter?: string; diet?: string | null; avoid?: string; allergy?: string;
+  date?: string; tripDate?: string; ts?: string; struck?: boolean; start?: string; row?: number };
 type Trip = Record<string, any> & { id: string; name: string; date: string; dateEnd?: string };
 
 const json = (body: unknown, status = 200) =>
@@ -34,13 +45,18 @@ const json = (body: unknown, status = 200) =>
 
 const clean = (v: unknown) => String(v ?? "").replace(/\s+/g, " ").trim();
 // 「無」「不挑食」「沒有」之類視為空白
-const NONE_WORD = /^(無|无|沒有|没有|不挑食|都可以?|都行|都吃|全吃|什麼都吃|皆可|略|無特殊需求|無特別需求|none|no|n\/?a|x|-|—)$/i;
+const NONE_WORD = /^(無|无|沒有|没有|都有|自備|不需要|不需|不必|不用|不挑食|都可以?|都行|都吃|全吃|什麼都吃|皆可|略|無特殊需求|無特別需求|應該沒有|none|no|n\/?a|x|-|—)$/i;
 // 整段都是「無」「都吃」「都可以 不挑食」這類字眼
 const isNone = (v: string) => v.split(/[\s,，、;；]+/).map((w) => w.replace(/[～~!！。.]+$/, "")).filter(Boolean).every((w) => NONE_WORD.test(w));
 const NONE = { test: (v: string) => isNone(clean(v)) };
 const meaningful = (v: unknown) => { const s = clean(v); return s && !isNone(s) ? s : ""; };
 // 測試用的報名（姓名 test／測試）不算
 const isTestName = (n: string) => /^(test|測試|测试)\d*$/i.test(clean(n));
+
+// 出團日期寫「2027?」＝確定要轉團、還沒決定轉到哪一梯（待轉團）：不算進任何梯次的人數
+const PENDING = /^(\d{4})\s*[?？]+$/;
+const pendingYear = (v: unknown) => clean(v).match(PENDING)?.[1] || null;
+const sheetIdOf = (url: unknown) => clean(url).match(/\/d\/([\w-]{20,})/)?.[1] || "";
 
 const pad = (n: number) => String(n).padStart(2, "0");
 const ymd = (d: Date) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
@@ -52,6 +68,23 @@ const norm = (v: unknown) => clean(v).replace(/[\s+＋&＆、・|｜🌸-🫶\u2
 
 // 試算表標題「入野門-阿里山眠月線2天1夜報名表 (回覆)」→「阿里山眠月線」
 const titleRoute = (t: string) => clean(clean(t).replace(/[（(]回覆[)）]|報名表|^\d{4}|入野門[-－]?|櫻花季|\d+天\d+夜/g, ""));
+
+// 包團報名表：標題「入野門包團2026.12.12~13-阿里山眠月線2天1夜報名表 (回覆)」→ 日期與路線都從標題來，整份表＝一團
+function privateTitle(t: string): { start: string; end: string; route: string } | null {
+  const m = clean(t).match(/包團\s*(\d{4})\s*[.\/\-]\s*(\d{1,2})\s*[.\/\-]\s*(\d{1,2})(?:\s*[~～\-]\s*(?:(\d{1,2})\s*[.\/\-]\s*)?(\d{1,2}))?/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  const start = `${y}-${pad(mo)}-${pad(d)}`;
+  let end = start;
+  if (m[5]) {
+    const emo = m[4] ? +m[4] : mo, ed = +m[5];
+    end = `${y}-${pad(emo)}-${pad(ed)}`;
+    if (end < start) end = `${y + 1}-${pad(emo)}-${pad(ed)}`;
+  }
+  const route = clean(clean(t).slice((m.index || 0) + m[0].length).replace(/^[-－\s]+/, "")
+    .replace(/[（(]回覆[)）]|報名表|的副本|櫻花季/g, ""));
+  return { start, end, route };
+}
 
 // 每列要對哪條路線：先看行程日期「｜」前面的名稱（例：富士山5天4夜），再看試算表標題
 function resolveRoute(names: string[], prefix: string, route: string): string | null {
@@ -72,6 +105,27 @@ function resolveRoute(names: string[], prefix: string, route: string): string | 
 // 「合歡群峰｜2026/12/12-13 (六日)」「富士山5天4夜｜【開山梯】6/30（三）」「6/20-21」→ 出發日
 // 沒寫年份：用填表時間推算（出發日不會早於填表日）
 function rowDate(text: string, ts: string): string | null {
+  return rowRange(text, ts)?.start || null;
+}
+
+// 「2026/12/26-27」「12/31-1/1」「2026/12/31-2027/1/2」→ {start, end}（沒寫結束日就 end = start）
+function rowRange(text: string, ts: string): { start: string; end: string } | null {
+  const t0 = clean(text);
+  const start = rowStart(t0, ts);
+  if (!start) return null;
+  const m0 = t0.match(/(?:(\d{4})\s*[\/.\-]\s*)?(\d{1,2})\s*[\/.]\s*(\d{1,2})/)!;
+  const rest = t0.slice((m0.index || 0) + m0[0].length);
+  const e = rest.match(/^\s*[-~～—]\s*(?:(\d{4})\s*[\/.\-]\s*)?(?:(\d{1,2})\s*[\/.]\s*)?(\d{1,2})(?!\d)/);
+  if (!e) return { start, end: start };
+  let y = e[1] ? +e[1] : +start.slice(0, 4);
+  const mo = e[2] ? +e[2] : +start.slice(5, 7), d = +e[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > 31) return { start, end: start };
+  let end = `${y}-${pad(mo)}-${pad(d)}`;
+  if (end < start && !e[1]) { y++; end = `${y}-${pad(mo)}-${pad(d)}`; }
+  return { start, end: end < start ? start : end };
+}
+
+function rowStart(text: string, ts: string): string | null {
   const m = clean(text).match(/(?:(\d{4})\s*[\/.\-]\s*)?(\d{1,2})\s*[\/.]\s*(\d{1,2})/);
   if (!m) return null;
   const mo = +m[2], d = +m[3];
@@ -85,11 +139,28 @@ function rowDate(text: string, ts: string): string | null {
 }
 
 // 同一天出發的梯次；沒有的話找日期範圍涵蓋那天的梯次（例：玉山表單寫登山日 12/25，後台 12/24 出發）
-function findTrip(trips: Trip[], date: string): Trip | null {
+// 對梯次的順序：
+//   1. 起訖日完全相同
+//   2. 有寫結束日：同一天結束、且涵蓋開始日（玉山表單寫登山日：12/25-26 → 12/24～26 那梯，12/26-27 → 12/25～27 那梯）
+//   3. 同一天出發
+//   4. 日期範圍涵蓋開始日的唯一一梯；有好幾梯時，再看哪一梯也涵蓋結束日
+function findTrip(trips: Trip[], date: string, end?: string): Trip | null {
+  const tEnd = (t: Trip) => t.dateEnd || t.date;
+  const exact = trips.find((t) => t.date === date && tEnd(t) === (end || date));
+  if (exact) return exact;
+  if (end && end > date) {
+    const sameEnd = trips.filter((t) => tEnd(t) === end && t.date <= date);
+    if (sameEnd.length === 1) return sameEnd[0];
+  }
   const same = trips.find((t) => t.date === date);
   if (same) return same;
-  const cover = trips.filter((t) => t.date <= date && (t.dateEnd || t.date) >= date);
-  return cover.length === 1 ? cover[0] : null;
+  const cover = trips.filter((t) => t.date <= date && tEnd(t) >= date);
+  if (cover.length === 1) return cover[0];
+  if (end && end > date) {
+    const both = cover.filter((t) => tEnd(t) >= end);
+    if (both.length === 1) return both[0];
+  }
+  return null;
 }
 
 // 「登山杖一對 150元 Trekking Poles, 頭燈 150元 (含電池) Headlamp」→ [{item:'登山杖',qty:1},{item:'頭燈',qty:1}]
@@ -127,7 +198,7 @@ function parsePorter(text: string): { kg: number; days: number | null } | null |
 function dietKind(text: string): "veg" | "meat" | "" {
   const s = clean(text);
   if (/素|veg/i.test(s)) return "veg";
-  if (/葷|meat/i.test(s)) return "meat";
+  if (/葷|meat|肉/i.test(s)) return "meat";
   return "";
 }
 
@@ -137,12 +208,47 @@ function porterPrice(weight: number, pricing: { kg: number; price: number }[]) {
   return (sorted.find((r) => weight <= r.kg) || sorted[sorted.length - 1]).price;
 }
 
+// 報名截止：和網站一樣，活動名稱包含的規則關鍵字取最長的；沒有規則就用出發日
+function deadlineOf(name: string, date: string, rules: { months?: number; days?: number; names?: string[] }[]): string {
+  let best: any = null, len = -1;
+  for (const r of rules || []) for (const n of r.names || []) if (n && name.includes(n) && n.length > len) { best = r; len = n.length; }
+  if (!best) return date;
+  const [y, m, d] = date.split("-").map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  dt.setUTCMonth(dt.getUTCMonth() - (best.months || 0));
+  dt.setUTCDate(dt.getUTCDate() - (best.days || 0));
+  return ymd(dt);
+}
+
+// 新梯次的預設內容（和後台「新增活動」、form_dates.ts 相同的欄位）
+function newTripData(name: string, start: string, end: string, rules: any[], status: string, transport: boolean) {
+  const nights = Math.max(0, daysBetween(start, end));
+  const id = "sy" + start.replace(/-/g, "") + Math.random().toString(36).slice(2, 8);
+  return {
+    id, name, date: start, dateEnd: end, deadline: deadlineOf(name, start, rules), status, transport,
+    capacity: 8, registered: 0, applied: 0, promoted: 0, guide: "", notes: "", notesHtml: "",
+    meal: { pay: "no", book: "no" }, porter: { weight: 0, totalCost: 0 },
+    lodging: Array.from({ length: nights }, () => ({ pay: "no", beds: "", book: "no", cost: 0, hutName: "", lodgeDate: "" })),
+    tripFee: 0, tripFees: [], guideFee: 0, mealCost: 0, createdAt: Date.now(),
+    departure: { time: "", notes: "", location: "" }, equipment: [], excelLink: "", lodgeCost: 0, mealNotes: "",
+    folderLink: "", lodgeNotes: "", applyStatus: "notApplied", charterCost: 0, mealDetails: [], shuttleCost: 0,
+    equipRenters: [], porterBuyers: [], charterDetail: { qty: "", contacts: [] },
+    insuranceCost: 0, shuttleDetail: { qty: "", contacts: [] }, insuranceNotes: "", applyStatusNotes: "",
+  };
+}
+
 function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
   equipPricing: { item: string; price: number }[], porterPricing: { kg: number; price: number }[]) {
-  // 被槓掉的不算；同名只留最後一筆（同一人重填表單）
-  const byName = new Map<string, Row & { name: string }>();
-  for (const r of rows) { const name = clean(r.name); if (name && !r.struck && !isTestName(name)) byName.set(name, { ...r, name }); }
-  const people = [...byName.values()];
+  // 被槓掉的不算；同一個人只留最後一筆（重填表單）。同一人＝身分證代號相同；沒有代號才看姓名
+  const byPerson = new Map<string, Row & { name: string }>();
+  for (const r of rows) {
+    const name = clean(r.name);
+    if (!name || r.struck || isTestName(name)) continue;
+    const k = clean(r.pid) ? `id:${clean(r.pid)}` : `name:${name}`;
+    byPerson.delete(k);   // 重新放到最後，維持報名順序
+    byPerson.set(k, { ...r, name });
+  }
+  const people = [...byPerson.values()];
   const names = new Set(people.map((p) => p.name));
   const warnings: string[] = [];
   const tripDays = trip.dateEnd && trip.dateEnd > trip.date ? daysBetween(trip.date, trip.dateEnd) + 1 : 1;
@@ -186,7 +292,9 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
     if (hasDiet) { if (k) diet[k]++; else diet.other++; }
     const avoid = meaningful(p.avoid), allergy = meaningful(p.allergy);
     // 「鍋邊素 Flexitarian」→「鍋邊素」；葷食不另外標
-    const vegLabel = !hasDiet || k === "meat" ? "" : clean(p.diet).replace(/\s*[A-Za-z].*$/, "");
+    // 一般「葷 Meat-eaters」不另外標；「牛肉」「雞肉」這類主餐選擇照樣列出（訂餐用）
+    const dietText = clean(p.diet).replace(/\s*[A-Za-z].*$/, "");
+    const vegLabel = !hasDiet || !meaningful(p.diet) || /^葷/.test(dietText) ? "" : dietText;
     if (isTestName(p.name)) continue;
     if (avoid || allergy || vegLabel) diet.notes.push({ name: p.name, diet: vegLabel, avoid, allergy });
   }
@@ -202,9 +310,12 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
   const startPoints = spMap.size === 1 && spMap.has("未填") ? [] : [...spMap.entries()]
     .map(([place, names]) => ({ place, count: names.length, names })).sort((a, b) => b.count - a.count);
 
+  // 報名名單：每個人在回覆試算表的哪一列（團務列表按「轉團／取消」時，寫回報名表用）
+  const members = people.map((p) => ({ name: p.name, row: p.row ?? null, start: clean(p.start) }));
+
   return {
     patch: {
-      registered: people.length,
+      registered: people.length, members,
       equipRenters, equipment, porterBuyers, porter, diet, startPoints,
       sheetSync: { at: new Date().toISOString(), source, tab, count: people.length, removed: rows.filter((r) => r.struck).length, warnings },
     },
@@ -212,50 +323,214 @@ function buildPatch(trip: Trip, rows: Row[], source: string, tab: string,
   };
 }
 
+// 寫進後台前補上：報名名單對應的試算表、待轉團名單
+function finishPatch(patch: any, sheet: string, pending: Row[]) {
+  patch.members = patch.members.map((m: any) => ({ ...m, sheet }));
+  const byName = new Map<string, any>();
+  for (const r of pending) {
+    const name = clean(r.name);
+    if (!name || r.struck || isTestName(name)) continue;
+    byName.set(clean(r.pid) ? `id:${clean(r.pid)}` : `name:${name}`, { name, row: r.row ?? null, sheet, mark: clean(r.tripDate), from: clean(r.date), start: clean(r.start) });
+  }
+  // 待轉團的人如果也在這梯的名單（同名重填），以名單為準
+  const inTrip = new Set(patch.members.map((m: any) => m.name));
+  patch.transferPending = [...byName.values()].filter((p) => !inTrip.has(p.name));
+  return patch;
+}
+
+// Google 表單「行程日期」選項 → 後台梯次（缺的就新增），並標出報名已截止、要從表單移除的選項
+async function syncFormOptions(form: { title?: string; options?: string[] }, all: Trip[], names: string[], rules: any[], dryRun: boolean) {
+  const title = clean(form.title);
+  const today = todayTW();
+  if (privateTitle(title)) return { ok: true, title, note: "包團表單：梯次由包團報名表建立", options: [] };
+  const out: any[] = [];
+  for (const raw of form.options || []) {
+    const opt = clean(raw);
+    if (!opt || /^❌/.test(opt) || /^(其他|Other)/i.test(opt)) continue;
+    const prefix = opt.includes("｜") || opt.includes("|") ? opt.split(/[｜|]/)[0].trim() : "";
+    const rest = opt.slice(prefix ? prefix.length + 1 : 0);
+    let r = rowRange(rest, today);
+    if (!r) { out.push({ option: raw, error: "看不出日期" }); continue; }
+    // 寫的日期已經過了 60 天以上：多半是年份打錯（例：寫 2026/2/28，其實是 2027）→ 改用下一年
+    let yearFix = false;
+    if (daysBetween(r.start, today) > 60) {
+      const next = (d: string) => `${+d.slice(0, 4) + 1}${d.slice(4)}`;
+      r = { start: next(r.start), end: next(r.end) };
+      yearFix = true;
+    }
+    // 「(交通天12/24)」：梯次從交通天開始（玉山、雪山主東）
+    const tx = rest.match(/交通[天日]\s*[:：]?\s*(\d{1,2})\s*\/\s*(\d{1,2})/);
+    let start = r.start;
+    if (tx) {
+      const y = +r.start.slice(0, 4);
+      const cand = `${y}-${pad(+tx[1])}-${pad(+tx[2])}`;
+      start = cand > r.start ? `${y - 1}-${pad(+tx[1])}-${pad(+tx[2])}` : cand;
+    }
+    const name = resolveRoute(names, prefix, titleRoute(title)) || prefix || titleRoute(title);
+    const routeTrips = all.filter((t) => norm(t.name) === norm(name) && t.status !== "private");
+    let trip = findTrip(routeTrips, r.start, r.end) || findTrip(routeTrips, start, r.end);
+    if (yearFix && !trip) {
+      out.push({ option: raw, warning: "日期已過很久，可能是年份寫錯，後台也找不到隔年的梯次，先不動，請確認" });
+      continue;
+    }
+    let created = false;
+    if (!trip && r.end >= today) {
+      const data = newTripData(name, start, r.end, rules, "reg", !!tx || routeTrips.some((t) => t.transport));
+      if (!dryRun) {
+        const { error } = await db.from("trips").insert({ id: data.id, data });
+        if (error) { out.push({ option: raw, error: error.message }); continue; }
+      }
+      trip = data as Trip; created = true;
+      all.push(trip);
+    }
+    const deadline = trip?.deadline || "";
+    // 報名截止日已過（截止當天還可以報名），或日期已經過去 → 從表單移除
+    const remove = (!!deadline && deadline < today) || r.start < today;
+    out.push({ option: raw, trip: trip ? `${trip.name} ${trip.date}` : "", deadline, created, remove,
+      warning: yearFix ? `表單年份可能寫錯，已對到後台 ${trip!.date} 那梯，請把表單上的年份改正` : undefined });
+  }
+  return { ok: true, title, dryRun, options: out };
+}
+
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ error: "POST only" }, 405);
   const key = Deno.env.get("TRIP_SYNC_KEY");
   if (!key || req.headers.get("x-sync-key") !== key) return json({ error: "unauthorized" }, 401);
 
-  let body: { route?: string; source?: string; url?: string; rows?: Row[]; tabs?: unknown; dryRun?: boolean };
+  let body: { route?: string; source?: string; url?: string; rows?: Row[]; tabs?: unknown; dryRun?: boolean;
+    form?: { title?: string; options?: string[] } };
   try { body = await req.json(); } catch { return json({ error: "bad json" }, 400); }
   // 舊版（讀日期分頁）的試算表程式：停用，避免和第一頁的資料互相覆蓋
   if (body.tabs) return json({ error: "舊版同步程式已停用，請改用集中版 apps-script/trip-sync-all.gs，並刪除這份試算表 Apps Script 的觸發條件" }, 410);
   const source = clean(body.source);
   const route = titleRoute(body.route || source);
-  if (!Array.isArray(body.rows)) return json({ error: "需要 rows" }, 400);
+  if (!body.form && !Array.isArray(body.rows)) return json({ error: "需要 rows" }, 400);
 
   const { data: tripRows, error } = await db.from("trips").select("id,data");
   if (error) return json({ error: error.message }, 500);
   const all: Trip[] = (tripRows || []).map((r: any) => ({ ...r.data, id: r.id }));
   const names = [...new Set(all.map((t) => clean(t.name)).filter(Boolean))];
 
-  const { data: settingRows } = await db.from("settings").select("key,data").in("key", ["equipPricing", "porterPricing"]);
+  const { data: settingRows } = await db.from("settings").select("key,data").in("key", ["equipPricing", "porterPricing", "deadlineRules"]);
   const setting = (k: string) => (settingRows || []).find((r: any) => r.key === k)?.data || [];
   const equipPricing = setting("equipPricing"), porterPricing = setting("porterPricing");
 
-  // 每列分到對應梯次
   const today = todayTW();
-  const groups = new Map<string, { trip: Trip; rows: Row[] }>();
+  const isPrivate = (t: Trip) => t.status === "private";
+
+  if (body.form) return json(await syncFormOptions(body.form, all, names, setting("deadlineRules"), !!body.dryRun));
+
+  // 包團報名表：整份表的人都算進標題日期那一團；只寫入狀態是「包團」的梯次
+  const pv = privateTitle(source);
+  if (pv) {
+    // 標題可能同時含好幾條路線（例：「玉山主峰/雪山主東峰」）→ 每條都試，找有包團梯次的那條
+    const name = resolveRoute(names, pv.route, pv.route);
+    const cands = names.filter((x) => norm(x) && (norm(pv.route).includes(norm(x)) || norm(x) === norm(name)));
+    const routeTrips = all.filter((t) => cands.some((c) => norm(c) === norm(t.name)));
+    let trip = findTrip(routeTrips.filter(isPrivate), pv.start, pv.end);
+    const other = trip ? null : findTrip(routeTrips, pv.start, pv.end);
+    if (pv.end < today) return json({ ok: true, route: pv.route, results: [], unmatched: [], note: "包團已結束" });
+    let created = "";
+    if (!trip && other) {
+      return json({ ok: true, route: pv.route, results: [], unmatched: [
+        `後台 ${other.name} ${other.date} 不是「包團」狀態，先不寫；改成包團後下次同步就會更新`] });
+    }
+    if (!trip) {
+      // 後台還沒有這一團 → 自動新增一梯「包團」
+      // 名稱：標題對到好幾個後台名稱（例：「玉山主峰」「玉山主峰2天2夜」）時，用梯次最多的那個
+      const count = (c: string) => all.filter((t) => norm(t.name) === norm(c)).length;
+      const tname = [...cands].sort((a, b) => count(b) - count(a))[0] || name || titleRoute(pv.route) || pv.route;
+      const transport = all.some((t) => norm(t.name) === norm(tname) && t.transport);
+      // 第一天是交通日的路線（玉山、雪山主東）：包團標題寫的是登山日，梯次從前一天（交通日）開始
+      const start = transport ? ymd(new Date(Date.parse(pv.start) - 86400000)) : pv.start;
+      const data = newTripData(tname, start, pv.end, setting("deadlineRules"), "private", transport);
+      if (!body.dryRun) {
+        const { error: inErr } = await db.from("trips").insert({ id: data.id, data });
+        if (inErr) return json({ ok: false, error: inErr.message }, 500);
+      }
+      trip = data as Trip;
+      created = `已自動新增包團梯次：${tname} ${start}～${pv.end}`;
+    }
+    const all0 = body.rows.filter((r) => clean(r.name));
+    const pendingRows = all0.filter((r) => pendingYear(r.tripDate));
+    const rows = all0.filter((r) => !pendingYear(r.tripDate));
+    const { patch, warnings } = buildPatch(trip, rows, source, "表單回覆", equipPricing, porterPricing);
+    const url = clean(body.url);
+    finishPatch(patch, sheetIdOf(url), pendingRows);
+    if (url && /^https:\/\/docs\.google\.com\//.test(url) && !clean(trip.excelLink)) (patch as any).excelLink = url;
+    if (!body.dryRun) {
+      const { error: upErr } = await db.from("trips")
+        .update({ data: { ...trip, ...patch }, updated_at: new Date().toISOString() }).eq("id", trip.id);
+      if (upErr) return json({ ok: false, error: upErr.message }, 500);
+    }
+    return json({ ok: true, dryRun: !!body.dryRun, route: pv.route, unmatched: [], results: [{
+      trip: `${trip.name} ${trip.date}`, registered: `${trip.registered || 0} → ${patch.registered}`,
+      removed: rows.filter((r) => r.struck).length,
+      equipment: patch.equipment.map((e: any) => `${e.item}×${e.quantity}`).join("、"),
+      porter: patch.porter.weight ? `${patch.porter.weight}kg` : "", warnings: created ? [created, ...warnings] : warnings, created: !!created }] });
+  }
+
+  // 一般報名表：每列分到對應梯次（包團梯次不寫，包團由包團報名表負責）
+  const groups = new Map<string, { trip: Trip; rows: Row[]; notes: string[]; pending: Row[] }>();
+  const group = (t: Trip) => {
+    if (!groups.has(t.id)) groups.set(t.id, { trip: t, rows: [], notes: [], pending: [] });
+    return groups.get(t.id)!;
+  };
   const unmatched: string[] = [];
   for (const r of body.rows) {
     if (!clean(r.name)) continue;
     const text = clean(r.date);
     const prefix = text.includes("｜") || text.includes("|") ? text.split(/[｜|]/)[0] : "";
     const name = resolveRoute(names, prefix, route);
-    const date = rowDate(text.slice(prefix ? prefix.length : 0), r.ts || "");
-    const trip = name && date ? findTrip(all.filter((t) => clean(t.name) === name), date) : null;
+    // 出團日期優先；空白或看不出日期（例：0）才用行程日期。
+    // 出團日期對不到梯次（多半是打錯，例：2027/12/31 應為 2026）→ 退回行程日期，並列進「需要確認」
+    // 名稱比對忽略「&」「＆」等（例：「司馬庫斯&鎮西堡」＝「司馬庫斯＆鎮西堡」）
+    const routeTrips = name ? all.filter((t) => norm(t.name) === norm(name) && !isPrivate(t)) : [];
+    const r2 = rowRange(text.slice(prefix ? prefix.length : 0), r.ts || "");
+    // 待轉團（出團日期寫「2027?」）：掛在原本報名的那一梯（已結束的話掛在下一梯）讓後台看得到，但不算人數
+    if (pendingYear(r.tripDate)) {
+      if (r.struck) continue;
+      let home = r2 ? findTrip(routeTrips, r2.start, r2.end) : null;
+      if (!home || (home.dateEnd || home.date) < today)
+        home = routeTrips.filter((t) => (t.dateEnd || t.date) >= today).sort((a, b) => a.date.localeCompare(b.date))[0] || null;
+      if (home) group(home).pending.push(r);
+      else unmatched.push(`${clean(r.name)} 待轉團（${clean(r.tripDate)}），但後台這條路線沒有尚未出發的梯次可以顯示`);
+      continue;
+    }
+    const r1 = rowRange(clean(r.tripDate), r.ts || "");
+    const d1 = r1?.start || null, d2 = r2?.start || null;
+    let trip = r1 ? findTrip(routeTrips, r1.start, r1.end) : null;
+    if (d1 && !trip && d1 < today) continue;   // 出團日期已經過了＝已出團，不用處理
+    const fellBack = !!(d1 && !trip && !r.struck);
+    if (!trip && r2) trip = findTrip(routeTrips, r2.start, r2.end);
+    if (fellBack) unmatched.push(`${clean(r.name)} 的出團日期「${clean(r.tripDate)}」對不到梯次，改用行程日期`);
+    const date = d1 || d2;
     if (!trip) { if (!r.struck && date && date >= today) unmatched.push(`${text || "（沒填日期）"}`); continue; }
     if ((trip.dateEnd || trip.date) < today) continue;   // 已結束的梯次不更新
-    if (!groups.has(trip.id)) groups.set(trip.id, { trip, rows: [] });
-    groups.get(trip.id)!.rows.push(r);
+    group(trip).rows.push(r);
+    if (fellBack) group(trip).notes.push(`${clean(r.name)} 的出團日期「${clean(r.tripDate)}」對不到梯次，先用行程日期，請確認`);
+  }
+
+  // 之前從這份報名表同步過、這次沒人選的梯次（例：全部換梯或被槓掉）→ 歸零
+  for (const t of all) {
+    if (groups.has(t.id) || (t.dateEnd || t.date) < today || isPrivate(t)) continue;
+    if (source && clean(t.sheetSync?.source) === source) group(t);
   }
 
   const results: any[] = [];
-  for (const { trip, rows } of groups.values()) {
+  for (const { trip, rows, notes, pending } of groups.values()) {
     const { patch, warnings } = buildPatch(trip, rows, source, "表單回覆", equipPricing, porterPricing);
+    warnings.unshift(...notes);
     const url = clean(body.url);
+    finishPatch(patch, sheetIdOf(url), pending);
     if (url && /^https:\/\/docs\.google\.com\//.test(url) && !clean(trip.excelLink)) (patch as any).excelLink = url;
+    // 這梯只有待轉團的人、而且人數是別份報名表管的 → 只更新待轉團名單，其他不動
+    if (!rows.length && pending.length && clean(trip.sheetSync?.source) && clean(trip.sheetSync?.source) !== source) {
+      const only = { transferPending: (patch as any).transferPending };
+      if (!body.dryRun) await db.from("trips").update({ data: { ...trip, ...only }, updated_at: new Date().toISOString() }).eq("id", trip.id);
+      results.push({ trip: `${trip.name} ${trip.date}`, registered: "（不變）", removed: 0, equipment: "", porter: "", warnings: [], pending: only.transferPending.length });
+      continue;
+    }
     const before = trip.registered || 0;
     if (!body.dryRun) {
       const { error: upErr } = await db.from("trips")
@@ -267,6 +542,7 @@ Deno.serve(async (req) => {
       removed: rows.filter((r) => r.struck).length,
       equipment: patch.equipment.map((e: any) => `${e.item}×${e.quantity}`).join("、"),
       porter: patch.porter.weight ? `${patch.porter.weight}kg` : "", warnings,
+      pending: (patch as any).transferPending.length,
     });
   }
   return json({ ok: true, dryRun: !!body.dryRun, route, results, unmatched: [...new Set(unmatched)] });
