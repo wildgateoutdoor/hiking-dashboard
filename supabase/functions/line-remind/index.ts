@@ -399,9 +399,10 @@ async function signupReport(header = "📈 報名日報"): Promise<{ text: strin
     `（本週 ${fmtShort(weekStart)} 起、本月 ${fmtShort(monthStart)} 起）`,
   ].join("\n");
   if (!rows.length) return { text: `${head}\n\n本月還沒有新的報名`, count: 0 };
+  const nm = (t: Trip) => t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
   const today1 = rows.filter((x) => x.day);
-  const lines = rows.map((x) => `▍${range(x.t)} ${x.t.name}\n　今日 ${x.day ? "+" + x.day : "0"}｜本週 ${x.week}｜本月 ${x.month}`);
-  const todayLine = today1.length ? `\n\n🆕 今日新增：${today1.map((x) => `${x.t.name} +${x.day}`).join("、")}` : "\n\n今天沒有新增報名";
+  const lines = rows.map((x) => `▍${range(x.t)} ${nm(x.t)}\n　今日 ${x.day ? "+" + x.day : "0"}｜本週 ${x.week}｜本月 ${x.month}`);
+  const todayLine = today1.length ? `\n\n🆕 今日新增：${today1.map((x) => `${nm(x.t)} +${x.day}`).join("、")}` : "\n\n今天沒有新增報名";
   let text = `${head}${todayLine}\n\n${lines.join("\n")}`;
   if (text.length > 4900) text = text.slice(0, 4850) + "\n…（太長了，其餘請看後台）";
   return { text, count: rows.length };
