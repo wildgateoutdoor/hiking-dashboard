@@ -183,7 +183,9 @@ const $=id=>document.getElementById(id);
 const money=n=>'$'+Number(n||0).toLocaleString('en-US');
 function pd(s){const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m-1,d)}
 function fd(s,week=true){if(!s)return'';const d=pd(s);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`+(week?`（${DAYS[d.getDay()]}）`:'')}
-function fr(a,b){if(!a)return'未定';if(!b||b===a)return fd(a);const x=pd(a),y=pd(b);return`${fd(a)} ~ ${y.getFullYear()!==x.getFullYear()?y.getFullYear()+'/':''}${y.getMonth()+1}/${y.getDate()}（${DAYS[y.getDay()]}）`}
+function fr(a,b,week=true){if(!a)return'未定';if(!b||b===a)return fd(a,week);const x=pd(a),y=pd(b);return`${fd(a,week)} ~ ${y.getFullYear()!==x.getFullYear()?y.getFullYear()+'/':''}${y.getMonth()+1}/${y.getDate()}`+(week?`（${DAYS[y.getDay()]}）`:'')}
+// 報帳單的活動日期：找得到這團就顯示區間
+function claimTripDate(c){const t=D.trips.find(x=>x.id===c.trip_id);return t?fr(t.date,t.dateEnd):fd(c.trip_date)}
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function daysLeft(s){const t=pd(D.today);return Math.round((pd(s)-t)/864e5)}
 function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -390,7 +392,7 @@ function claimsHTML(){
     ${D.claims.length?D.claims.map(c=>{const[l,cl]=CLAIM_ST[c.status];return`<div class="card" onclick="viewClaim('${c.id}')" style="cursor:pointer">
       <div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:17px">${money(c.total)}</span></div>
       <h3 style="margin-top:6px;font-size:15px">${esc(c.trip_name||'不屬於特定團')}</h3>
-      <div class="meta">${c.trip_date?esc(fd(c.trip_date))+'・':''}${c.items.length} 筆・送出 ${esc(fd(c.submitted_at.slice(0,10),false))}</div>
+      <div class="meta">${c.trip_date?esc(claimTripDate(c))+'・':''}${c.items.length} 筆・送出 ${esc(fd(c.submitted_at.slice(0,10),false))}</div>
       ${c.status==='rejected'?`<div class="note-box">退回原因：${esc(c.reject_reason||'')}<br>請點進來修改後重新送出</div>`:''}
       ${c.status==='paid'?`<div class="note-box ok">已於 ${esc(fd(c.paid_on,false))} 付款${c.paid_note?'（'+esc(c.paid_note)+'）':''}</div>`:''}
     </div>`}).join(''):'<div class="card empty">還沒有報帳單</div>'}`;
@@ -403,7 +405,7 @@ function viewClaim(id){
   const c=D.claims.find(x=>x.id===id);if(!c)return;
   openView({html:()=>{const[l,cl]=CLAIM_ST[c.status];return subTop('報帳單')+`<main>
     <div class="card"><div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:20px">${money(c.total)}</span></div>
-      <h3 style="margin-top:8px">${esc(c.trip_name||'不屬於特定團')}</h3><div class="meta">${c.trip_date?esc(fd(c.trip_date)):''}</div>
+      <h3 style="margin-top:8px">${esc(c.trip_name||'不屬於特定團')}</h3><div class="meta">${c.trip_date?esc(claimTripDate(c)):''}</div>
       ${c.status==='rejected'?`<div class="note-box">退回原因：${esc(c.reject_reason||'')}</div>`:''}
       ${c.status==='paid'?`<div class="note-box ok">已於 ${esc(fd(c.paid_on,false))} 付款${c.paid_note?'（'+esc(c.paid_note)+'）':''}</div>`:''}
       <div class="kv"><span>送出時間</span><div>${esc(new Date(c.submitted_at).toLocaleString('zh-TW',{hour12:false}))}</div>
@@ -441,7 +443,7 @@ function editClaim(id){
 function tripOptions(sel){
   const mine=new Set(D.shifts.map(s=>s.trip.id));
   const a=D.trips.filter(t=>mine.has(t.id)),b=D.trips.filter(t=>!mine.has(t.id));
-  const o=t=>`<option value="${escAttr(t.id)}" ${t.id===sel?'selected':''}>${esc(fd(t.date,false))}　${esc(t.name)}</option>`;
+  const o=t=>`<option value="${escAttr(t.id)}" ${t.id===sel?'selected':''}>${esc(fr(t.date,t.dateEnd,false))}　${esc(t.name)}</option>`;
   // 已選的團不在清單裡（例如很久以前的團）也要顯示
   const c=sel&&!D.trips.some(t=>t.id===sel)?D.claims.find(x=>x.trip_id===sel):null;
   return`<option value="">— 請選擇 —</option>${c?`<option value="${escAttr(sel)}" selected>${esc(c.trip_name||sel)}</option>`:''}
