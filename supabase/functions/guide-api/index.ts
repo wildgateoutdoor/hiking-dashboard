@@ -369,7 +369,7 @@ async function me(b: Record<string, any>) {
   for (const k of PUBLIC_GUIDE_FIELDS.split(",")) pub[k] = g[k];
   return {
     today, guide: pub, pending: !!g.pending, certs, plans, recruit, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
-    claims: claims.map(({ guide_id: _g, ...c }) => c),
+    claims: claims.map(({ guide_id: _g, ...c }) => ({ ...c, trip_end: (c.trip_id && tripMap.get(c.trip_id)?.dateEnd) || null })),
   };
 }
 
@@ -526,8 +526,9 @@ async function saveClaim(g: any, b: Record<string, any>) {
     if (!r) throw new HttpError(400, "找不到這個活動，請重新整理");
     trip_name = str(r.data?.name, 100) || null; trip_date = r.data?.date || null;
   }
-  const bk = bank(b);
-  if (!bk.bank_code || !bk.bank_account || !bk.account_name) throw new HttpError(400, "請填寫匯款帳戶（銀行代碼、帳號、戶名）");
+  // 匯款帳戶一律用「我的資料」裡的帳戶
+  const bk = bank(g);
+  if (!bk.bank_code || !bk.bank_account || !bk.account_name) throw new HttpError(400, "請先到「我的資料」填好匯款帳戶（銀行代碼、帳號、戶名）");
   const head = {
     trip_id: tid, trip_name, trip_date, total, note: strOrNull(b.note, 500), ...bk,
     status: "pending", reject_reason: null, updated_at: new Date().toISOString(),
@@ -553,8 +554,6 @@ async function saveClaim(g: any, b: Record<string, any>) {
   must(await db.from("guide_claim_items").insert(items.map((x: any) => ({ ...x, claim_id: claimId }))));
   const kept = new Set(items.flatMap((x: any) => x.receipts));
   await removeFiles(oldReceipts.filter((p) => !kept.has(p)));
-
-  if (b.save_bank) must(await db.from("guides").update({ ...bk, updated_at: new Date().toISOString() }).eq("id", g.id));
 
   if (!b.id || resubmit) {
     await sendMail(`【嚮導報帳】${g.name} ${fmtMoney(total)}${trip_name ? "・" + trip_name : ""}`, [
@@ -821,6 +820,12 @@ async function admin(action: string, b: Record<string, any>) {
       const ok = await sendMail("【嚮導報帳】測試信", [["時間", new Date().toISOString()]], "這是一封測試信，收到代表嚮導報帳的通知設定成功。");
       if (!ok) throw new HttpError(500, "寄送失敗，請到 Supabase 的 Edge Function 紀錄查看原因");
       return { ok: true };
+    }
+
+    // 收支總覽用：每一團的嚮導報帳金額（退回的不算）
+    case "admin:claimTotals": {
+      const rows: any[] = must(await db.from("guide_claims").select("trip_id,status,total").not("trip_id", "is", null).neq("status", "rejected"));
+      return { claims: rows };
     }
 
     case "admin:weeklyRemind":

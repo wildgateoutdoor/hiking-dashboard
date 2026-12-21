@@ -185,7 +185,7 @@ function pd(s){const[y,m,d]=String(s).split('-').map(Number);return new Date(y,m
 function fd(s,week=true){if(!s)return'';const d=pd(s);return`${d.getFullYear()}/${d.getMonth()+1}/${d.getDate()}`+(week?`（${DAYS[d.getDay()]}）`:'')}
 function fr(a,b,week=true){if(!a)return'未定';if(!b||b===a)return fd(a,week);const x=pd(a),y=pd(b);return`${fd(a,week)} ~ ${y.getFullYear()!==x.getFullYear()?y.getFullYear()+'/':''}${y.getMonth()+1}/${y.getDate()}`+(week?`（${DAYS[y.getDay()]}）`:'')}
 // 報帳單的活動日期：找得到這團就顯示區間
-function claimTripDate(c){const t=D.trips.find(x=>x.id===c.trip_id);return t?fr(t.date,t.dateEnd):fd(c.trip_date)}
+function claimTripDate(c){const t=D.trips.find(x=>x.id===c.trip_id);return t?fr(t.date,t.dateEnd):fr(c.trip_date,c.trip_end)}
 const ymd=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
 function daysLeft(s){const t=pd(D.today);return Math.round((pd(s)-t)/864e5)}
 function toast(m){const el=$('toast');el.textContent=m;el.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>el.classList.remove('on'),2400)}
@@ -387,7 +387,7 @@ function claimsHTML(){
       <li>按上面的「<b>＋ 新增代墊費用報帳</b>」</li>
       <li>選這筆費用是哪一團的</li>
       <li>一筆一筆填：類別、日期、金額，並拍下收據或發票（可以一次加好幾筆）</li>
-      <li>確認匯款帳戶後按「送出」，入野門審核通過就會匯款給你</li></ol></div>`}
+      <li>按「送出」，入野門審核通過就會匯款到「我的資料」裡的帳戶</li></ol></div>`}
     <h2>我的報帳單</h2>
     ${D.claims.length?D.claims.map(c=>{const[l,cl]=CLAIM_ST[c.status];return`<div class="card" onclick="viewClaim('${c.id}')" style="cursor:pointer">
       <div class="row"><span class="pill ${cl}">${l}</span><span class="sp"></span><span class="money" style="font-size:17px">${money(c.total)}</span></div>
@@ -429,21 +429,19 @@ async function delClaim(id){
 let CF=null,LOCAL={};
 function blankItem(){return{category:'交通',spent_on:'',description:'',amount:'',receipts:[]}}
 function newClaim(tripId){
-  const g=D.guide;
-  CF={id:null,trip_id:tripId||'',note:'',items:[blankItem()],bank_code:g.bank_code||'',bank_name:g.bank_name||'',bank_branch:g.bank_branch||'',bank_account:g.bank_account||'',account_name:g.account_name||g.name||'',save_bank:!g.bank_account};
+  CF={id:null,trip_id:tripId||'',note:'',items:[blankItem()]};
   if(tripId){const t=D.trips.find(x=>x.id===tripId);if(t)CF.items[0].spent_on=t.date||''}
   openView({html:claimFormHTML});
 }
 function editClaim(id){
   const c=D.claims.find(x=>x.id===id);if(!c)return;
-  CF={id:c.id,trip_id:c.trip_id||'',note:c.note||'',items:c.items.map(i=>({category:i.category,spent_on:i.spent_on||'',description:i.description||'',amount:String(i.amount),receipts:[...i.receipts]})),
-    bank_code:c.bank_code||'',bank_name:c.bank_name||'',bank_branch:c.bank_branch||'',bank_account:c.bank_account||'',account_name:c.account_name||'',save_bank:false,status:c.status};
+  CF={id:c.id,trip_id:c.trip_id||'',note:c.note||'',items:c.items.map(i=>({category:i.category,spent_on:i.spent_on||'',description:i.description||'',amount:String(i.amount),receipts:[...i.receipts]})),status:c.status};
   openView({html:claimFormHTML});
 }
 function tripOptions(sel){
   const mine=new Set(D.shifts.map(s=>s.trip.id));
   const a=D.trips.filter(t=>mine.has(t.id)),b=D.trips.filter(t=>!mine.has(t.id));
-  const o=t=>`<option value="${escAttr(t.id)}" ${t.id===sel?'selected':''}>${esc(fr(t.date,t.dateEnd,false))}　${esc(t.name)}</option>`;
+  const o=t=>`<option value="${escAttr(t.id)}" ${t.id===sel?'selected':''}>${esc(fr(t.date,t.dateEnd))}　${esc(t.name)}</option>`;
   // 已選的團不在清單裡（例如很久以前的團）也要顯示
   const c=sel&&!D.trips.some(t=>t.id===sel)?D.claims.find(x=>x.trip_id===sel):null;
   return`<option value="">— 請選擇 —</option>${c?`<option value="${escAttr(sel)}" selected>${esc(c.trip_name||sel)}</option>`:''}
@@ -455,13 +453,14 @@ function claimFormHTML(){
   const total=CF.items.reduce((s,i)=>s+(parseInt(String(i.amount).replace(/\D/g,''))||0),0);
   return subTop(CF.id?'修改報帳單':'新增報帳')+`<main><form onsubmit="event.preventDefault();submitClaim(this)">
     <label class="f"><span>哪一團的費用？</span><select class="in" onchange="pickTrip(this.value)">${tripOptions(CF.trip_id)}</select></label>
+    <div class="note-box ok ticket-tip"><b>有電子票券嗎？</b>火車、高鐵、客運等電子票券，請把 <b>PDF 檔</b>傳到<b>入野門官方 LINE</b>和<b>嚮導群</b>；這裡也請上傳截圖當單據。</div>
     <h2>代墊費用明細</h2>
     ${CF.items.map((it,i)=>`<div class="item"><div class="item-h">第 ${i+1} 筆${CF.items.length>1?`<button type="button" onclick="rmItem(${i})">刪除這筆</button>`:''}</div>
       <div class="grid2"><label class="f"><span>類別</span><select class="in" onchange="CF.items[${i}].category=this.value">${cats.map(c=>`<option ${c===it.category?'selected':''}>${esc(c)}</option>`).join('')}</select></label>
         <label class="f"><span>日期</span><input class="in" type="date" value="${escAttr(it.spent_on)}" onchange="CF.items[${i}].spent_on=this.value"></label></div>
       <label class="f"><span>說明 <i>例：高鐵台北→嘉義 2 人、山屋餐費</i></span><input class="in" maxlength="200" value="${escAttr(it.description)}" oninput="CF.items[${i}].description=this.value"></label>
       <label class="f"><span>金額（元）</span><input class="in" inputmode="numeric" pattern="[0-9,]*" placeholder="0" value="${escAttr(it.amount)}" oninput="CF.items[${i}].amount=this.value.replace(/[^0-9]/g,'');updTotal()"></label>
-      <span class="muted">單據照片（收據、發票、車票，可多張）</span>
+      <span class="muted">單據照片（收據、發票、車票、電子票券截圖，可多張）</span>
       <div class="thumbs">${it.receipts.map((p,j)=>thumbHTML(p,true,i,j)).join('')}
         ${it.receipts.length<10?`<label class="add-ph"><b>＋</b>拍照<input type="file" accept="image/*,application/pdf" multiple onchange="addReceipts(${i},this)"></label>`:''}</div>
     </div>`).join('')}
@@ -469,10 +468,8 @@ function claimFormHTML(){
     <div class="total" style="margin-top:14px"><span>合計</span><b id="cf-total" class="money">${money(total)}</b></div>
     <label class="f"><span>備註 <i>選填</i></span><textarea class="in" maxlength="500" oninput="CF.note=this.value">${esc(CF.note)}</textarea></label>
     <h2>匯款帳戶</h2>
-    ${bankHTML('cf',CF,false)}
-    <label class="f"><span>帳號</span><input class="in" inputmode="numeric" maxlength="30" value="${escAttr(CF.bank_account)}" oninput="CF.bank_account=this.value"></label>
-    <label class="f"><span>戶名</span><input class="in" maxlength="60" value="${escAttr(CF.account_name)}" oninput="CF.account_name=this.value"></label>
-    <label class="chk"><input type="checkbox" ${CF.save_bank?'checked':''} onchange="CF.save_bank=this.checked">存成我的匯款帳戶，下次自動帶入</label>
+    ${hasBank()?`<div class="card bank-card"><div>${esc(D.guide.bank_code||'')} ${esc(D.guide.bank_name||'')} ${esc(D.guide.bank_branch||'')}<br><b>${esc(D.guide.bank_account||'')}</b>　${esc(D.guide.account_name||'')}</div><div class="muted" style="margin-top:4px">會匯到「我的資料」裡的帳戶，要改請到<a class="link-a" href="#" onclick="event.preventDefault();goBank()">我的資料</a>修改</div></div>`
+      :`<div class="note-box">還沒有匯款帳戶，請先到<a class="link-a" href="#" onclick="event.preventDefault();goBank()">我的資料</a>填好銀行、帳號和戶名，才能送出報帳</div>`}
     <div class="err" id="cf-err"></div>
     <button class="btn p block" id="cf-btn" style="margin-top:6px">${CF.id?(CF.status==='rejected'?'重新送出':'儲存修改'):'送出報帳'}</button>
   </form></main>`;
@@ -517,7 +514,7 @@ async function submitClaim(form){
   if(!items.length){err.textContent='請至少填一筆費用';return}
   const bad=items.findIndex(i=>!(parseInt(i.amount)>0));
   if(bad>=0){err.textContent=`第 ${CF.items.indexOf(items[bad])+1} 筆請填金額`;return}
-  if(!CF.bank_code||!CF.bank_account||!CF.account_name){err.textContent='請填寫匯款帳戶（銀行代碼、帳號、戶名）';return}
+  if(!hasBank()){err.textContent='請先到「我的資料」填好匯款帳戶（銀行代碼、帳號、戶名）';return}
   const noRc=items.filter(i=>!i.receipts.length).length;
   if(noRc&&!confirm(`有 ${noRc} 筆沒有附單據照片，確定送出？`))return;
   const b=$('cf-btn');b.disabled=true;b.textContent='送出中…';
@@ -599,20 +596,20 @@ function bankCodeIn(p){
   const code=$(p+'-code');code.value=code.value.replace(/\D/g,'').slice(0,3);
   if(BANKS){const n=BANKS.byCode.get(code.value);if(n&&$(p+'-bank').value!==n){$(p+'-bank').value=n;$(p+'-branch').value=''}}
   else loadBanks().then(()=>BANKS&&bankCodeIn(p));
-  bankShow(p);bankSync(p);
+  bankShow(p);
 }
 function bankNameIn(p){
   const v=$(p+'-bank').value.trim(),c=BANKS&&BANKS.byName.get(v);
   if(c&&$(p+'-code').value!==c){$(p+'-code').value=c;$(p+'-branch').value='';bankShow(p)}
-  bankSync(p);
 }
 function bankBranchIn(p){
   const el=$(p+'-branch'),c=$(p+'-code').value,v=el.value.trim();
   // 直接打分行代碼（4 碼，或含銀行代碼的 7 碼）也可以
   if(BANKS&&/^\d{4}$|^\d{7}$/.test(v)){const bc=v.length===7?v.slice(3):v;const hit=(BANKS.branches[c]||[]).find(x=>x[0]===bc);if(hit)el.value=hit[1]}
-  bankSync(p);
 }
-function bankSync(p){if(p!=='cf'||!CF)return;CF.bank_code=$('cf-code').value.trim();CF.bank_name=$('cf-bank').value.trim();CF.bank_branch=$('cf-branch').value.trim()}
+function hasBank(){const g=D.guide;return!!(g.bank_code&&g.bank_account&&g.account_name)}
+// 從報帳表單跳到「我的資料」的匯款帳戶
+function goBank(){if(CF&&CF.items.some(i=>i.amount||i.description||i.receipts.length)&&!confirm('離開後這張報帳單還沒送出的內容會不見，確定要先去填匯款帳戶？'))return;CF=null;VIEW=null;setTab('me');setTimeout(()=>{const e=$('pf-code');e&&e.scrollIntoView({block:'center'})},100)}
 async function saveProfile(f){
   const body=Object.fromEntries(new FormData(f).entries());
   const b=f.querySelector('button');b.disabled=true;

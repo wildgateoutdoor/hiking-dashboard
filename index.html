@@ -4560,7 +4560,7 @@ async function guideApi(action,body={}){
 }
 async function loadGuides(){
   if(!adminPw()){renderGuides();return}
-  try{gdData=await guideApi('admin:list');gdErr=''}catch(e){gdErr=e.message}
+  try{gdData=await guideApi('admin:list');gdErr='';finSetClaims(gdData.claims)}catch(e){gdErr=e.message}
   if(gdData&&gdTab==='guide'&&!gdData.guides.some(g=>g.id===gdGuideId))gdTab='roster';
   // 嚮導自己回覆無法出團時，團務列表的「嚮導」欄也跟著更新
   if(gdData)new Set(gdData.shifts.map(s=>s.trip_id)).forEach(gdSyncTripGuide);
@@ -4861,6 +4861,8 @@ async function gdShiftChanged(tripId,action,body,ok){
   if(r)gdSyncTripGuide(tripId);
 }
 // 第一行日期：半形括號，前後不留空白
+// 報帳單的活動日期：找得到這團就顯示完整區間和星期
+function gdClaimDate(c){const t=trips.find(x=>x.id===c.trip_id);return gdDateRange(t?t.date:c.trip_date,t?t.dateEnd:null)}
 function gdDateRange(s,e){const f=x=>{const d=parseD(x);return`${d.getMonth()+1}/${d.getDate()}(${DAYS[d.getDay()]})`};return!e||e===s?f(s):`${f(s)}–${f(e)}`}
 function gdAssign(tripId){
   const gid=document.getElementById('gd-add-'+tripId).value;if(!gid)return toast('請選擇嚮導');
@@ -4927,7 +4929,7 @@ function gdClaimsHTML(){
       ${list.map(c=>{const op=gdOpen.has(c.id);const noRc=c.items.filter(i=>!i.receipts.length).length;
         return`<tr class="${op?'cur':''}" onclick="gdToggleClaim('${c.id}')"><td class="c" onclick="event.stopPropagation()">${c.status==='approved'?`<input type="checkbox" ${gdSel.has(c.id)?'checked':''} onchange="this.checked?gdSel.add('${c.id}'):gdSel.delete('${c.id}');renderGuides()">`:''}</td>
           <td class="muted">${esc(wishTime(c.submitted_at))}</td><td><span class="qt-route-name">${esc(gdName(c.guide_id))}</span></td>
-          <td class="qt-wrap">${esc(c.trip_name||'不屬於特定團')}${c.trip_date?`<span class="qt-sub">${esc(gdD(c.trip_date))}</span>`:''}</td>
+          <td class="qt-wrap">${esc(c.trip_name||'不屬於特定團')}${c.trip_date?`<span class="qt-sub">${esc(gdClaimDate(c))}</span>`:''}</td>
           <td class="r">${c.items.length}${noRc?`<span class="qt-sub gd-warn-t">缺單據 ${noRc}</span>`:''}</td><td class="r b">${gdMoney(c.total)}</td><td>${gdPill(GD_CLAIM_ST[c.status])}</td></tr>
           ${op?`<tr class="detail-row gd-det"><td colspan="7">${gdClaimDetail(c)}</td></tr>`:''}`}).join('')}
       </tbody></table></div>`:'<div class="qt-none">沒有符合的報帳單</div>'}
@@ -5930,6 +5932,7 @@ function sorted(list){
 }
 
 function render(){
+  if(!finClaims)finLoadClaims();  // 嚮導代墊報帳（收支用），有後台密碼才會讀
   const now=new Date();
   document.getElementById('date-line').textContent=`${now.getFullYear()}年${now.getMonth()+1}月${now.getDate()}日（${DAYS[now.getDay()]}）`;
   const future=trips.filter(t=>daysUntil(t.date)>=0);
@@ -7026,8 +7029,26 @@ const FIN_EXP=[
   {k:'guideShare',label:'嚮導分潤',src:'fin',field:'guideShare',color:'#c39bd3'},
   {k:'permit',label:'入園／山屋申請費',src:'fin',field:'permitFee',color:'#2a7f8e'},
   {k:'misc',label:'雜支',src:'fin',field:'misc',color:'#a0815c'},
+  {k:'gclaim',label:'嚮導代墊報帳',ro:true,claims:true,hint:finClaimHint,color:'#d4a017'},
   {k:'otherExp',label:'其他支出',list:'extraExp',color:'#8a9990'},
 ];
+// ── 嚮導代墊報帳（出團夥伴專區）：已核准、已付款的算進支出，待審核的另外提示 ──
+var finClaims=null,_finClaimsLoading=false;  // var：render() 可能在這行之前就被呼叫
+function finSetClaims(rows){
+  const m={};(rows||[]).forEach(c=>{if(!c.trip_id||c.status==='rejected')return;const o=m[c.trip_id]||(m[c.trip_id]={ok:0,pend:0,n:0,pn:0});const v=Number(c.total)||0;if(c.status==='pending'){o.pend+=v;o.pn++}else{o.ok+=v;o.n++}});
+  finClaims=m;
+}
+function finClaimOf(t){return(finClaims&&finClaims[t.id])||{ok:0,pend:0,n:0,pn:0}}
+function finClaimHint(t){
+  if(!finClaims)return adminPw()?'讀取中…':'輸入後台密碼後顯示';
+  const c=finClaimOf(t);
+  return['出團夥伴專區的報帳（已核准／已付款'+(c.n?` ${c.n} 張`:'')+'）',c.pend?`另有待審核 ${c.pn} 張 ${finMoney(c.pend)}`:''].filter(Boolean).join('；');
+}
+async function finLoadClaims(){
+  if(_finClaimsLoading||!adminPw())return;_finClaimsLoading=true;
+  try{const j=await guideApi('admin:claimTotals');finSetClaims(j.claims);render()}
+  catch(e){console.warn('claim totals',e)}finally{_finClaimsLoading=false}
+}
 const FIN_INC=[
   {k:'tripFee',label:'團費',ro:true,hint:'團務的團費明細（單價 × 人數）'},
   {k:'equip',label:'裝備租借',ro:true,hint:'團務的裝備租借'},
@@ -7039,6 +7060,7 @@ function finCalc(t){
   const d={t,f,reg:t.registered||0,exp:{},inc:{}};
   FIN_EXP.forEach(x=>{
     if(x.list)d.exp[x.k]=sum(f[x.list]);
+    else if(x.claims)d.exp[x.k]=finClaimOf(t).ok;
     else if(x.src==='fin')d.exp[x.k]=fNum(f[x.field]);
     else d.exp[x.k]=t[x.field]||(x.auto?x.auto(t):0);
   });
@@ -7430,7 +7452,7 @@ function finDetailHTML(d){
   const t=d.t,f=d.f,reg=d.reg;
   const expRows=FIN_EXP.filter(x=>!x.list).map(x=>{
     let val,hint='';
-    if(x.ro){val=`<span class="fin-auto">${finMoney(d.exp[x.k])}</span>`;hint=`<span class="qt-sub">${x.hint}</span>`}
+    if(x.ro){val=`<span class="fin-auto">${finMoney(d.exp[x.k])}</span>`;hint=`<span class="qt-sub">${esc(typeof x.hint==='function'?x.hint(t):x.hint)}</span>`}
     else if(x.src==='trip'){
       const a=x.auto?x.auto(t):0;
       if(a&&!t[x.field])hint=`<span class="qt-sub">${x.autoHint} ${finMoney(a)}</span>`;
