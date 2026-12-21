@@ -21,6 +21,7 @@ COLS = {
     'avoid': ['不能吃'],
     'allergy': ['過敏'],
     'start': ['行程費用', '出發地點', '上車地點'],
+    'note': ['備註'],                  # 成員備註（出團表 Word 會帶入）
 }
 ID_COLS = [['身分證', '身份證'], ['護照號碼']]
 RUN_SALT = secrets.token_bytes(32)

@@ -70,7 +70,7 @@ async function publicFilled() {
   const rows: any[] = must(await db.from("trips").select("id,data").gte("data->>date", todayTW()));
   return {
     trips: rows
-      .filter((r) => r.data?.date && String(r.data?.guide || "").trim() && !["collapsed", "done"].includes(r.data?.status))
+      .filter((r) => r.data?.date && String(r.data?.guide || "").trim() && !["collapsed", "weather", "lottery", "done"].includes(r.data?.status))
       .map((r) => ({
         id: r.id, name: String(r.data.name || ""), date: r.data.date, dateEnd: r.data.dateEnd || "",
         status: r.data.status || "", registered: r.data.registered ?? null, capacity: r.data.capacity ?? null,

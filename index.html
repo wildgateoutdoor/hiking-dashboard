@@ -1735,6 +1735,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
         <div class="qt-card">
           <div class="qt-toolbar">
             <h4 class="tl-card-t">所有團務</h4>
+            <button type="button" class="qt-btn sm" id="undo-btn" onclick="undoLast()" disabled title="沒有可以復原的動作"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>復原</button>
             <div class="qt-sp"></div>
             <label class="qt-search"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg><input type="search" id="df-name" placeholder="搜尋活動名稱" oninput="setNameFilter()"></label>
             <span class="tl-dk-only tl-sort" id="tl-sort"></span>
@@ -1872,6 +1873,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div class="f-row"><label for="f-date-end">回程日期</label><input id="f-date-end" type="date" required></div>
         </div>
         <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:-4px 0 10px"><input id="f-transport" type="checkbox" style="width:auto"> 第一天是交通日（玉山、雪山主東這類：日期顯示成「12/25-12/26（交通日：12/24）」）</label>
+        <label style="display:flex;align-items:center;gap:6px;font-size:13px;margin:-4px 0 10px"><input id="f-private" type="checkbox" style="width:auto"> 包團（活動名稱後面會加上「（包團）」）</label>
         <div class="f-row">
           <label for="f-dead">報名截止日期</label>
           <input id="f-dead" type="date" required>
@@ -1895,12 +1897,11 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div class="f-row"><label for="f-status">狀態</label><select id="f-status">
             <option value="reg">報名中</option>
             <option value="apply">申請中</option>
-            <option value="private">包團</option>
             <option value="full">已滿團</option>
-            <option value="notFormed">未成團</option>
             <option value="waiting">等待出團</option>
-            <option value="collapsed">倒團</option>
-            <option value="done">已結束</option>
+            <option value="notFormed">人數不足</option>
+            <option value="weather">天氣不佳</option>
+            <option value="lottery">未中籤</option>
           </select></div>
           <div class="f-pair">
             <div class="f-row"><label for="f-apply-status">申請狀態</label><select id="f-apply-status">
@@ -1926,7 +1927,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div id="f-startpoints"></div>
           <div class="f-row"><label for="f-dep-notes">出發備註</label><input id="f-dep-notes" type="text" placeholder="例：集合地點備註"></div>
           <div class="f-row"><label for="f-rem-trip">出團備註（Word 出團表「提醒備註」）</label><textarea id="f-rem-trip" rows="2" placeholder="請填寫嚮導需要特別注意之事項，如需代繳的費用等"></textarea></div>
-          <div class="f-row"><label for="f-rem-member">成員備註（Word 出團表「提醒備註」）</label><textarea id="f-rem-member" rows="2" placeholder="請手動更新成員報名時的重點備註"></textarea></div>
+          <div class="f-row"><label for="f-rem-member">成員備註（Word 出團表「提醒備註」）</label><textarea id="f-rem-member" rows="2" placeholder="報名表的飲食禁忌、過敏、備註會自動帶入出團表；這裡填其他要補充的"></textarea></div>
         </details>
         <details class="f-section">
           <summary>住宿明細</summary>
@@ -2267,13 +2268,20 @@ const FILTERS=[{key:'all',label:'尚未出發'},{key:'soon',label:'即將截止'
 const STATUS_OPTS=[
   {key:'reg',label:'報名中',cls:'pill-open'},
   {key:'apply',label:'申請中',cls:'pill-apply'},
-  {key:'private',label:'包團',cls:'pill-private'},
   {key:'full',label:'已滿團',cls:'pill-capped'},
-  {key:'notFormed',label:'未成團',cls:'pill-full'},
   {key:'waiting',label:'等待出團',cls:'pill-waiting'},
-  {key:'collapsed',label:'倒團',cls:'pill-collapsed'},
-  {key:'done',label:'已結束',cls:'pill-done'},
+  {key:'notFormed',label:'人數不足',cls:'pill-full'},
+  {key:'weather',label:'天氣不佳',cls:'pill-collapsed'},
+  {key:'lottery',label:'未中籤',cls:'pill-collapsed'},
 ];
+// 取消出團（天氣不佳、未中籤；舊資料的「倒團」）：不排嚮導、不算進行程，要登記退費
+const GONE_ST=['weather','lottery','collapsed'];
+function tripGone(t){return GONE_ST.includes(t&&t.status)}
+function stLabel(k){return(STATUS_OPTS.find(x=>x.key===k)||{label:k==='collapsed'?'倒團':k}).label}
+// 包團：名稱後面是「（包團）」（舊資料：狀態 private）
+const PRIVATE_SUFFIX='（包團）';
+function tripPrivate(t){return!!t&&(t.private===true||t.status==='private'||/[（(]包團[)）]\s*$/.test(t.name||''))}
+function baseTripName(n){return String(n||'').replace(/\s*[（(]包團[)）]\s*$/,'')}
 
 const DEF_DEADLINE=[
   {id:'r1',months:0,days:7,names:['合歡群峰','戒茂斯上嘉明湖','高島縱走','加里山','水漾森林']},
@@ -2771,7 +2779,7 @@ function renderTimeReminders(){
     }else{
       if(daysUntil(t.date)>7)return[];
     }
-    return[{icon:'⚠️',text:`未達最低 ${mg} 人成團，處理未成團後續事項`,cls:'mktg-action-urgent',cat:'mingroup'}];
+    return[{icon:'⚠️',text:`未達最低 ${mg} 人成團，處理人數不足後續事項`,cls:'mktg-action-urgent',cat:'mingroup'}];
   }
   function buildSection(label,endDate,startDate){
     const cards=[];
@@ -2879,9 +2887,9 @@ function renderTaskReminders(){
       if(ai.state==='dated'){if(ai.days>=0)continue}
       else{if(daysUntil(t.date)>7)continue}
       const mg=getMinGroup(t);
-      mgCards.push({t,reasons:[{icon:'⚠️',text:`未達最低 ${mg} 人成團，處理未成團後續事項`,cls:'mktg-action-urgent'}],tripDays:daysUntil(t.date)});
+      mgCards.push({t,reasons:[{icon:'⚠️',text:`未達最低 ${mg} 人成團，處理人數不足後續事項`,cls:'mktg-action-urgent'}],tripDays:daysUntil(t.date)});
     }
-    if(mgCards.length)sections.push({title:'未成團處理',cards:mgCards});
+    if(mgCards.length)sections.push({title:'人數不足處理',cards:mgCards});
   }
 
   let html='';
@@ -3320,7 +3328,7 @@ function barSegHTML(seg,col){
 }
 
 // 日曆總覽：沿用嚮導排班日曆的版面；每團顯示狀態與嚮導，截止日可選擇顯示
-const CV_ST={reg:['var(--accent)','var(--accent-bg)'],apply:['var(--amber)','var(--amber-bg)'],private:['#2b6cb0','#e0f0ff'],full:['#276749','#c6f6d5'],notFormed:['var(--red)','var(--red-bg)'],waiting:['var(--purple)','var(--purple-bg)'],collapsed:['#777','#ececec'],done:['var(--text-muted)','var(--surface-alt)']};
+const CV_ST={reg:['var(--accent)','var(--accent-bg)'],apply:['var(--amber)','var(--amber-bg)'],private:['#2b6cb0','#e0f0ff'],full:['#276749','#c6f6d5'],notFormed:['var(--red)','var(--red-bg)'],waiting:['var(--purple)','var(--purple-bg)'],collapsed:['#777','#ececec'],weather:['#777','#ececec'],lottery:['#777','#ececec'],done:['var(--text-muted)','var(--surface-alt)']};
 let calShow=(()=>{try{return JSON.parse(localStorage.getItem('hk-cal-show'))||{}}catch{return{}}})();
 function calToggle(k){calShow[k]=!calShow[k];try{localStorage.setItem('hk-cal-show',JSON.stringify(calShow))}catch{}renderCal()}
 function renderCal(){
@@ -3362,7 +3370,7 @@ function renderCal(){
       const guide=(t.guide||'').trim();
       const cont=(g.s===0&&t.date<days[0]?' cl':'')+((t.dateEnd||t.date)>days[6]?' cr':'');
       const tip=`${t.name}｜${wishRange(t.date,t.dateEnd)}｜${so.label}｜${t.registered||0}/${t.capacity||0} 人${guide?'｜嚮導：'+guide:''}`;
-      html+=`<button class="gd-cal-bar cv-bar${past?' past':''}${so.key==='collapsed'?' gone':''}${cont}" style="--sc:${c};--sb:${bg};grid-column:${g.s+1}/${g.e+2};grid-row:${g.lane+2}" title="${escAttr(tip)}" onclick="showItemPopup(event,'trip','${t.id}')"><b>${esc(t.name)}</b><small><span class="cv-st">${so.label}</span>${guide?`<span class="cv-g">${esc(guide)}</span>`:''}</small></button>`});
+      html+=`<button class="gd-cal-bar cv-bar${past?' past':''}${GONE_ST.includes(so.key)?' gone':''}${cont}" style="--sc:${c};--sb:${bg};grid-column:${g.s+1}/${g.e+2};grid-row:${g.lane+2}" title="${escAttr(tip)}" onclick="showItemPopup(event,'trip','${t.id}')"><b>${esc(t.name)}</b><small><span class="cv-st">${so.label}</span>${guide?`<span class="cv-g">${esc(guide)}</span>`:''}</small></button>`});
     html+='</div>';
   }
   document.getElementById('cal-grid').innerHTML=html+'</div>';
@@ -4569,7 +4577,7 @@ function renderGuides(){
   if(!gdData){el.innerHTML='<div class="empty"><p>讀取中…</p></div>';return}
   const td=dateStr(today());
   const pend=gdData.claims.filter(c=>c.status==='pending').length;
-  const unstaffed=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date>=td&&daysUntil(t.date)<=60&&!tripHasGuideName(t)&&!gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')).length;
+  const unstaffed=trips.filter(t=>t.date&&!tripGone(t)&&tripNeedsGuide(t)&&t.date>=td&&daysUntil(t.date)<=60&&!tripHasGuideName(t)&&!gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')).length;
   const active=gdData.guides.filter(g=>g.active).length;
   const sub={shift:'把嚮導排進團務列表的活動，嚮導會在嚮導專區回覆',claims:'嚮導送出的代墊費用：待審核 → 已核准 → 已付款',roster:'嚮導資料、證照與到期提醒',guide:'嚮導資料、證照與到期提醒',new:'用嚮導的 Gmail 新增，嚮導用這個帳號登入嚮導專區'}[gdTab];
   el.innerHTML=`
@@ -4656,7 +4664,7 @@ function gdSetShiftView(v){gdShiftView=v;try{localStorage.setItem('hk-gd-sv',v)}
 function gdDayPick(d){
   if(!gdData)return;
   const am=gdAvailMap(),sm=gdShiftDays(),td=dateStr(today());
-  const dt=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date<=d&&(t.dateEnd||t.date)>=d).sort((a,b)=>a.date.localeCompare(b.date));
+  const dt=trips.filter(t=>t.date&&!tripGone(t)&&tripNeedsGuide(t)&&t.date<=d&&(t.dateEnd||t.date)>=d).sort((a,b)=>a.date.localeCompare(b.date));
   const act=gdData.guides.filter(g=>g.active&&!g.pending).sort((a,b)=>a.name.localeCompare(b.name));
   const live=t=>gdData.shifts.filter(s=>s.trip_id===t.id&&s.status!=='declined');
   const x=parseD(d),past=d<td;
@@ -4691,7 +4699,7 @@ function gdCalPick(id){gdSetShiftView('list');setTimeout(()=>{const el=document.
 function gdShiftHTML(){
   const R=gdMonthRange(),am=gdAvailMap(),sm=gdShiftDays(),td=dateStr(today());
   const active=gdData.guides.filter(g=>g.active&&!g.pending);
-  const mTrips=trips.filter(t=>t.date&&t.status!=='collapsed'&&tripNeedsGuide(t)&&t.date<=R.to&&(t.dateEnd||t.date)>=R.from).sort((a,b)=>a.date.localeCompare(b.date));
+  const mTrips=trips.filter(t=>t.date&&!tripGone(t)&&tripNeedsGuide(t)&&t.date<=R.to&&(t.dateEnd||t.date)>=R.from).sort((a,b)=>a.date.localeCompare(b.date));
   const byTrip={};gdData.shifts.forEach(s=>(byTrip[s.trip_id]=byTrip[s.trip_id]||[]).push(s));
   const inM=s=>mTrips.some(t=>t.id===s.trip_id);
   const unstaffed=mTrips.filter(t=>!tripHasGuideName(t)&&!(byTrip[t.id]||[]).some(s=>s.status!=='declined')&&(t.dateEnd||t.date)>=td).length;
@@ -4744,7 +4752,7 @@ function gdShiftHTML(){
     <tr class="gd-sum"><td>可出團人數</td>${days.map(d=>{const n=active.filter(g=>am[g.id+'|'+d]==='ok'&&!sm[g.id+'|'+d]).length;return`<td class="c">${n||''}</td>`}).join('')}</tr>
     </tbody></table></div>`:'<div class="qt-none">還沒有嚮導，請在左邊輸入 Gmail 新增</div>';
   return`<div class="qt-stats qt-stats4">
-      <div class="qt-stat"><div class="qt-stat-l">本月活動</div><div class="qt-stat-v">${mTrips.length}</div><div class="qt-stat-s">倒團不列入</div></div>
+      <div class="qt-stat"><div class="qt-stat-l">本月活動</div><div class="qt-stat-v">${mTrips.length}</div><div class="qt-stat-s">天氣不佳／未中籤不列入</div></div>
       <div class="qt-stat${unstaffed?' key':''}"><div class="qt-stat-l">還沒排嚮導</div><div class="qt-stat-v${unstaffed?' exp':''}">${unstaffed}</div><div class="qt-stat-s">未出發的活動</div></div>
       <div class="qt-stat"><div class="qt-stat-l">嚮導待確認</div><div class="qt-stat-v">${waiting}</div><div class="qt-stat-s">&nbsp;</div></div>
       <div class="qt-stat"><div class="qt-stat-l">回覆無法出團</div><div class="qt-stat-v${declined?' exp':''}">${declined}</div><div class="qt-stat-s">需要重新安排</div></div>
@@ -5356,10 +5364,47 @@ function tripsWrite(action,body,failMsg){
   return tripsApi(action,body).catch(e=>toast(failMsg+'：'+e.message)).finally(()=>{tripsPending--;tripsLastWrite=Date.now()})
 }
 const SupaStore={
-  add(t){trips.push(t);render();tripsWrite('trips:insert',{id:t.id,data:t},'儲存失敗')},
-  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;Object.assign(t,f);render();tripsWrite('trips:update',{id,data:t},'儲存失敗')},
-  del(id){trips=trips.filter(x=>x.id!==id);render();tripsWrite('trips:delete',{id},'刪除失敗')}
+  add(t){undoPush('新增',t,null);trips.push(t);render();tripsWrite('trips:insert',{id:t.id,data:t},'儲存失敗')},
+  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;undoPush('修改',t,JSON.parse(JSON.stringify(t)));Object.assign(t,f);render();tripsWrite('trips:update',{id,data:t},'儲存失敗')},
+  del(id){const t=trips.find(x=>x.id===id);if(t)undoPush('刪除',t,JSON.parse(JSON.stringify(t)));trips=trips.filter(x=>x.id!==id);render();tripsWrite('trips:delete',{id},'刪除失敗')}
 };
+// ── 復原（上一步）：團務列表的新增／修改／刪除，最多記 30 步（重新整理頁面就清空）──
+// 寫回報名表的動作（延期、待處理、取消）已經改了試算表，不能用這裡復原
+const undoStack=[];
+function undoPush(kind,t,before){
+  undoStack.push({kind,id:t.id,label:`${kind}「${t.name}」${t.date?' '+fmtShort(t.date):''}`,before});
+  if(undoStack.length>30)undoStack.shift();
+  undoBtnUpdate();
+}
+function undoBtnUpdate(){
+  const b=document.getElementById('undo-btn');if(!b)return;
+  const u=undoStack[undoStack.length-1];
+  b.disabled=!u;b.title=u?`復原：${u.label}（Ctrl+Z）`:'沒有可以復原的動作';
+}
+async function undoLast(){
+  const u=undoStack.pop();undoBtnUpdate();if(!u)return;
+  if(!confirm(`復原上一步：${u.label}？`)){undoStack.push(u);undoBtnUpdate();return}
+  if(store!==SupaStore){toast('離線模式不能復原');return}
+  if(u.kind==='新增'){
+    trips=trips.filter(x=>x.id!==u.id);render();tripsWrite('trips:delete',{id:u.id},'復原失敗');
+  }else if(u.kind==='修改'){
+    const i=trips.findIndex(x=>x.id===u.id);
+    if(i<0){toast('這筆活動已經被刪除，無法復原修改');return}
+    trips[i]=u.before;render();tripsWrite('trips:update',{id:u.id,data:u.before},'復原失敗');
+  }else{
+    if(!trips.some(x=>x.id===u.id))trips.push(u.before);
+    render();tripsWrite('trips:insert',{id:u.id,data:u.before},'復原失敗');
+  }
+  if(editId===u.id&&document.getElementById('ov-trip').classList.contains('show'))hideOv('ov-trip');
+  toast('已復原：'+u.label);
+}
+document.addEventListener('keydown',e=>{
+  if(!(e.ctrlKey||e.metaKey)||e.shiftKey||e.key.toLowerCase()!=='z')return;
+  const a=document.activeElement;
+  if(a&&(a.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)))return;   // 打字中的復原交給瀏覽器
+  if(viewMode!=='list'||!undoStack.length)return;
+  e.preventDefault();undoLast();
+});
 
 async function loadTrips(quiet){
   if(!sb)return;
@@ -5460,7 +5505,7 @@ function dashCard(lb,v,s,hl){return`<div class="qt-stat${hl?' key':''}"><div cla
 function dashSkCards(){return`<div class="qt-stats">${Array.from({length:5},()=>`<div class="qt-stat">${dashSk(14)}${dashSk(30)}${dashSk(12)}</div>`).join('')}</div>`}
 function dashGo(id){const e=document.getElementById(id);if(e)e.scrollIntoView({behavior:'smooth',block:'start'})}
 function dashBar(p){const c=p>=100?'var(--red)':p>=75?'var(--amber)':'var(--accent)';return`<i style="background:linear-gradient(90deg,${c} ${Math.min(100,Math.max(0,p))}%,var(--surface-alt) 0)"></i>`}
-const DASH_PILL={'報名中':'pill-open','已成團':'pill-waiting','包團':'pill-private','申請中':'pill-apply','已滿團':'pill-capped','未成團':'pill-full','已出團':'pill-done','倒團':'pill-collapsed'};
+const DASH_PILL={'報名中':'pill-open','已成團':'pill-waiting','等待出團':'pill-waiting','包團':'pill-private','申請中':'pill-apply','已滿團':'pill-capped','未成團':'pill-full','人數不足':'pill-full','已出團':'pill-done','倒團':'pill-collapsed','天氣不佳':'pill-collapsed','未中籤':'pill-collapsed'};
 function dashPill(s){return`<span class="pill ${DASH_PILL[s]||'pill-done'}">${esc(s||'')}</span>`}
 
 function renderDash(){
@@ -5558,7 +5603,7 @@ function renderDash(){
   if(kpiS.state==='loading')l4=dashSkCards();
   else if(!k)l4=`<div class="qt-card">${DASH_ERR}</div>`;
   else l4=`<div class="qt-stats">
-    ${dashCard('已出團',`${dashInt(k.done_trips)}<small>團</small>`,`帶 ${dashInt(k.done_people)} 人次上山；未成團 ${dashInt(k.not_formed_trips)} 團`)}
+    ${dashCard('已出團',`${dashInt(k.done_trips)}<small>團</small>`,`帶 ${dashInt(k.done_people)} 人次上山；人數不足 ${dashInt(k.not_formed_trips)} 團`)}
     ${dashCard('團費收入',dashNT(k.fee_total),`共 ${dashInt(k.fee_trips)} 團；成本 ${dashNT(k.cost_total)}`,true)}
     ${dashCard('團費毛利',dashNT(k.margin_total),`毛利率 ${dashPct(k.margin_pct)}`)}
     ${dashCard('裝備租借',dashNT(k.equip_total),'所有場次裝備租借金額')}
@@ -5590,9 +5635,9 @@ function renderDash(){
         <dl><dt>報名中</dt><dd>算進未來場次、填滿率</dd>
           <dt>已成團</dt><dd>算進未來場次、填滿率、「已成團待出發」</dd>
           <dt>包團、申請中、已滿團</dt><dd>同「已成團」</dd>
-          <dt>未成團</dt><dd>只算進「未成團」數</dd>
+          <dt>人數不足</dt><dd>只算進「人數不足」數</dd>
           <dt>已出團</dt><dd>算進已出團團數與人次</dd>
-          <dt>倒團</dt><dd>不算進近期行程、填滿率與每月圖</dd></dl>
+          <dt>天氣不佳／未中籤</dt><dd>不算進近期行程、填滿率與每月圖</dd></dl>
         <h5>警示規則（依優先順序，同類依出發日排序）</h5>
         <ol><li><b>截止前衝刺</b>：報名中、7 天內截止，而且報名人數還不到名額一半。</li>
           <li><b>入山申請未完成</b>：已成團（含包團、申請中、已滿團）、30 天內出發，入山／入園還沒申請。</li>
@@ -5658,8 +5703,8 @@ function enterApp(){
 function logout(){try{localStorage.removeItem('hk-auth');localStorage.removeItem('hk-admin-pw');localStorage.removeItem('hk-dash-pw')}catch{}location.reload()}
 
 // ── Render ──
-// 已結束：狀態是已結束／倒團／未成團，或回程日已過（不用手動改狀態，過了就自動歸到「已結束」）
-function tripEnded(t){return t.status==='done'||t.status==='collapsed'||t.status==='notFormed'||daysUntil(t.dateEnd||t.date)<0}
+// 已結束分頁：天氣不佳／未中籤／人數不足，或回程日已過（不用手動改狀態，過了就自動歸到「已結束」）
+function tripEnded(t){return t.status==='done'||tripGone(t)||t.status==='notFormed'||daysUntil(t.dateEnd||t.date)<0}
 // 分頁（尚未出發／即將截止／即將額滿／已結束）
 function tlTab(list,f){
   const ended=tripEnded;
@@ -6049,7 +6094,7 @@ function removeStartPointGroup(idx){
   existing.splice(idx,1);
   renderStartPoints({startPoints:existing});
 }
-// ── 參加者名單：轉團／待轉團／取消（報名表來的人會寫回報名回覆試算表＝雙向同步）──
+// ── 參加者名單：延期／待處理／取消（報名表來的人會寫回報名回覆試算表＝雙向同步）──
 const WB_API=SB_URL+'/functions/v1/sheet-writeback';
 let plRows=[],plPending=[],plOps=[];
 async function wbApi(action,body={}){
@@ -6068,7 +6113,7 @@ function sheetDate(t){
   if(e)s+='-'+(e[0]!==y?`${e[0]}/${e[1]}/${e[2]}`:e[1]!==m?`${e[1]}/${e[2]}`:`${e[2]}`);
   return s;
 }
-const OP_LABEL={transfer:'轉團',pending:'待轉團',cancel:'取消'};
+const OP_LABEL={transfer:'延期',pending:'待處理',cancel:'取消'};
 function opBadge(name){
   const o=plOps.filter(x=>x.name===name).pop();if(!o)return'';
   const what=OP_LABEL[o.op]+(o.value?` ${o.value}`:'');
@@ -6092,16 +6137,16 @@ function renderParticipantList(t){
   let h='';
   if(!plRows.length)h+='<div style="font-size:12px;color:var(--text-muted);margin-top:4px">尚無參加者（由報名表自動同步）</div>';
   else h+=`<div style="margin-top:6px"><label style="font-size:13px;font-weight:600;color:var(--text)">參加者名單（${plRows.length} 人，自動同步）</label>`
-    +(synced?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">報名表來的人按「轉團／待轉團／取消」會直接改報名回覆試算表（出團日期、刪除線）</div>`
-      :`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">下次從報名表同步後，這裡就會出現「待轉團」按鈕，轉團／取消也會直接改報名回覆試算表</div>`)
+    +(synced?`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">報名表來的人按「延期／待處理／取消」會直接改報名回覆試算表（出團日期、刪除線）。轉到別的活動請直接在試算表改出團日期</div>`
+      :`<div style="font-size:11px;color:var(--text-muted);margin-top:2px">下次從報名表同步後，這裡就會出現「待處理」按鈕，延期／取消也會直接改報名回覆試算表</div>`)
     +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
-    +plRows.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span>${p.m||!synced?'':'<span style="color:var(--text-muted);margin-left:6px" title="報名回覆試算表裡沒有這個人（例如後台手動加的），轉團／取消只改團務列表">（手動加的，只改團務列表）</span>'}${opBadge(p.name)}</span>`
-      +btn('transferParticipant',i,'轉團')+(p.m?btn('pendingParticipant',i,'待轉團'):'')+btn('cancelParticipant',i,p.m?'取消／退費':'取消',1))).join('')
+    +plRows.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">${esc(p.place)}</span>${p.m||!synced?'':'<span style="color:var(--text-muted);margin-left:6px" title="報名回覆試算表裡沒有這個人（例如後台手動加的），延期／取消只改團務列表">（手動加的，只改團務列表）</span>'}${opBadge(p.name)}</span>`
+      +btn('transferParticipant',i,'延期')+(p.m?btn('pendingParticipant',i,'待處理'):'')+btn('cancelParticipant',i,p.m?'取消／退費':'取消',1))).join('')
     +`</div></div>`;
-  if(plPending.length)h+=`<div style="margin-top:10px"><label style="font-size:13px;font-weight:600;color:var(--text)">待轉團（${plPending.length} 人，不算人數）</label>`
+  if(plPending.length)h+=`<div style="margin-top:10px"><label style="font-size:13px;font-weight:600;color:var(--text)">待處理（${plPending.length} 人，不算人數）</label>`
     +`<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px">`
     +plPending.map((p,i)=>row(`<span style="flex:1;min-width:140px"><b>${esc(p.name)}</b><span style="color:var(--text-muted);margin-left:6px">出團日期 ${esc(p.mark)}・原報名 ${esc(p.from)}</span>${opBadge(p.name)}</span>`
-      +btn('transferPendingPerson',i,'轉團')+btn('cancelPendingPerson',i,'取消／退費',1))).join('')
+      +btn('transferPendingPerson',i,'延期')+btn('cancelPendingPerson',i,'取消／退費',1))).join('')
     +`</div></div>`;
   el.innerHTML=h;
   if(cur&&(members.length||plPending.length))loadWbOps(cur.id,t);
@@ -6130,9 +6175,9 @@ async function wbSend(person,op,value,label){
 function pickTarget(t,name,includeSelf){
   const today=new Date(Date.now()+8*3600000).toISOString().slice(0,10);
   const list=trips.filter(x=>x.name===t.name&&(includeSelf||x.id!==t.id)&&(x.dateEnd||x.date)>=today).sort((a,b)=>a.date.localeCompare(b.date));
-  if(!list.length){alert('沒有同名稱、尚未出發的梯次可以轉入');return null}
+  if(!list.length){alert('沒有同名稱、尚未出發的梯次可以延期過去');return null}
   const options=list.map((s,i)=>`${i+1}. ${fmtRange(s.date,s.dateEnd)}（${s.registered||0}/${s.capacity}人）`).join('\n');
-  const choice=prompt(`將「${name}」轉到哪一個梯次？\n\n${options}`,'1');
+  const choice=prompt(`將「${name}」延期到哪一個梯次？\n\n${options}`,'1');
   if(!choice)return null;
   const idx=parseInt(choice)-1;
   return list[idx]||null;
@@ -6145,8 +6190,8 @@ function transferParticipant(i){
   const target=pickTarget(t,p.name,false);if(!target)return;
   if(p.m){
     const v=sheetDate(target);
-    if(!confirm(`把「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會改成 ${v}。`+RELOAD_NOTE))return;
-    wbSend(p.m,'transfer',v,`${p.name} 轉到 ${v}`);return;
+    if(!confirm(`把「${p.name}」延期到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會改成 ${v}。`+RELOAD_NOTE))return;
+    wbSend(p.m,'transfer',v,`${p.name} 延期到 ${v}`);return;
   }
   // 不在報名表的人：只改後台
   const sp=collectStartPoints();
@@ -6156,17 +6201,17 @@ function transferParticipant(i){
   if(tsp.length){tsp[0].names.push(p.name);tsp[0].count=tsp[0].names.length}else{tsp.push({place:'待確認',count:1,names:[p.name]})}
   store.upd(target.id,{startPoints:tsp,registered:(target.registered||0)+1});
   renderParticipantList({startPoints:sp});
-  toast(`已將「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}`);
+  toast(`已將「${p.name}」延期到 ${fmtRange(target.date,target.dateEnd)}`);
 }
 function defaultPendingYear(){const d=new Date(Date.now()+8*3600000);return d.getUTCFullYear()+(d.getUTCMonth()>=9?1:0)}
 function pendingParticipant(i){
   const p=plRows[i];if(!p||!p.m)return;
-  let v=prompt(`「${p.name}」確定要轉團、還沒決定哪一梯？\n報名表的出團日期會寫成下面的內容（年份加問號）：`,`${defaultPendingYear()}?`);
+  let v=prompt(`「${p.name}」改成待處理（要延期、還沒決定哪一梯）？\n報名表的出團日期會寫成下面的內容（年份加問號）：`,`${defaultPendingYear()}?`);
   if(v==null)return;
   v=v.trim().replace('？','?');
   if(!/^\d{4}\?$/.test(v)){alert('請填年份加問號，例：2027?');return}
-  if(!confirm(`把「${p.name}」改成待轉團（出團日期 ${v}）？這梯人數會少 1。`+RELOAD_NOTE))return;
-  wbSend(p.m,'pending',v,`${p.name} 待轉團 ${v}`);
+  if(!confirm(`把「${p.name}」改成待處理（出團日期 ${v}）？這梯人數會少 1。`+RELOAD_NOTE))return;
+  wbSend(p.m,'pending',v,`${p.name} 待處理 ${v}`);
 }
 function cancelParticipant(i){
   if(!editId)return;
@@ -6186,13 +6231,27 @@ function transferPendingPerson(i){
   const t=trips.find(x=>x.id===editId);const p=plPending[i];if(!t||!p)return;
   const target=pickTarget(t,p.name,true);if(!target)return;
   const v=sheetDate(target);
-  if(!confirm(`把「${p.name}」轉到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會從 ${p.mark} 改成 ${v}。`+RELOAD_NOTE))return;
-  wbSend(p,'transfer',v,`${p.name} 轉到 ${v}`);
+  if(!confirm(`把「${p.name}」延期到 ${fmtRange(target.date,target.dateEnd)}？\n報名表的出團日期會從 ${p.mark} 改成 ${v}。`+RELOAD_NOTE))return;
+  wbSend(p,'transfer',v,`${p.name} 延期到 ${v}`);
 }
 function cancelPendingPerson(i){
   const p=plPending[i];if(!p)return;
   if(!confirm(`確定「${p.name}」取消／退費？\n報名表那一列會加上刪除線。`+RELOAD_NOTE))return;
   wbSend(p,'cancel',null,`${p.name} 取消`);
+}
+// 出團表「成員備註」：報名表的葷素以外飲食、不能吃、過敏、備註（每人一行），再接手動填的成員備註
+function memberRemindText(t){
+  const by=new Map();
+  const add=(name,txt)=>{if(!name||!txt)return;if(!by.has(name))by.set(name,[]);by.get(name).push(txt)};
+  for(const n of ((t.diet||{}).notes||[])){
+    if(n.diet)add(n.name,n.diet);
+    if(n.avoid)add(n.name,'不吃：'+n.avoid);
+    if(n.allergy)add(n.name,'過敏：'+n.allergy);
+  }
+  for(const m of (t.memberNotes||[]))add(m.name,'備註：'+m.note);
+  const lines=[...by.entries()].map(([n,a])=>`${n}：${a.join('；')}`);
+  if((t.remindMember||'').trim())lines.push(t.remindMember.trim());
+  return lines.join('\n');
 }
 function dietSummaryH(t){
   const d=t.diet;if(!d)return'';
@@ -6436,7 +6495,7 @@ async function mkGenerate(){
 let mkDocBlob=null,mkAllText='',mkFileBase='';
 async function mkExportAll(){
   const td=dateStr(today());
-  const list=trips.filter(t=>!['done','collapsed','notFormed','private'].includes(t.status)&&t.date>=td&&(!t.deadline||t.deadline>=td));
+  const list=trips.filter(t=>!['done','notFormed'].includes(t.status)&&!tripGone(t)&&!tripPrivate(t)&&t.date>=td&&(!t.deadline||t.deadline>=td));
   if(!list.length){toast('目前沒有報名中的行程');return}
   mkOpen();
   const r=await mkBuild(list,0,.85);
@@ -6490,6 +6549,7 @@ async function openEdit(id){
   document.getElementById('f-name').value=t.name;document.getElementById('f-date').value=t.date;
   document.getElementById('f-date-end').value=t.dateEnd||t.date;
   document.getElementById('f-transport').checked=!!t.transport;
+  document.getElementById('f-private').checked=tripPrivate(t);document.getElementById('f-name').value=baseTripName(t.name);
   document.getElementById('f-dead').value=t.deadline;document.getElementById('f-reg').value=t.registered;
   document.getElementById('f-cap').value=t.capacity;document.getElementById('f-notes').innerHTML=t.notesHtml||escNl(t.notes||'');
   document.getElementById('f-lodge-notes').value=t.lodgeNotes||'';document.getElementById('f-meal-notes').value=t.mealNotes||'';
@@ -6521,6 +6581,9 @@ function saveTrip(e){
   e.preventDefault();
   const _notesEl=document.getElementById('f-notes');const _notesHtml=_notesEl.innerHTML.trim();const _notesTxt=_notesEl.textContent.trim();
   const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,transport:document.getElementById('f-transport').checked,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value};
+  // 包團：名稱後面加「（包團）」，並記在 private（同步程式用來分辨）
+  data.private=document.getElementById('f-private').checked;
+  data.name=baseTripName(data.name)+(data.private?PRIVATE_SUFFIX:'');
   data.fullAlert=document.getElementById('f-full-alert').checked;
   if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
   data.startPoints=collectStartPoints();
@@ -6816,7 +6879,7 @@ const FIN_PAGE_SIZE=10;
 let finMonth=null,finTab='all',finStatus='',finSearch='',finSort='date',finPage=1,finOpen=new Set(),_finDirty=false;
 let _finBarChart=null,_finDonutChart=null;
 function finMonthKey(t){return(t.date||'').slice(0,7)}
-function finEnded(t){return t.status==='done'||t.status==='collapsed'||daysUntil(t.dateEnd||t.date)<0}
+function finEnded(t){return t.status==='done'||tripGone(t)||daysUntil(t.dateEnd||t.date)<0}
 function finAll(){return trips.filter(t=>t.date)}
 // 依左側月份＋上方分頁＋狀態篩選出的團（不含搜尋，統計卡和圖表用）
 function finScope(ignoreMonth){
@@ -7044,7 +7107,7 @@ function finCxHTML(d){
       <button class="qt-btn sm fin-cx-bulk-btn" onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">${QI.plus}整團取消・一次加入報名者</button>
       <div class="fin-cx-bulk" hidden>
         <div>原因 <select class="qt-select sm" id="fin-bulk-r-${t.id}">${FIN_CX_REASONS.slice(0,3).map(r=>`<option value="${r.k}">${r.label}</option>`).join('')}</select></div>
-        <label class="fin-mix-main"><input type="checkbox" id="fin-bulk-s-${t.id}" ${t.status==='collapsed'?'':'checked'}>同時把狀態改成「倒團」</label>
+        <label class="fin-mix-main"><input type="checkbox" id="fin-bulk-s-${t.id}" ${tripGone(t)?'':'checked'}>同時把狀態改成「未中籤」或「天氣不佳」（依原因）</label>
         <div class="qt-hint" style="margin:0">${names.length?`會加入 ${names.length} 位報名者（${esc(names.slice(0,6).join('、'))}${names.length>6?'…':''}），預設都是退費，要轉團的再一個個改。`:`報名名單沒有名字，會加入 ${Math.max(0,d.reg-list.length)} 筆空白，再填姓名。`}</div>
         <button class="qt-btn sm pri" onclick="finCxBulk('${t.id}')">加入</button>
       </div>
@@ -7070,7 +7133,7 @@ async function finCxBulk(id){
   if(!finCxNames(t).length)names=Array.from({length:Math.max(0,(t.registered||0)-list.length)},()=>'');
   if(!names.length){toast('報名者都已經在名單上了');return}
   names.forEach(n=>list.push(finCxNew(t,n,reason)));
-  if(setSt&&t.status!=='collapsed'){t.status='collapsed';finPersist(t);renderFinance()}
+  if(setSt&&!tripGone(t)){t.status=reason==='lottery'?'lottery':'weather';finPersist(t);renderFinance()}
   else{finPersist(t);finRefreshTrip(id)}
   toast(`已加入 ${names.length} 位，預設退費`);
 }
@@ -7093,13 +7156,13 @@ async function finCxDel(id,eid){
   if(e&&(e.name||e.paid)&&!confirm(`刪除「${e.name||'未填姓名'}」的${e.action==='transfer'?'轉團':'退費'}紀錄？`))return;
   t.fin.refunds=t.fin.refunds.filter(x=>x.id!==eid);finPersist(t);finRefreshTrip(id);
 }
-// ── 倒團退費提醒：團務列表提醒、確認退費、跳到收支總覽 ──
+// ── 取消出團（天氣不佳／未中籤）退費提醒：團務列表提醒、確認退費、跳到收支總覽 ──
 // 回傳 null＝不用提醒；todo＝倒團但還沒登記任何退費；pending＝有人還沒退／轉；done＝全部完成
 function finRefundState(t){
-  const list=finCxList(t),col=t.status==='collapsed';
+  const list=finCxList(t),col=tripGone(t);
   if(!list.length){
     if(!col||!((t.registered||0)>0||finCxNames(t).length))return null;
-    return{k:'todo',text:'倒團：還沒登記退費',short:'待退費'};
+    return{k:'todo',text:stLabel(t.status)+'：還沒登記退費',short:'待退費'};
   }
   const done=list.filter(e=>e.done).length,left=list.length-done;
   if(left)return{k:'pending',done,need:list.length,text:`退費／轉團還有 ${left} 人未完成（${done}/${list.length}）`,short:`待退費 ${left} 人`};
@@ -7118,18 +7181,18 @@ function finGoTrip(id){
   setView('finance');
   setTimeout(()=>{
     const row=document.querySelector(`tr[data-fid="${id}"]`);if(!row)return;
-    const target=(t.status==='collapsed'&&document.querySelector(`tr[data-fdet="${id}"] .fin-cx-box`))||row;
+    const target=(tripGone(t)&&document.querySelector(`tr[data-fdet="${id}"] .fin-cx-box`))||row;
     const y=target.getBoundingClientRect().top+window.scrollY-80;
     window.scrollTo({top:Math.max(0,y),behavior:'smooth'});
     row.classList.add('flash');setTimeout(()=>row.classList.remove('flash'),1800);
   },60);
 }
-// 狀態剛改成倒團時，問要不要去登記退費
+// 狀態剛改成天氣不佳／未中籤時，問要不要去登記退費
 function finCollapsedPrompt(id,prev){
   setTimeout(()=>{
-    const t=trips.find(x=>x.id===id);if(!t||t.status!=='collapsed'||prev==='collapsed')return;
+    const t=trips.find(x=>x.id===id);if(!t||!tripGone(t)||GONE_ST.includes(prev))return;
     const s=finRefundState(t);if(!s||s.k==='done')return;
-    if(confirm(`「${t.name}」已改成倒團。\n要現在到收支總覽登記退費嗎？`))finGoTrip(id);
+    if(confirm(`「${t.name}」已改成「${stLabel(t.status)}」。\n要現在到收支總覽登記退費嗎？`))finGoTrip(id);
   },300);
 }
 async function finCxDoneAll(id,on){
@@ -7174,7 +7237,7 @@ function finDetailHTML(d){
     return`<div class="fin-li"><span class="fin-li-l">${x.label}${x.ro?finSyncTag:''}</span><span class="fin-li-v">${val}${x.hint?`<span class="qt-sub">${x.hint}</span>`:''}</span></div>`;
   }).join('');
   return`<div class="fin-det-grid">
-    ${t.status==='collapsed'?`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`:''}
+    ${tripGone(t)?`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`:''}
     <div class="fin-det-box">
       <div class="fin-det-h"><b>支出</b><span class="fin-det-tot exp">${finMoney(d.expense)}</span></div>
       ${expRows}
@@ -7194,7 +7257,7 @@ function finDetailHTML(d){
         <div class="qt-sum-row"><span>損益</span><b class="${d.profit<0?'exp':'inc'}">${finMoney(d.profit,true)}</b></div>
       </div>
     </div>
-    ${t.status==='collapsed'?'':`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`}
+    ${tripGone(t)?'':`<div class="fin-det-box fin-det-wide fin-cx-box">${finCxHTML(d)}</div>`}
     <div class="fin-det-box fin-det-wide">${finCompareHTML(d)}</div>
     <div class="fin-det-wide fin-det-acts"><button class="qt-btn sm" onclick="openEdit('${t.id}')">${FIN_I.edit}編輯團務（團費、住宿、裝備、代揹…）</button></div>
   </div>`;
@@ -7462,7 +7525,7 @@ async function exportCheckedToWord(){
     const remCell=(text)=>new TableCell({children:String(text).split('\n').map(line=>new Paragraph({children:[new TextRun({text:line,size:20,font:'Microsoft JhengHei'})]})),borders:bAll});
     children.push(new Table({rows:[
       new TableRow({children:[hdrCell('出團備註'),remCell(t.remindTrip||'請填寫嚮導需要特別注意之事項，如需代繳的費用等')]}),
-      new TableRow({children:[hdrCell('成員備註'),remCell(t.remindMember||'請手動更新成員報名時的重點備註')]}),
+      new TableRow({children:[hdrCell('成員備註'),remCell(memberRemindText(t)||'請手動更新成員報名時的重點備註')]}),
     ],columnWidths:[1800,7200],width:{size:100,type:WidthType.PERCENTAGE}}));
     const sps=t.startPoints||[];
     if(sps.length){

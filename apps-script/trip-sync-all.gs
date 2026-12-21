@@ -68,6 +68,7 @@ const COLUMNS = {
   avoid:   ['不能吃'],
   allergy: ['過敏'],
   start:   ['行程費用', '出發地點', '上車地點'],
+  note:    ['備註'],   // 成員備註（出團表 Word 會帶入）
 };
 
 // 身分證／護照號碼欄：只用來判斷同一個人，不會送出原始內容
@@ -238,11 +239,12 @@ function syncForms(dryRun) {
         const gone = it.getChoices().length - keep.length;
         if (!gone) return;
         const names = it.getChoices().filter(function (c) { return removeSet[c.getValue()]; }).map(function (c) {
-          const o = removeSet[c.getValue()]; return c.getValue() + '（截止 ' + (o.deadline || '—') + '）';
+          const o = removeSet[c.getValue()];
+          return c.getValue() + (o.lottery ? '（抽籤日 ' + o.lottery + ' 已過）' : '（活動日到了）');
         });
         if (!keep.length) { Logger.log('【' + f.getName() + '】「' + it.getTitle() + '」的日期全部截止了，表單至少要留一個選項，先不移除，請手動處理'); return; }
         if (!dryRun) it.setChoices(keep);
-        Logger.log('【' + f.getName() + '】' + (dryRun ? '會移除' : '已移除') + '報名截止的日期：' + names.join('、'));
+        Logger.log('【' + f.getName() + '】' + (dryRun ? '會移除' : '已移除') + '下架的日期：' + names.join('、'));
       });
     } catch (e) {
       Logger.log('【' + f.getName() + '】表單讀取失敗：' + e);

@@ -248,7 +248,7 @@ async function weeklyRemind() {
 
 // 徵嚮導中的團：團務列表按了「找嚮導」、還沒排到嚮導、還沒出發
 function isRecruiting(t: any, today: string) {
-  return t.needGuide === true && !String(t.guide || "").trim() && !!t.date && t.date >= today && !["collapsed", "done"].includes(t.status);
+  return t.needGuide === true && !String(t.guide || "").trim() && !!t.date && t.date >= today && !["collapsed", "weather", "lottery", "done"].includes(t.status);
 }
 function tripDays(t: Trip) {
   const out: string[] = [];
@@ -354,7 +354,7 @@ async function me(b: Record<string, any>) {
   // 報帳可選的團：自己有排班的 ＋ 前後一段時間內的活動（倒團除外）
   const lo = addDays(today, -120), hi = addDays(today, 30);
   const pick = new Map<string, Trip>();
-  for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && t.status !== "collapsed") pick.set(t.id, t);
+  for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && !["collapsed", "weather", "lottery"].includes(t.status)) pick.set(t.id, t);
   for (const id of myTripIds) { const t = tripMap.get(id); if (t) pick.set(id, t); }
   const tripsOut = g.pending ? [] : [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
 
