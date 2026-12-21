@@ -7779,17 +7779,12 @@ async function exportCheckedToWord(){
       children.push(new Table({rows:mRows,width:{size:100,type:WidthType.PERCENTAGE}}));
     }
     const charterDrivers2=(cd2.drivers||[]);const charterOldC=(cd2.contacts||[]).filter(Boolean);
-    if(t.charterCost||cd2.qty||charterDrivers2.length||charterOldC.length){
+    if(charterDrivers2.length||charterOldC.length){
       children.push(new Paragraph({children:[new TextRun({text:'訂包車',bold:true,size:22,font:'Microsoft JhengHei'})],spacing:{before:200,after:60}}));
       if(charterDrivers2.length){
         const drvRows=[new TableRow({children:[hdrCell('姓名'),hdrCell('電話'),hdrCell('車型'),hdrCell('車號')]})];
         charterDrivers2.forEach(d=>drvRows.push(new TableRow({children:[txtCell(d.name||''),txtCell(d.phone||''),txtCell(d.vehicle||''),txtCell(d.plate||'')]})));
         children.push(new Table({rows:drvRows,width:{size:100,type:WidthType.PERCENTAGE}}));
-      }
-      if(t.charterCost||cd2.qty){
-        const cRows=[new TableRow({children:[hdrCell('費用'),hdrCell('數量')]})];
-        cRows.push(new TableRow({children:[txtCell(t.charterCost?'$'+t.charterCost.toLocaleString():''),txtCell(cd2.qty||'')]}));
-        children.push(new Table({rows:cRows,width:{size:100,type:WidthType.PERCENTAGE}}));
       }
       if(!charterDrivers2.length&&charterOldC.length){
         children.push(new Paragraph({children:[new TextRun({text:'聯繫窗口：'+charterOldC.join('、'),size:20,font:'Microsoft JhengHei'})],spacing:{before:60}}));
