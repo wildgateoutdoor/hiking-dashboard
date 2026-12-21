@@ -5536,14 +5536,15 @@ function tripsWrite(action,body,failMsg){
 }
 const SupaStore={
   add(t){undoPush('新增',t,null);trips.push(t);render();tripsWrite('trips:insert',{id:t.id,data:t},'儲存失敗')},
-  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;undoPush('修改',t,JSON.parse(JSON.stringify(t)));Object.assign(t,f);render();tripsWrite('trips:update',{id,data:t},'儲存失敗')},
+  upd(id,f){const t=trips.find(x=>x.id===id);if(!t)return;undoPush('修改',t,JSON.parse(JSON.stringify(t)),Object.keys(f));Object.assign(t,f);render();tripsWrite('trips:update',{id,data:t},'儲存失敗')},
   del(id){const t=trips.find(x=>x.id===id);if(t)undoPush('刪除',t,JSON.parse(JSON.stringify(t)));trips=trips.filter(x=>x.id!==id);render();tripsWrite('trips:delete',{id},'刪除失敗')}
 };
 // ── 復原（上一步）：團務列表的新增／修改／刪除，最多記 30 步（重新整理頁面就清空）──
 // 寫回報名表的動作（延期、待處理、取消）已經改了試算表，不能用這裡復原
 const undoStack=[];
-function undoPush(kind,t,before){
-  undoStack.push({kind,id:t.id,label:`${kind}「${t.name}」${t.date?' '+fmtShort(t.date):''}`,before});
+// keys：這次修改動到的欄位；復原時只改回這些欄位，之後在收支總覽、排班等地方另外存的資料不會被蓋掉
+function undoPush(kind,t,before,keys){
+  undoStack.push({kind,id:t.id,label:`${kind}「${t.name}」${t.date?' '+fmtShort(t.date):''}`,before,keys});
   if(undoStack.length>30)undoStack.shift();
   undoBtnUpdate();
 }
@@ -5561,7 +5562,9 @@ async function undoLast(){
   }else if(u.kind==='修改'){
     const i=trips.findIndex(x=>x.id===u.id);
     if(i<0){toast('這筆活動已經被刪除，無法復原修改');return}
-    trips[i]=u.before;render();tripsWrite('trips:update',{id:u.id,data:u.before},'復原失敗');
+    if(u.keys){const t=trips[i];u.keys.forEach(k=>{if(k in u.before)t[k]=u.before[k];else delete t[k]})}
+    else trips[i]=u.before;
+    render();tripsWrite('trips:update',{id:u.id,data:trips[i]},'復原失敗');
   }else{
     if(!trips.some(x=>x.id===u.id))trips.push(u.before);
     render();tripsWrite('trips:insert',{id:u.id,data:u.before},'復原失敗');
