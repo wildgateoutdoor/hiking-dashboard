@@ -62,7 +62,9 @@ for (const f of forms) {
       start = cand > r.start ? `${y - 1}-${pad(+tx[1])}-${pad(+tx[2])}` : cand;
     }
     const name = resolveRoute(names, prefix, titleRoute(f.title)) || prefix || titleRoute(f.title);
-    const routeTrips = trips.filter((t: any) => String(t.name).trim() === name && t.status !== "private");
+    // 包團（名稱有「（包團）」、private: true，或舊資料狀態 private）不算
+    const isPriv = (t: any) => t.private === true || t.status === "private" || /[（(]包團[)）]\s*$/.test(String(t.name));
+    const routeTrips = trips.filter((t: any) => String(t.name).trim() === name && !isPriv(t));
     const hit = findTrip(routeTrips, r.start, r.end) || findTrip(routeTrips, start, r.end);
     if (hit) continue;
     if (r.end < today) continue;   // 已經過去的選項不補

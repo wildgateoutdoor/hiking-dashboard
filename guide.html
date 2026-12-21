@@ -316,7 +316,7 @@ async function replyShift(id,status){
 
 // ── 可出團日期 ──
 let AV_MONTH=0,AV_DIRTY={};
-function availMap(){const m={};D.availability.forEach(a=>m[a.day]=a.status);Object.assign(m,AV_DIRTY);return m}
+function availMap(){const m={};D.availability.forEach(a=>{if(a.status==='ok')m[a.day]='ok'});Object.assign(m,AV_DIRTY);return m}
 function shiftDays(){const s=new Set();D.shifts.filter(x=>x.status!=='declined'&&x.trip.date).forEach(x=>{for(let d=pd(x.trip.date),e=pd(x.trip.dateEnd||x.trip.date);d<=e;d.setDate(d.getDate()+1))s.add(ymd(d))});return s}
 function availHTML(){
   return`<h2>可出團日</h2>${freeHTML()}`;
@@ -328,14 +328,14 @@ function freeHTML(){
   let cells=DAYS.split('').map(w=>`<div class="cal-w">${w}</div>`).join('')+'<div></div>'.repeat(first.getDay());
   for(let i=1;i<=dim;i++){
     const k=ymd(new Date(first.getFullYear(),first.getMonth(),i)),st=am[k]||'',past=k<D.today;
-    cells+=`<button class="cal-d ${past?'past':''} ${st} ${sd.has(k)?'shift':''} ${k in AV_DIRTY?'dirty':''}" ${past?'disabled':''} onclick="tapDay('${k}')">${i}<span class="mk">${st==='ok'?'可以':st==='no'?'不行':''}</span></button>`;
+    cells+=`<button class="cal-d ${past?'past':''} ${st} ${sd.has(k)?'shift':''} ${k in AV_DIRTY?'dirty':''}" ${past?'disabled':''} onclick="tapDay('${k}')">${i}<span class="mk">${st==='ok'?'可以':''}</span></button>`;
   }
   const n=Object.keys(AV_DIRTY).length;
   const ym=`${first.getFullYear()} 年 ${first.getMonth()+1} 月`;
-  return`<p class="hint" style="margin:0 4px 10px">點日期切換：可以 → 不行 → 未填，或用下方日期欄位快速填入。儲存後入野門就能看到你的空檔，方便安排排班。</p>
+  return`<p class="hint" style="margin:0 4px 10px">點一下日期標為「可以」，再點一下取消；沒有標記的日子就是不行。也可以用下方日期欄位快速填入，儲存後入野門就能看到你的空檔，方便安排排班。</p>
     <div class="cal"><div class="cal-h"><button onclick="avMonth(-1)" ${AV_MONTH<=0?'disabled':''}>‹</button><b>${ym}</b><button onclick="avMonth(1)" ${AV_MONTH>=11?'disabled':''}>›</button></div>
       <div class="cal-g">${cells}</div>
-      <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--red-bg);border-color:#e9c8c3"></i>不行</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
+      <div class="legend"><span><i style="background:var(--mist);border-color:#bfd0b0"></i>可以帶團</span><span><i style="background:var(--gold);border-radius:50%;width:8px;height:8px;border:none"></i>已排班</span></div>
       <div class="acts"><button class="btn" onclick="fillMonth('ok')">本月剩下的都可以</button><button class="btn" onclick="fillMonth('')">清除本月</button></div>
     </div>
     <div class="card" style="margin-top:12px;padding:14px 16px">
@@ -345,18 +345,17 @@ function freeHTML(){
         <span style="color:var(--muted);font-size:13px">～</span>
         <input type="date" id="av-to" min="${D.today}" style="flex:1;min-width:120px;padding:7px 8px;border:1px solid var(--border);border-radius:var(--r);font:13px var(--font)">
         <button class="btn p" onclick="fillRange('ok')" style="white-space:nowrap">標為可以</button>
-        <button class="btn" onclick="fillRange('no')" style="white-space:nowrap">標為不行</button>
       </div>
     </div>
-    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會先跟你確認。</p>'}`;
+    ${n?`<div class="save-bar"><button class="btn g block" onclick="saveAvail(this)">儲存 ${n} 天的變更</button></div>`:'<p class="muted" style="margin:10px 4px">沒有標記的日子，入野門會當作你不能出團。</p>'}`;
 }
 function avMonth(d){AV_MONTH=Math.max(0,Math.min(11,AV_MONTH+d));render()}
-function setDay(k,v){const orig=(D.availability.find(a=>a.day===k)||{}).status||'';if(v===orig)delete AV_DIRTY[k];else AV_DIRTY[k]=v}
-function tapDay(k){const cur=availMap()[k]||'';setDay(k,cur===''?'ok':cur==='ok'?'no':'');render()}
+function setDay(k,v){const o=(D.availability.find(a=>a.day===k)||{}).status,orig=o==='ok'?'ok':'';if(v===orig)delete AV_DIRTY[k];else AV_DIRTY[k]=v}
+function tapDay(k){const cur=availMap()[k]||'';setDay(k,cur==='ok'?'':'ok');render()}
 function fillMonth(v){
   const base=pd(D.today);const first=new Date(base.getFullYear(),base.getMonth()+AV_MONTH,1);
-  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();const am=availMap();
-  for(let i=1;i<=dim;i++){const k=ymd(new Date(first.getFullYear(),first.getMonth(),i));if(k<D.today)continue;if(v==='ok'&&am[k]==='no')continue;setDay(k,v)}
+  const dim=new Date(first.getFullYear(),first.getMonth()+1,0).getDate();
+  for(let i=1;i<=dim;i++){const k=ymd(new Date(first.getFullYear(),first.getMonth(),i));if(k<D.today)continue;setDay(k,v)}
   render();
 }
 function fillRange(v){
@@ -367,7 +366,7 @@ function fillRange(v){
   if(f<D.today){toast('不能選過去的日期');return}
   let count=0;
   for(let d=pd(f);ymd(d)<=end;d.setDate(d.getDate()+1)){setDay(ymd(d),v);count++}
-  render();toast(`已標記 ${count} 天為「${v==='ok'?'可以':'不行'}」，記得按儲存`);
+  render();toast(`已標記 ${count} 天為「可以」，記得按儲存`);
 }
 async function saveAvail(b){
   b.disabled=true;

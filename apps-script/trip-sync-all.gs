@@ -16,6 +16,10 @@
  *   取消   → 那一列加刪除線
  *   部署成「網頁應用程式」後是即時寫回；沒部署也會每 10 分鐘補寫一次。寫完會馬上重新同步那份試算表。
  *
+ * 表單 → 梯次（每小時）：讀資料夾裡沒有 ❌ 的 Google 表單「行程日期」選項，
+ *   後台沒有的梯次自動新增；報名截止日已過（或日期已過）的選項自動從表單移除。
+ *   先執行 testForms 看結果，確認後執行 enableFormSync 才會開始真的新增／移除。
+ *
  * 第一次安裝：執行 makeKey（產生同步金鑰，貼到 Supabase secret TRIP_SYNC_KEY）→ testSync → installTriggers。
  * 金鑰存在這個專案的「指令碼屬性」，不用改程式。
  *
@@ -64,6 +68,7 @@ const COLUMNS = {
   avoid:   ['不能吃'],
   allergy: ['過敏'],
   start:   ['行程費用', '出發地點', '上車地點'],
+  note:    ['備註'],   // 成員備註（出團表 Word 會帶入）
 };
 
 // 身分證／護照號碼欄：只用來判斷同一個人，不會送出原始內容
@@ -178,6 +183,84 @@ function syncChanged() {
   });
 }
 
+// ───────── 表單「行程日期」→ 後台梯次；報名截止的日期從表單移除 ─────────
+
+/** 資料夾裡所有表單（標題開頭有 ❌ 的停用表單不讀） */
+function formFiles() {
+  const out = [];
+  FOLDER_IDS.forEach(function (fid) {
+    const it = DriveApp.getFolderById(fid).getFilesByType(MimeType.GOOGLE_FORMS);
+    while (it.hasNext()) {
+      const f = it.next();
+      const name = f.getName();
+      if (name.indexOf('❌') >= 0) continue;
+      if (SKIP.some(function (w) { return name.indexOf(w) >= 0; })) continue;
+      out.push(f);
+    }
+  });
+  return out;
+}
+
+// 表單裡標題含「行程日期」的選擇題（單選、下拉、核取方塊）
+function dateItems_(form) {
+  const T = FormApp.ItemType;
+  return form.getItems().filter(function (it) {
+    return it.getTitle().indexOf('行程日期') >= 0 && [T.MULTIPLE_CHOICE, T.LIST, T.CHECKBOX].indexOf(it.getType()) >= 0;
+  }).map(function (it) {
+    const t = it.getType();
+    return t === T.MULTIPLE_CHOICE ? it.asMultipleChoiceItem() : t === T.LIST ? it.asListItem() : it.asCheckboxItem();
+  });
+}
+
+/** dryRun = true：只看結果，不新增梯次、不改表單 */
+function syncForms(dryRun) {
+  formFiles().forEach(function (f) {
+    try {
+      const form = FormApp.openById(f.getId());
+      const items = dateItems_(form);
+      if (!items.length) return;
+      const options = [];
+      items.forEach(function (it) { it.getChoices().forEach(function (c) { options.push(c.getValue()); }); });
+      const res = UrlFetchApp.fetch(SYNC_URL, {
+        method: 'post', contentType: 'application/json', headers: { 'x-sync-key': syncKey_() },
+        payload: JSON.stringify({ form: { title: f.getName(), options: options }, dryRun: !!dryRun }), muteHttpExceptions: true,
+      });
+      const j = JSON.parse(res.getContentText() || '{}');
+      if (res.getResponseCode() !== 200) { Logger.log('【' + f.getName() + '】' + res.getResponseCode() + ' ' + res.getContentText()); return; }
+      const removeSet = {};
+      (j.options || []).forEach(function (o) {
+        if (o.created) Logger.log('【' + f.getName() + '】' + (dryRun ? '會新增' : '已新增') + '梯次：' + o.trip + '（' + o.option + '）');
+        if (o.remove) removeSet[o.option] = o;
+        if (o.error) Logger.log('【' + f.getName() + '】看不懂的選項：' + o.option + '（' + o.error + '）');
+        if (o.warning) Logger.log('【' + f.getName() + '】請確認：' + o.option + '（' + o.warning + '）');
+      });
+      items.forEach(function (it) {
+        const keep = it.getChoices().filter(function (c) { return !removeSet[c.getValue()]; });
+        const gone = it.getChoices().length - keep.length;
+        if (!gone) return;
+        const names = it.getChoices().filter(function (c) { return removeSet[c.getValue()]; }).map(function (c) {
+          const o = removeSet[c.getValue()];
+          return c.getValue() + (o.lottery ? '（抽籤日 ' + o.lottery + ' 已過）' : '（活動日到了）');
+        });
+        if (!keep.length) { Logger.log('【' + f.getName() + '】「' + it.getTitle() + '」的日期全部截止了，表單至少要留一個選項，先不移除，請手動處理'); return; }
+        if (!dryRun) it.setChoices(keep);
+        Logger.log('【' + f.getName() + '】' + (dryRun ? '會移除' : '已移除') + '下架的日期：' + names.join('、'));
+      });
+    } catch (e) {
+      Logger.log('【' + f.getName() + '】表單讀取失敗：' + e);
+    }
+  });
+}
+
+/** 先試跑表單：列出會新增的梯次、會移除的日期（不改任何東西） */
+function testForms() { syncForms(true); }
+
+/** 確認 testForms 的結果沒問題後執行一次：之後每小時自動新增梯次、移除報名截止的日期 */
+function enableFormSync() {
+  PropertiesService.getScriptProperties().setProperty('FORMS_LIVE', '1');
+  syncForms(false);
+}
+
 /** 先試跑：只看結果、不寫入後台 */
 function testSync() { syncAll(true); }
 
@@ -270,6 +353,12 @@ function tick() {
   if (!lock.tryLock(30000)) return;
   try {
     processPending_();
+    // 表單 → 梯次：每小時一次（執行過 enableFormSync 才會開始）
+    const props = PropertiesService.getScriptProperties();
+    if (props.getProperty('FORMS_LIVE') === '1' && Date.now() - Number(props.getProperty('formsAt') || 0) > 55 * 60 * 1000) {
+      props.setProperty('formsAt', String(Date.now()));
+      syncForms(false);
+    }
     syncChanged();
   } finally { lock.releaseLock(); }
 }
