@@ -465,6 +465,12 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .f-dyn-row .f-row input,.f-dyn-row .f-row select{padding:6px 8px;font-size:13px}
 .f-dyn-row .f-row input[type=date]{min-height:32px}
 .f-dyn-del{position:absolute;top:4px;right:4px;border:none;background:none;color:var(--red);cursor:pointer;font-size:16px;padding:2px 6px}
+.drv-ac{position:absolute;left:0;right:0;top:100%;background:var(--card);border:1px solid var(--border);border-radius:6px;box-shadow:0 4px 12px rgba(0,0,0,.12);z-index:90;max-height:180px;overflow-y:auto;display:none}
+.drv-ac.show{display:block}
+.drv-ac-item{padding:8px 12px;font-size:13px;cursor:pointer;border-bottom:1px solid var(--border)}
+.drv-ac-item:last-child{border-bottom:none}
+.drv-ac-item:hover,.drv-ac-item.active{background:var(--hover)}
+.drv-ac-item small{color:var(--text-muted);margin-left:6px}
 .f-triple{display:grid;grid-template-columns:1fr 1fr 2fr;gap:14px}
 .f-actions{display:flex;justify-content:flex-end;gap:10px;padding-top:8px}
 
@@ -6779,8 +6785,29 @@ function buildDriverRowEl(d){
   d=d||{};
   const div=document.createElement('div');div.className='f-dyn-row driver-row';div.style.cssText='grid-template-columns:1fr;border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-top:8px;gap:6px';
   div.innerHTML=`<button type="button" class="f-dyn-del" onclick="this.parentElement.remove()" style="top:6px;right:6px">&times;</button>
-    <div class="f-pair"><div class="f-row"><label>姓名</label><input type="text" value="${esc(d.name||'')}" class="drv-name" placeholder="例：陳智傑"></div><div class="f-row"><label>電話</label><input type="text" value="${esc(d.phone||'')}" class="drv-phone" placeholder="例：0911-209-773"></div></div>
+    <div class="f-pair"><div class="f-row" style="position:relative"><label>姓名</label><input type="text" value="${esc(d.name||'')}" class="drv-name" placeholder="例：陳智傑" autocomplete="off"><div class="drv-ac"></div></div><div class="f-row"><label>電話</label><input type="text" value="${esc(d.phone||'')}" class="drv-phone" placeholder="例：0911-209-773"></div></div>
     <div class="f-pair"><div class="f-row"><label>車型</label><input type="text" value="${esc(d.vehicle||'')}" class="drv-vehicle" placeholder="例：福斯T6九座黑色"></div><div class="f-row"><label>車號</label><input type="text" value="${esc(d.plate||'')}" class="drv-plate" placeholder="例：RBU-1969"></div></div>`;
+  const nameIn=div.querySelector('.drv-name');
+  const acEl=div.querySelector('.drv-ac');
+  function showAC(){
+    const q=nameIn.value.trim().toLowerCase();
+    const list=driverList.filter(x=>!q||x.name.toLowerCase().includes(q)||(x.plate||'').toLowerCase().includes(q));
+    if(!list.length){acEl.classList.remove('show');return}
+    acEl.innerHTML=list.map(x=>`<div class="drv-ac-item" data-id="${x.id}">${esc(x.name)}<small>${esc(x.vehicle||'')} ${esc(x.plate||'')}</small></div>`).join('');
+    acEl.classList.add('show');
+    acEl.querySelectorAll('.drv-ac-item').forEach(it=>it.addEventListener('mousedown',e=>{
+      e.preventDefault();
+      const sel=driverList.find(x=>x.id===it.dataset.id);if(!sel)return;
+      nameIn.value=sel.name;
+      div.querySelector('.drv-phone').value=sel.phone||'';
+      div.querySelector('.drv-vehicle').value=sel.vehicle||'';
+      div.querySelector('.drv-plate').value=sel.plate||'';
+      acEl.classList.remove('show');
+    }));
+  }
+  nameIn.addEventListener('focus',showAC);
+  nameIn.addEventListener('input',showAC);
+  nameIn.addEventListener('blur',()=>setTimeout(()=>acEl.classList.remove('show'),150));
   return div;
 }
 function renderCharterContacts(t){
