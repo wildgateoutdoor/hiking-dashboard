@@ -1163,6 +1163,20 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 .rf-go:hover{background:color-mix(in srgb,var(--amber) 18%,var(--surface))!important}
 @media(max-width:1100px){.fin-charts{grid-template-columns:1fr}}
 @media(max-width:700px){.fin-cx-name{flex:1;width:auto;min-width:0}.fin-cx-top .qt-select{flex:1 1 100%;order:3}.fin-cx-note{flex-basis:100%}.fin-det-grid{grid-template-columns:minmax(0,1fr);width:calc(100vw - 72px)}.fin-tbl2>thead>tr>th,.fin-tbl2>tbody>tr.fin-row>td,.fin-tbl2>tfoot>tr>td{padding-left:8px;padding-right:8px}.fin-det-acts{justify-content:stretch}.fin-det-acts .qt-btn{width:100%;justify-content:center}.fin-li{flex-wrap:wrap}.fin-li-v{margin-left:auto}.fin-cmp-tbl th,.fin-cmp-tbl tbody td{padding:8px 6px!important;font-size:13px}.fin-st-sm{display:inline}.fin-q-sel{min-width:0;width:100%}.fin-cmp-ctrl .qt-field:first-child{flex:1 1 100%}.fin-xrow{flex-wrap:wrap}.fin-x-note{order:5;flex-basis:100%}.qt-tabs .fin-st-filter{margin-left:8px}.fin-tbl2 tbody tr.fin-det td{padding:4px 6px 12px}.fin-det-box{padding:4px 12px 12px}.fin-inp-wrap .qt-cell{width:90px}.fin-li-v .qt-sub{max-width:170px}.fin-chart{height:220px}}
+/* 嚮導費 */
+.gp-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.gp-grid label small{display:block;font-weight:500;font-size:11px;color:var(--text-muted);margin-top:1px}
+.gp-inp{display:inline-flex;align-items:center;gap:3px;color:var(--text-muted)}
+.gp-inp .qt-cell{width:82px;padding:0 8px;border-color:var(--border-sub);background:var(--bg);color:var(--text);text-align:right;font-variant-numeric:tabular-nums}
+.gp-grid .gp-inp,.gp-grid .gp-inp .qt-cell{width:100%}
+.gp-inp.def .qt-cell{color:var(--text-2)}
+.gp-inp.diff .qt-cell{background:color-mix(in srgb,var(--amber) 14%,var(--bg));border-color:color-mix(in srgb,var(--amber) 45%,transparent);font-weight:700;color:var(--text)}
+.gp-tbl th .qt-sub{font-weight:500}
+.gp-tbl td,.gp-tbl th{vertical-align:middle;padding-left:8px!important;padding-right:8px!important}
+.gp-name{cursor:pointer}.gp-name:hover{color:var(--accent);text-decoration:underline}
+.gp-tbl .qt-acts{align-items:center;gap:6px;justify-content:flex-start}
+.gp-defs{background:color-mix(in srgb,var(--accent) 5%,var(--surface))}
+@media(max-width:900px){.gp-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 /* 報價系統 */
 #view-quote,#view-finance,#view-guides,#view-list,#view-calendar,#view-mktgview{--qr:20px;--qr-sm:12px;--q-field:var(--bg)}
 .qt-page-h{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin:4px 0 16px}
@@ -1655,6 +1669,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <button class="nav-drop-item" onclick="openGuides('shift')">排班</button>
           <button class="nav-drop-item" onclick="openGuides('claims')">報帳審核</button>
           <button class="nav-drop-item" onclick="openGuides('roster')">嚮導名單・證照</button>
+          <button class="nav-drop-item" onclick="openGuides('pay')">嚮導費</button>
         </div>
       </div>
     </div>
@@ -2436,7 +2451,7 @@ const DEF_MINGROUP=[
 const DEF_LODGE=[];
 const DEF_MEMBER_TIERS=['一般會員','銀卡會員','金卡會員'];
 const DEF_MEAL=[];
-const LS_TO_SETTINGS={'hk-rules':'deadlineRules','hk-apply':'applyRules','hk-lodge':'lodgeRules','hk-meal':'mealRules','hk-mktg':'mktgRules','hk-mingroup':'minGroupRules','hk-mktgevents':'mktgEvents','hk-task-reminders':'taskReminders','hk-equip-pricing':'equipPricing','hk-porter-pricing':'porterPricing','hk-member-tiers':'memberTiers','hk-quotes':'quoteSheets'};
+const LS_TO_SETTINGS={'hk-rules':'deadlineRules','hk-apply':'applyRules','hk-lodge':'lodgeRules','hk-meal':'mealRules','hk-mktg':'mktgRules','hk-mingroup':'minGroupRules','hk-mktgevents':'mktgEvents','hk-task-reminders':'taskReminders','hk-equip-pricing':'equipPricing','hk-porter-pricing':'porterPricing','hk-member-tiers':'memberTiers','hk-quotes':'quoteSheets','hk-guide-rates':'guideRateDefaults'};
 function localGet(key,def){try{const s=localStorage.getItem(key);if(s)return JSON.parse(s)}catch{}return JSON.parse(JSON.stringify(def))}
 function saveToLS(key,data){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{}
@@ -2462,6 +2477,7 @@ async function loadAllRules(){
   porterPricing=m.porterPricing||localGet('hk-porter-pricing',[]);
   memberTiers=m.memberTiers||localGet('hk-member-tiers',DEF_MEMBER_TIERS);
   quoteSheets=m.quoteSheets||localGet('hk-quotes',null)||[quoteDefault('眠月線','台北出發',true)];
+  guideRateDefaults=m.guideRateDefaults||localGet('hk-guide-rates',DEF_GUIDE_RATES);
   if(sb){
     if(!m.deadlineRules)saveToLS('hk-rules',deadlineRules);
     if(!m.applyRules)saveToLS('hk-apply',applyRules);
@@ -4486,6 +4502,7 @@ const GD_ROLE_ORDER={lead:0,assist:1,trainee:2};
 const GD_SHIFT_ST={assigned:['待確認','warn'],confirmed:['已確認','ok'],declined:['無法出團','bad']};
 const GD_CLAIM_ST={pending:['待審核','warn'],approved:['已核准','info'],paid:['已付款','ok'],rejected:['已退回','bad']};
 const GI={
+  cash:'<svg viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 9.5v5M18 9.5v5"/></svg>',
   cal:'<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
   receipt:'<svg viewBox="0 0 24 24"><path d="M6 2h9l5 5v15H6z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>',
   users:'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.6-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 010 7M18 14.8c2 .7 3.2 2.5 3.6 5.2"/></svg>',
@@ -4503,7 +4520,7 @@ const GI={
 let gdShiftView='cal';try{if(localStorage.getItem('hk-gd-sv')==='list')gdShiftView='list'}catch{}
 let gdData=null,gdErr='',gdTab='shift',gdGuideId=null,gdNewEmail='',gdNavQ='',gdRosterQ='',gdShowOff=false,gdMonth=0,
   gdClaimSt='pending',gdClaimGuide='',gdClaimQ='',gdOpen=new Set(),gdFiles={},gdSel=new Set(),gdCertEdit=null;
-try{const t=localStorage.getItem('hk-gd-tab');if(['shift','claims','roster'].includes(t))gdTab=t}catch{}
+try{const t=localStorage.getItem('hk-gd-tab');if(['shift','claims','roster','pay'].includes(t))gdTab=t}catch{}
 async function guideApi(action,body={}){
   const res=await fetch(GUIDE_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-admin-pw':adminPw()},body:JSON.stringify({action,...body})});
   const j=await res.json().catch(()=>({}));
@@ -4529,7 +4546,7 @@ async function unlockGuides(){
 function openGuides(t){gdGo(t);setView('guides')}
 function gdGo(t,id){
   gdTab=t;if(id!==undefined)gdGuideId=id;gdCertEdit=null;
-  if(['shift','claims','roster'].includes(t))try{localStorage.setItem('hk-gd-tab',t)}catch{}
+  if(['shift','claims','roster','pay'].includes(t))try{localStorage.setItem('hk-gd-tab',t)}catch{}
   renderGuides();if(document.getElementById('view-guides')?.style.display==='block')window.scrollTo(0,0);
 }
 async function gdAct(action,body,ok){
@@ -4579,7 +4596,7 @@ function renderGuides(){
   const pend=gdData.claims.filter(c=>c.status==='pending').length;
   const unstaffed=trips.filter(t=>t.date&&!tripGone(t)&&tripNeedsGuide(t)&&t.date>=td&&daysUntil(t.date)<=60&&!tripHasGuideName(t)&&!gdData.shifts.some(s=>s.trip_id===t.id&&s.status!=='declined')).length;
   const active=gdData.guides.filter(g=>g.active).length;
-  const sub={shift:'把嚮導排進團務列表的活動，嚮導會在嚮導專區回覆',claims:'嚮導送出的代墊費用：待審核 → 已核准 → 已付款',roster:'嚮導資料、證照與到期提醒',guide:'嚮導資料、證照與到期提醒',new:'用嚮導的 Gmail 新增，嚮導用這個帳號登入嚮導專區'}[gdTab];
+  const sub={shift:'把嚮導排進團務列表的活動，嚮導會在嚮導專區回覆',claims:'嚮導送出的代墊費用：待審核 → 已核准 → 已付款',roster:'嚮導資料、證照與到期提醒',pay:'每位嚮導的 D0 與日薪，可以個別調整',guide:'嚮導資料、證照與到期提醒',new:'用嚮導的 Gmail 新增，嚮導用這個帳號登入嚮導專區'}[gdTab];
   el.innerHTML=`
     <div class="qt-page-h"><h3>嚮導管理</h3><span>${sub}</span><span class="qt-sp"></span>
       <button class="qt-btn sm" onclick="gdCopyLink()">${GI.link}複製嚮導專區連結</button>
@@ -4590,6 +4607,7 @@ function renderGuides(){
         <button class="qt-nav-item${gdTab==='shift'?' on':''}" onclick="gdGo('shift')">${GI.cal}<span>排班</span>${unstaffed?`<small title="60 天內還沒排嚮導的活動">${unstaffed}</small>`:''}</button>
         <button class="qt-nav-item${gdTab==='claims'?' on':''}" onclick="gdGo('claims')">${GI.receipt}<span>報帳審核</span>${pend?`<small title="待審核">${pend}</small>`:''}</button>
         <button class="qt-nav-item${gdTab==='roster'?' on':''}" onclick="gdGo('roster')">${GI.users}<span>嚮導名單</span>${gdPendN()?`<small class="gd-badge warn" title="新加入、待確認">新 ${gdPendN()}</small>`:`<small>${active}</small>`}</button>
+        <button class="qt-nav-item${gdTab==='pay'?' on':''}" onclick="gdGo('pay')">${GI.cash}<span>嚮導費</span></button>
         <div class="qt-nav-sep">嚮導</div>
         <label class="qt-search">${QI.search}<input type="search" placeholder="搜尋嚮導" value="${escAttr(gdNavQ)}" oninput="gdNavQ=this.value;gdRenderNavList()"></label>
         <div class="qt-nav-list" id="gd-nav-list"></div>
@@ -4598,7 +4616,7 @@ function renderGuides(){
       <section class="qt-body" id="gd-body"></section>
     </div>`;
   const body=document.getElementById('gd-body');
-  body.innerHTML=({shift:gdShiftHTML,claims:gdClaimsHTML,roster:gdRosterHTML,guide:gdGuideHTML,new:gdNewHTML}[gdTab]||gdShiftHTML)();
+  body.innerHTML=({shift:gdShiftHTML,claims:gdClaimsHTML,roster:gdRosterHTML,pay:gdPayHTML,guide:gdGuideHTML,new:gdNewHTML}[gdTab]||gdShiftHTML)();
   gdRenderNavList();
   if(gdTab==='new')setTimeout(()=>document.getElementById('gn-name')?.focus(),0);
 }
@@ -4944,6 +4962,101 @@ function gdExportClaims(){
 
 // ── 嚮導名單 ──
 function gdFutureShifts(){const td=dateStr(today()),m={};gdData.shifts.filter(s=>s.status!=='declined').forEach(s=>{const t=trips.find(x=>x.id===s.trip_id);if(t&&(t.dateEnd||t.date)>=td)m[s.guide_id]=(m[s.guide_id]||0)+1});return m}
+// ── 嚮導費率：預設值存在 settings.guideRateDefaults；每位嚮導的個別費率存在 guides.pay_rates（null＝跟著預設）──
+const GUIDE_RATE_ITEMS=[
+  {k:'d0',label:'D0',sub:'出發前一天，不含在日薪'},
+  {k:'hill_full',label:'郊山・整日',sub:'日薪'},
+  {k:'hill_half',label:'郊山・半日',sub:'日薪'},
+  {k:'high',label:'高山・一日',sub:'日薪'},
+  {k:'high_carry',label:'高山・一日',sub:'揹、帶、煮'},
+];
+const DEF_GUIDE_RATES={d0:1000,hill_full:2500,hill_half:2000,high:3500,high_carry:4500};
+let guideRateDefaults={...DEF_GUIDE_RATES},gdPayQ='';
+function gdRateDefs(){return Object.assign({},DEF_GUIDE_RATES,guideRateDefaults||{})}
+function gdRates(g){return g&&g.pay_rates?Object.assign({},gdRateDefs(),g.pay_rates):gdRateDefs()}
+function gdPayInp(g,k){
+  const r=gdRates(g),def=gdRateDefs(),diff=g.pay_rates&&r[k]!==def[k];
+  return`<div class="gp-inp${g.pay_rates?'':' def'}${diff?' diff':''}"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="50" inputmode="numeric" value="${r[k]}" data-fk="gp:${g.id}:${k}" title="${diff?`預設是 $${def[k].toLocaleString()}`:''}" onchange="gdSetRate('${g.id}','${k}',this.value)"></div>`;
+}
+function gdPayTag(g){return g.pay_rates?'<span class="qt-pill tag">個別</span>':'<span class="qt-pill info">預設</span>'}
+function gdPayRowHTML(g){
+  return`<tr data-gpay="${g.id}" class="${g.active?'':'gd-off'}">
+    <td><span class="qt-route-name gp-name" onclick="gdGo('guide','${g.id}')">${esc(g.name)}</span>${g.level?` <span class="qt-pill tag">${esc(g.level)}</span>`:''}${g.active?'':' <span class="qt-pill bad">停用</span>'}</td>
+    ${GUIDE_RATE_ITEMS.map(x=>`<td class="r">${gdPayInp(g,x.k)}</td>`).join('')}
+    <td><div class="qt-acts">${gdPayTag(g)}${g.pay_rates?`<button class="qt-btn sm" onclick="gdResetRate('${g.id}')">改回預設</button>`:''}</div></td>
+  </tr>`;
+}
+function gdPayCardHTML(g){
+  return`<div class="qt-card" data-gpay="${g.id}">
+    <div class="qt-card-h"><h4>嚮導費</h4>${gdPayTag(g)}<span class="qt-sub">${g.pay_rates?'這位嚮導的個別金額，不會跟著預設改':'目前跟著預設費率；改任一格就變成這位嚮導的個別金額'}</span><span class="qt-sp"></span>${g.pay_rates?`<button class="qt-btn sm" onclick="gdResetRate('${g.id}')">改回預設</button>`:''}<button class="qt-btn sm" onclick="gdGo('pay')">所有嚮導的費率</button></div>
+    <div class="gp-grid">${GUIDE_RATE_ITEMS.map(x=>`<div class="qt-field"><label>${x.label}<small>${x.sub}</small></label>${gdPayInp(g,x.k)}</div>`).join('')}</div>
+  </div>`;
+}
+function gdPayHTML(){
+  const def=gdRateDefs(),q=gdPayQ.trim().toLowerCase();
+  const G=gdData.guides.filter(g=>gdShowOff||g.active);
+  const list=G.filter(g=>!q||[g.name,g.email,g.level].some(x=>x&&x.toLowerCase().includes(q)));
+  const off=gdData.guides.filter(g=>!g.active).length,custom=gdData.guides.filter(g=>g.active&&g.pay_rates).length;
+  return`<div class="qt-card gp-defs">
+      <div class="qt-card-h"><h4>預設費率</h4><span class="qt-sub">新嚮導加入時用這組金額。標「預設」的嚮導會跟著這裡一起改；「個別」的不會。</span></div>
+      <div class="gp-grid">${GUIDE_RATE_ITEMS.map(x=>`<div class="qt-field"><label>${x.label}<small>${x.sub}</small></label><div class="gp-inp"><span>$</span><input class="qt-cell qt-num" type="number" min="0" step="50" inputmode="numeric" value="${def[x.k]}" data-fk="gpd:${x.k}" onchange="gdSetDefault('${x.k}',this.value)"></div></div>`).join('')}</div>
+    </div>
+    <div class="qt-card">
+      <div class="qt-card-h"><h4>每位嚮導的費率</h4><span class="qt-sub">${custom?`${custom} 位有個別金額，和預設不同的格子會標出來`:'目前都用預設費率'}</span><span class="qt-sp"></span>
+        <label class="qt-search">${QI.search}<input type="search" placeholder="搜尋嚮導" value="${escAttr(gdPayQ)}" oninput="gdPayQ=this.value;gdRenderPayList()"></label>
+        ${off?`<label class="gd-check"><input type="checkbox" ${gdShowOff?'checked':''} onchange="gdShowOff=this.checked;renderGuides()">顯示停用</label>`:''}</div>
+      <div class="qt-tbl-wrap"><table class="qt-table gp-tbl">
+        <thead><tr><th>嚮導</th>${GUIDE_RATE_ITEMS.map(x=>`<th class="r">${x.label}<span class="qt-sub">${x.sub}</span></th>`).join('')}<th></th></tr></thead>
+        <tbody id="gp-body">${list.map(gdPayRowHTML).join('')||`<tr><td colspan="${GUIDE_RATE_ITEMS.length+2}" class="qt-none">${gdData.guides.length?'沒有符合的嚮導':'還沒有嚮導'}</td></tr>`}</tbody>
+      </table></div>
+      <div class="qt-hint">直接改格子就會存檔。改了之後這位嚮導就變成「個別」金額；按「改回預設」恢復跟著預設費率。</div>
+    </div>`;
+}
+function gdRenderPayList(){
+  const tb=document.getElementById('gp-body');if(!tb)return;
+  const tmp=document.createElement('div');tmp.innerHTML=gdPayHTML();
+  const nb=tmp.querySelector('#gp-body');if(nb)tb.innerHTML=nb.innerHTML;
+}
+// 只換掉這位嚮導的列／卡片，游標放回原本的格子
+function gdRefreshPay(id){
+  const g=gdGuide(id);if(!g)return;
+  const fk=document.activeElement&&document.activeElement.dataset?document.activeElement.dataset.fk:null;
+  document.querySelectorAll(`[data-gpay="${id}"]`).forEach(n=>{
+    const tmp=document.createElement(n.tagName==='TR'?'tbody':'div');
+    tmp.innerHTML=n.tagName==='TR'?gdPayRowHTML(g):gdPayCardHTML(g);
+    n.replaceWith(tmp.firstElementChild);
+  });
+  if(fk){const n=document.querySelector(`[data-fk="${fk}"]`);if(n&&document.activeElement!==n){n.focus();try{n.select()}catch{}}}
+}
+async function gdSavePay(g,rates,ok){
+  const old=g.pay_rates;g.pay_rates=rates;
+  setTimeout(()=>gdRefreshPay(g.id),0);
+  try{await guideApi('admin:savePayRates',{id:g.id,pay_rates:rates});if(ok)toast(ok)}
+  catch(e){g.pay_rates=old;gdRefreshPay(g.id);toast('嚮導費沒存到：'+e.message)}
+}
+function gdRateVal(v){const n=Math.round(Number(String(v).replace(/[,\s$]/g,'')));return isFinite(n)&&n>=0?n:null}
+async function gdSetRate(id,k,v){
+  const g=gdGuide(id);if(!g)return;
+  const n=gdRateVal(v);if(n==null){toast('請填 0 以上的整數');gdRefreshPay(id);return}
+  const r=gdRates(g);if(r[k]===n&&g.pay_rates)return;
+  if(!g.pay_rates&&n===gdRateDefs()[k])return;
+  r[k]=n;await gdSavePay(g,r);
+}
+async function gdResetRate(id){
+  const g=gdGuide(id);if(!g||!g.pay_rates)return;
+  if(!confirm(`把 ${g.name} 的嚮導費改回預設費率？`))return;
+  await gdSavePay(g,null,`${g.name} 已改回預設費率`);
+}
+function gdSetDefault(k,v){
+  const n=gdRateVal(v);if(n==null){toast('請填 0 以上的整數');renderGuides();return}
+  guideRateDefaults=Object.assign(gdRateDefs(),{[k]:n});
+  saveToLS('hk-guide-rates',guideRateDefaults);
+  const fk=`gpd:${k}`;renderGuides();
+  // 換到下一格繼續打字
+  setTimeout(()=>{const i=GUIDE_RATE_ITEMS.findIndex(x=>x.k===k),nx=GUIDE_RATE_ITEMS[i+1];const n2=document.querySelector(`[data-fk="${nx?'gpd:'+nx.k:fk}"]`);if(n2&&nx){n2.focus();try{n2.select()}catch{}}},0);
+  const n_=gdData?gdData.guides.filter(g=>g.active&&!g.pay_rates).length:0;
+  toast(`預設已更新${n_?`，${n_} 位用預設的嚮導一起改了`:''}`);
+}
 function gdRosterHTML(){
   const G=gdData.guides,fut=gdFutureShifts();
   const alerts=gdData.certs.map(c=>({c,g:gdGuide(c.guide_id),st:gdCertState(c)})).filter(x=>x.g&&x.g.active&&x.st);
@@ -5039,6 +5152,7 @@ function gdGuideHTML(){
       <div class="gd-acts"><button class="qt-btn danger" onclick="gdDelGuide('${g.id}')">${QI.trash}刪除嚮導</button><span class="qt-sp"></span><button class="qt-btn pri" onclick="gdSaveGuide('${g.id}')">儲存</button></div>
     </div>
 
+    ${gdPayCardHTML(g)}
     <div class="qt-card">
       <div class="qt-card-h"><h4>證照</h4><span class="qt-sub">嚮導也可以在嚮導專區自己新增、上傳照片</span><span class="qt-sp"></span>${ce?'':`<button class="qt-btn sm" onclick="gdEditCert('${g.id}')">${QI.plus}新增證照</button>`}</div>
       ${cs.length?`<div class="qt-tbl-wrap"><table class="qt-table"><thead><tr><th>證照</th><th class="qt-hide-sm">證號</th><th class="qt-hide-sm">發證日</th><th>有效期限</th><th class="r">操作</th></tr></thead><tbody>
