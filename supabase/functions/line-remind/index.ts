@@ -4,7 +4,7 @@
 // 列出還沒完成的事：已逾期（還沒出發的活動）、今天到期、明天到期，推播到已開啟的 LINE 群組。都沒有就不傳。群組打「全部待辦」可看跟後台「時程提醒」一樣的 7天內／14天內清單。
 //
 // 四種呼叫方式：
-//   1. pg_cron：{ action:'cron' }（每天 07:00 待辦）、{ action:'cron_signup' }（每天 06:59 昨日新增報名；每月 1 號加上個月報）
+//   1. pg_cron：{ action:'cron' }（每天 07:00 一次推播：昨日新增報名＋待辦；每月 1 號加上個月報）
 //      + header x-cron-key（= line_remind_config.cron_key，migration 自動產生）
 //   2. LINE webhook：header x-line-signature（用 LINE_CHANNEL_SECRET 驗證）
 //        - 只處理群組；客人私訊、加好友不理會
@@ -366,8 +366,8 @@ async function signupMessage(): Promise<string> {
 // ───────── 報名新增統計 ─────────
 // 資料來源：trip-sync 寫入的 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，只有時間沒有姓名）；
 // 被槓掉／取消的人不算（淨人數）；倒團、未成團的梯次不算。時間一律是台灣時間、以 00:00 為一天的開始。
-//   每天 06:59：前一天 00:00～23:59 新增（群組打「昨日」也一樣）
-//   每月 1 號 06:59：另外推上個月各梯次累積新增＋各行程圓餅圖（群組打「12新增」「202612新增」）
+//   每天 07:00（跟待辦同一次推播）：前一天 00:00～23:59 新增（群組打「昨日」也一樣）
+//   每月 1 號 07:00：另外推上個月各梯次累積新增＋各行程圓餅圖（群組打「12新增」「202612新增」）
 //   群組打「新增」：本週（週一起）、本月累積到現在；「2026新增」：整年累計＋圓餅圖
 type Cnt = { t: Trip; n: number };
 const stampOf = (x: unknown) => { const s = String(x); return s.length === 10 ? `${s} 00:00` : s; };
@@ -510,22 +510,15 @@ async function yearReport(y: number) {
   return summaryReport(`${y}-01-01`, `${y + 1}-01-01`, `📊 年度報名新增｜${y}年`, false);
 }
 
-// 每天 06:59 排程：昨日新增；每月 1 號另外附上個月報
-async function sendSignupReport() {
+// 每天 07:00 的報名部分：昨日新增；每月 1 號另外附上個月報（跟待辦放在同一次推播，省推播額度）
+async function signupReportMessages(): Promise<any[]> {
   const today = todayStr();
   const msgs: any[] = [{ type: "text", text: await dayReport(dateStr(addDays(parseD(today), -1))) }];
   if (today.endsWith("-01")) {
     const lm = addDays(parseD(today), -1);
     msgs.push(...await monthReport(lm.getUTCFullYear(), lm.getUTCMonth() + 1, "📊 上個月報名新增"));
   }
-  const { data: targets, error } = await db.from("line_targets").select("id,name").eq("enabled", true).eq("kind", "group");
-  if (error) throw new Error(error.message);
-  const results: { id: string; name: string; ok: boolean; error?: string }[] = [];
-  for (const t of targets || []) {
-    try { await push(t.id, msgs); results.push({ id: t.id, name: t.name, ok: true }); }
-    catch (e) { results.push({ id: t.id, name: t.name, ok: false, error: String((e as Error).message || e) }); }
-  }
-  return { at: new Date().toISOString(), messages: msgs.length, targets: results };
+  return msgs;
 }
 
 // ───────── LINE API ─────────
@@ -555,9 +548,16 @@ async function setEnabled(id: string, enabled: boolean) {
   if (error) throw new Error(error.message);
 }
 
-async function sendAll() {
+// withSignup：每天 07:00 排程用，報名日報（＋月報）和待辦合成一次推播（一次推播最多 5 則訊息，這裡最多 3 則）
+async function sendAll(withSignup = false) {
   const rem = await loadReminders();
-  const msgs = dailyMessages(rem);
+  const todo = dailyMessages(rem);
+  let signup: any[] = [];
+  if (withSignup) {
+    try { signup = await signupReportMessages(); } catch (e) { console.error("signup report", e); }
+  }
+  const all = [...signup, ...(todo || [])];
+  const msgs = all.length ? all : null;
   const count = rem.overdue.length + rem.dueToday.length + rem.dueTomorrow.length;
   const { data: targets, error } = await db.from("line_targets").select("id,name").eq("enabled", true).eq("kind", "group");
   if (error) throw new Error(error.message);
@@ -568,7 +568,7 @@ async function sendAll() {
       catch (e) { results.push({ id: t.id, name: t.name, ok: false, error: String((e as Error).message || e) }); }
     }
   }
-  const result = { at: new Date().toISOString(), trips: count, sent: !!msgs, targets: results };
+  const result = { at: new Date().toISOString(), trips: count, sent: !!msgs, messages: msgs?.length || 0, targets: results };
   await db.from("line_remind_config").update({ last_run: result }).eq("id", 1);
   return result;
 }
@@ -683,8 +683,8 @@ Deno.serve(async (req) => {
         return json({ yesterday: await dayReport(dateStr(addDays(parseD(today), -1))), weekMonth: await weekMonthReport(),
           month: await monthReport(b.y || y, b.m || m), year: await yearReport(b.y || y) });
       }
-      if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
-      return json(await sendSignupReport());
+      // 已併入 07:00 的 cron（報名日報＋待辦一次推播）；保留這個 action 以免舊排程呼叫時重複推播
+      return json({ skipped: "merged into cron" });
     }
 
     if (action === "cron") {
@@ -692,7 +692,7 @@ Deno.serve(async (req) => {
       const key = req.headers.get("x-cron-key") || "";
       if (!cfg?.cron_key || !sameStr(key, cfg.cron_key)) return json({ error: "bad key" }, 401);
       if (!LINE_TOKEN) return json({ error: "LINE_CHANNEL_ACCESS_TOKEN 未設定" }, 500);
-      return json(await sendAll());
+      return json(await sendAll(true));
     }
 
     if (action.startsWith("permit:")) {
