@@ -659,6 +659,9 @@ async function checkAdmin(req: Request) {
   if (!pw || !sameStr(await sha256hex(pw), want)) throw new HttpError(401, "後台密碼錯誤");
 }
 
+// 嚮導費率的項目（和後台 index.html 的 GUIDE_RATE_ITEMS 一致）
+const PAY_RATE_KEYS = ["d0", "hill_full", "hill_half", "high", "high_carry"];
+
 // 報帳單狀態可以怎麼改
 const NEXT: Record<string, string[]> = {
   pending: ["approved", "rejected"],
@@ -703,6 +706,20 @@ async function admin(action: string, b: Record<string, any>) {
         if (r.error?.code === "23505") throw new HttpError(409, "這個 Email 已經在嚮導名單裡");
         return { ok: true, id: must(r).id };
       }
+      return { ok: true };
+    }
+    case "admin:savePayRates": {
+      // 嚮導費率：null＝跟著預設；否則每一項都要是 0 以上的整數
+      let rates: Record<string, number> | null = null;
+      if (b.pay_rates && typeof b.pay_rates === "object") {
+        rates = {};
+        for (const k of PAY_RATE_KEYS) {
+          const s = String(b.pay_rates[k] ?? "").replace(/[,\s$元]/g, "");
+          if (!/^[0-9]{1,7}$/.test(s)) throw new HttpError(400, "嚮導費請填 0 以上的整數");
+          rates[k] = Number(s);
+        }
+      }
+      must(await db.from("guides").update({ pay_rates: rates }).eq("id", uuid(b.id)));
       return { ok: true };
     }
     case "admin:approveGuide":
