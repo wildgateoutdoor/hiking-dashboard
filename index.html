@@ -1534,6 +1534,8 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 #view-mktgview .cal-more{font-size:11px;padding:0 8px}
 #view-mktgview .mc-hint{font-size:12.5px;color:var(--text-muted)}
 #view-mktgview .mc-day{min-height:112px}
+#view-mktgview .mc-day.holiday:not(.today){background:color-mix(in srgb,#fc8181 8%,transparent)}
+#view-mktgview .mc-day .cal-num{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-mktgview .mc-ev,#view-mktgview .mc-sp{height:21px;line-height:21px;margin-bottom:3px}
 #view-mktgview .mc-ev{background:var(--eb);color:var(--ec);font-size:11.5px;font-weight:600;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;margin-left:-9px;margin-right:-10px;border-left:3px solid transparent}
 #view-mktgview .mc-ev.rl{margin-left:0;border-top-left-radius:6px;border-bottom-left-radius:6px;border-left-color:var(--ec)}
@@ -2385,35 +2387,44 @@ let viewMode='list',calYear,calMonth,calFilter='all';
 const CAL_FILTERS=[{key:'all',label:'全部'},{key:'act',label:'只顯示活動'},{key:'mktg',label:'只顯示行銷'},{key:'holiday',label:'國定連假'}];
 const CAL_GROUP={trip:'act',deadline:'act',apply:'act',promo:'mktg',post:'mktg',mktgevent:'mktg'};
 
-// 台灣國定連假（含彈性放假）– 每段連假用 name + from/to
+// 台灣國定假日（依人事行政總處辦公日曆表，含補假與相連週末）– 每段用 name + from/to
 const TW_HOLIDAYS=[
   // 2025
   {name:'元旦',from:'2025-01-01',to:'2025-01-01'},
   {name:'農曆春節',from:'2025-01-25',to:'2025-02-02'},
-  {name:'228和平紀念日',from:'2025-02-28',to:'2025-03-03'},
+  {name:'228和平紀念日',from:'2025-02-28',to:'2025-03-02'},
   {name:'兒童節／清明節',from:'2025-04-03',to:'2025-04-06'},
   {name:'勞動節',from:'2025-05-01',to:'2025-05-01'},
   {name:'端午節',from:'2025-05-30',to:'2025-06-01'},
+  {name:'教師節',from:'2025-09-27',to:'2025-09-29'},
   {name:'中秋節',from:'2025-10-04',to:'2025-10-06'},
   {name:'國慶日',from:'2025-10-10',to:'2025-10-12'},
+  {name:'臺灣光復節',from:'2025-10-24',to:'2025-10-26'},
+  {name:'行憲紀念日',from:'2025-12-25',to:'2025-12-25'},
   // 2026
-  {name:'元旦',from:'2026-01-01',to:'2026-01-04'},
+  {name:'元旦',from:'2026-01-01',to:'2026-01-01'},
   {name:'農曆春節',from:'2026-02-14',to:'2026-02-22'},
   {name:'228和平紀念日',from:'2026-02-27',to:'2026-03-01'},
-  {name:'兒童節／清明節',from:'2026-04-02',to:'2026-04-06'},
-  {name:'勞動節',from:'2026-05-01',to:'2026-05-01'},
-  {name:'端午節',from:'2026-05-28',to:'2026-05-31'},
-  {name:'中秋節',from:'2026-09-25',to:'2026-09-27'},
+  {name:'兒童節／清明節',from:'2026-04-03',to:'2026-04-06'},
+  {name:'勞動節',from:'2026-05-01',to:'2026-05-03'},
+  {name:'端午節',from:'2026-06-19',to:'2026-06-21'},
+  {name:'中秋節／教師節',from:'2026-09-25',to:'2026-09-28'},
   {name:'國慶日',from:'2026-10-09',to:'2026-10-11'},
+  {name:'臺灣光復節',from:'2026-10-24',to:'2026-10-26'},
+  {name:'行憲紀念日',from:'2026-12-25',to:'2026-12-27'},
   // 2027
   {name:'元旦',from:'2027-01-01',to:'2027-01-03'},
-  {name:'農曆春節',from:'2027-02-05',to:'2027-02-13'},
-  {name:'228和平紀念日',from:'2027-02-27',to:'2027-02-28'},
+  {name:'農曆春節',from:'2027-02-04',to:'2027-02-10'},
+  {name:'228和平紀念日',from:'2027-02-27',to:'2027-03-01'},
   {name:'兒童節／清明節',from:'2027-04-03',to:'2027-04-06'},
-  {name:'勞動節',from:'2027-05-01',to:'2027-05-01'},
-  {name:'端午節',from:'2027-06-17',to:'2027-06-20'},
-  {name:'中秋節',from:'2027-10-15',to:'2027-10-17'},
+  {name:'勞動節',from:'2027-04-30',to:'2027-05-02'},
+  {name:'端午節',from:'2027-06-09',to:'2027-06-09'},
+  {name:'中秋節',from:'2027-09-15',to:'2027-09-15'},
+  {name:'教師節',from:'2027-09-28',to:'2027-09-28'},
   {name:'國慶日',from:'2027-10-09',to:'2027-10-11'},
+  {name:'臺灣光復節',from:'2027-10-23',to:'2027-10-25'},
+  {name:'行憲紀念日',from:'2027-12-24',to:'2027-12-26'},
+  {name:'元旦',from:'2027-12-31',to:'2028-01-02'},
 ];
 function isHoliday(ds){return TW_HOLIDAYS.some(h=>ds>=h.from&&ds<=h.to)}
 function getHolidayName(ds){const h=TW_HOLIDAYS.find(h=>ds>=h.from&&ds<=h.to);return h?h.name:''}
@@ -3072,7 +3083,7 @@ function mcDayPopup(evt,ds){
   const items=mcItems().filter(x=>x.s<=ds&&x.e>=ds).sort((a,b)=>a.sort-b.sort);
   const d=parseD(ds);
   const pop=document.createElement('div');pop.className='cal-add-popup mc-pop';
-  pop.innerHTML=`<div class="mc-pop-h">${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）</div>`
+  pop.innerHTML=`<div class="mc-pop-h">${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）${isHoliday(ds)?`<span class="cal-holiday-tag">${esc(getHolidayName(ds))}</span>`:''}</div>`
     +(items.length?items.map(x=>`<button onclick="closeCalPopup();${x.click}"><i style="background:${x.c}"></i><span>${x.pre?`<b>${esc(x.pre)}</b> `:''}${esc(x.label)}</span></button>`).join(''):'<div class="mc-pop-empty">這天還沒有安排</div>')
     +`<button class="mc-pop-add" onclick="closeCalPopup();openMktgEvent(null,'${ds}')">＋ 在這天新增行銷</button>`;
   pop.addEventListener('click',e=>e.stopPropagation());
@@ -3112,7 +3123,7 @@ function mktgCalHTML(){
     const nl=Math.min(lanes.length,MAXL);
     days.forEach((ds,col)=>{
       const other=!ds.startsWith(ym),isT=ds===todayS;
-      const dn=+ds.slice(8);
+      const dn=+ds.slice(8);const hol=getHolidayName(ds);
       let h='';
       for(let li=0;li<nl;li++){
         const g=segs.find(g=>g.lane===li&&col>=g.s&&col<=g.e);
@@ -3123,7 +3134,7 @@ function mktgCalHTML(){
       }
       const hidden=segs.filter(g=>g.lane>=MAXL&&col>=g.s&&col<=g.e).length;
       if(hidden)h+=`<div class="mc-more" onclick="mcDayPopup(event,'${ds}')">+${hidden} 更多</div>`;
-      grid+=`<div class="cal-day mc-day${other?' other':''}${isT?' today':''}" onclick="mcDayClick(event,'${ds}')"><div class="cal-num">${isT?`<span class="cal-today-num">${dn}</span>`:dn}</div>${h}</div>`;
+      grid+=`<div class="cal-day mc-day${other?' other':''}${isT?' today':''}${hol?' holiday':''}" onclick="mcDayClick(event,'${ds}')"><div class="cal-num">${isT?`<span class="cal-today-num">${dn}</span>`:dn}${hol?`<span class="cal-holiday-tag" title="${escAttr(hol)}">${esc(hol)}</span>`:''}</div>${h}</div>`;
     });
   }
   return `<div class="qt-card cal-card mc-card"><div class="cal-head"><div class="cal-nav">`
@@ -3185,6 +3196,7 @@ function renderMktgView(){
     }
   }
   for(const e of mktgEvents)rows.push({sort:parseD(e.date),kind:'event',ev:e});
+  for(const h of TW_HOLIDAYS)rows.push({sort:parseD(h.from),kind:'holiday',h});
   rows.sort((a,b)=>a.sort-b.sort);
 
   if(!mktgDateFrom){const n=today();mktgDateFrom=dateStr(n)}
@@ -3203,7 +3215,10 @@ function renderMktgView(){
   for(const g of groups){
     html+=`<div class="mktgview-month"><h3>${g.key}</h3><ul class="mktgview-list">`;
     for(const r of g.items){
-      if(r.kind==='post'){
+      if(r.kind==='holiday'){
+        const n=Math.round((parseD(r.h.to)-parseD(r.h.from))/864e5)+1;
+        html+=`<li><span class="mv-dot" style="background:#c53030"></span><div class="mv-main"><b><span class="mv-tag" style="color:#c53030;margin-right:6px">國定假日</span>${fmtShort(r.h.from)}${n>1?'~'+fmtShort(r.h.to):''}　${esc(r.h.name)}</b><span>${n>=3?`連假 ${n} 天`:`放假 ${n} 天`}</span></div></li>`;
+      }else if(r.kind==='post'){
         html+=`<li><span class="mv-dot" style="background:var(--purple)"></span><div class="mv-main"><b>發文日期：${fmtShort(r.post.date)}　主題：${esc(r.t.name)} ${r.tripDates}</b><span>宣傳期：${r.promoRange}${r.post.label?`｜${esc(r.post.label)}`:''}</span></div><button class="mv-edit" onclick="openPosts('${r.t.id}')" title="編輯發文">✎</button></li>`;
       }else if(r.kind==='nopost'){
         html+=`<li><span class="mv-dot" style="background:var(--star-off)"></span><div class="mv-main"><b>發文日期：<span style="color:var(--text-muted)">未排定</span>　主題：${esc(r.t.name)} ${r.tripDates}</b><span>宣傳期：${r.promoRange}</span></div><button class="mv-edit" onclick="openPosts('${r.t.id}')" title="安排發文">✎</button></li>`;
@@ -6562,7 +6577,7 @@ function mkFormLink(t){
 // 優先讀取 TaiwanCalendar 公開資料；讀不到時用下面的備用清單（非週末的放假日，含補假）
 const MK_HOLIDAY_FALLBACK={
   2026:['0101','0216','0217','0218','0219','0220','0227','0403','0406','0501','0619','0925','0928','1009','1026','1225'],
-  2027:['0101','0204','0205','0208','0209','0210','0301','0405','0430','0609','0915','0928','1011','1025','1224','1231'],
+  2027:['0101','0204','0205','0208','0209','0210','0301','0405','0406','0430','0609','0915','0928','1011','1025','1224','1231'],
 };
 const mkOffCache={};
 async function mkLoadOffDays(year){
