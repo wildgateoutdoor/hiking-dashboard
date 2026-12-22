@@ -382,19 +382,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
 .cal-popup-item b{color:var(--text-2);font-weight:600;min-width:60px;flex-shrink:0}
 .cal-popup-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:4px}
 
-/* Marketing overview (list view) */
-.mktgview-head{margin-bottom:16px}
-.mktgview-month{margin-bottom:22px}
-.mktgview-month h3{font-family:var(--font-d);font-size:16px;font-weight:700;color:var(--text);margin-bottom:10px}
-.mktgview-list{list-style:none}
-.mktgview-list li{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border:1px solid var(--border-sub);border-radius:var(--r);background:var(--surface);box-shadow:var(--shadow-sm);margin-bottom:8px}
-.mv-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;margin-top:6px}
-.mv-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
-.mv-main b{font-size:14px;font-weight:600;color:var(--text)}
-.mv-main span{font-size:13px;color:var(--text-2)}
-.mv-tag{display:inline-block;padding:1px 9px;border-radius:11px;font-size:12px;font-weight:600;background:var(--surface);border:1px solid currentColor}
-.mv-edit{flex-shrink:0;width:28px;height:28px;border-radius:var(--r);border:none;background:transparent;color:var(--text-muted);cursor:pointer;font-size:14px;line-height:1}
-.mv-edit:hover{background:var(--surface-alt);color:var(--text)}
 .swatch{width:28px;height:28px;border-radius:50%;border:2px solid transparent;cursor:pointer;padding:0;transition:transform .1s}
 .swatch:hover{transform:scale(1.1)}
 .swatch.on{border-color:var(--text);box-shadow:0 0 0 2px var(--surface) inset}
@@ -577,7 +564,6 @@ tr.detail-row td.dr-body{padding:14px 18px 16px;border-top:1px solid var(--borde
   /* 住宿明細：日期／山屋名稱＋床位／費用 */
   .f-dyn-row.lodge-dyn{grid-template-columns:1fr 1fr!important}
   .f-dyn-row.lodge-dyn .f-row:first-child,.f-dyn-row.lodge-dyn .f-row:last-child{grid-column:1/-1}
-  .mktgview-list li{padding:10px 12px}
   .reg-btn{width:28px;height:28px}
   .cal-bar{flex-direction:column;align-items:stretch}.cal-add-btns .btn{flex:1;justify-content:center}
 
@@ -1545,7 +1531,6 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 #view-mktgview .mc-pre{font-weight:700;margin-right:4px;opacity:.85}
 #view-mktgview .mc-more{font-size:11px;color:var(--text-muted);padding:0 4px;cursor:pointer}
 #view-mktgview .mc-more:hover{color:var(--accent)}
-#view-mktgview .mc-list-h{font-size:16px;font-weight:700;margin:22px 0 12px}
 .mc-pop{min-width:220px;max-width:300px}
 .mc-pop-h{font-size:13px;font-weight:700;padding:6px 12px 4px;color:var(--text)}
 .mc-pop button{display:flex;align-items:center;gap:8px;padding:7px 12px}
@@ -2436,7 +2421,7 @@ let tlMonth=null,tlStatus='',expandedIds=new Set(),moreIds=new Set(),checkedIds=
 let reminderMode='time';try{const _rm=localStorage.getItem('hk-reminder-mode');if(_rm==='time'||_rm==='task'||_rm==='mktg')reminderMode=_rm}catch{}
 let scheduleSubFilter='all';
 let timeWindowFilter='14';try{const _tw=localStorage.getItem('hk-time-window');if(_tw==='7'||_tw==='14'||_tw==='all')timeWindowFilter=_tw}catch{}
-let mktgDateFrom='',mktgDateTo='',mcYear=null,mcMonth=null;
+let mcYear=null,mcMonth=null;
 
 function today(){const d=new Date();d.setHours(0,0,0,0);return d}
 function parseD(s){return new Date(s+'T00:00:00')}
@@ -3182,55 +3167,7 @@ function renderMktgView(){
   highlightHtml+=`<div class="mktg" style="margin-bottom:16px"><div class="mktg-header"><h2>本週行銷重點</h2></div>${mktgHighlightCards(weekItems)}</div>`;
   highlightHtml+=`<div class="mktg" style="margin-bottom:16px"><div class="mktg-header"><h2>本月行銷重點</h2></div>${mktgHighlightCards(monthItems)}</div>`;
 
-  // 以「發文」為單位：每筆發文一列，發文日期在最前面
-  const rows=[];
-  for(const it of getAllMktgPeriods()){
-    const t=it.trip;
-    const tripDates=tripDateShort(t);
-    const promoRange=`${fmtShort(dateStr(it.start))}~${fmtShort(t.deadline)}`;
-    const posts=(t.posts||[]).slice().sort((a,b)=>a.date<b.date?-1:1);
-    if(posts.length){
-      posts.forEach(p=>rows.push({sort:parseD(p.date),kind:'post',t,post:p,tripDates,promoRange}));
-    }else{
-      rows.push({sort:it.start,kind:'nopost',t,tripDates,promoRange});
-    }
-  }
-  for(const e of mktgEvents)rows.push({sort:parseD(e.date),kind:'event',ev:e});
-  for(const h of TW_HOLIDAYS)rows.push({sort:parseD(h.from),kind:'holiday',h});
-  rows.sort((a,b)=>a.sort-b.sort);
-
-  if(!mktgDateFrom){const n=today();mktgDateFrom=dateStr(n)}
-  if(!mktgDateTo){const m=new Date(today());m.setMonth(m.getMonth()+1);mktgDateTo=dateStr(m)}
-  const fFrom=parseD(mktgDateFrom),fTo=parseD(mktgDateTo);fTo.setHours(23,59,59);
-  const filtered=rows.filter(r=>r.sort>=fFrom&&r.sort<=fTo);
-
-  let html=mktgCalHTML()+highlightHtml+`<h3 class="mc-list-h">行銷時程列表</h3><div class="mktgview-head" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap"><button class="btn btn-p" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>加入行銷時程</button><div class="date-filter" style="margin:0"><input type="date" value="${mktgDateFrom}" onchange="mktgDateFrom=this.value;renderMktgView()"><span>~</span><input type="date" value="${mktgDateTo}" onchange="mktgDateTo=this.value;renderMktgView()"><button type="button" onclick="mktgDateFrom='';mktgDateTo='';renderMktgView()">重置</button></div></div>`;
-  if(filtered.length===0){el.innerHTML=html+'<div class="empty"><p>此期間沒有行銷時程</p></div>';return}
-  const groups=[];
-  for(const r of filtered){
-    const d=r.sort;const key=`${d.getFullYear()}年${d.getMonth()+1}月`;
-    let g=groups.find(x=>x.key===key);if(!g){g={key,items:[]};groups.push(g)}
-    g.items.push(r);
-  }
-  for(const g of groups){
-    html+=`<div class="mktgview-month"><h3>${g.key}</h3><ul class="mktgview-list">`;
-    for(const r of g.items){
-      if(r.kind==='holiday'){
-        const n=Math.round((parseD(r.h.to)-parseD(r.h.from))/864e5)+1;
-        html+=`<li><span class="mv-dot" style="background:#c53030"></span><div class="mv-main"><b><span class="mv-tag" style="color:#c53030;margin-right:6px">國定假日</span>${fmtShort(r.h.from)}${n>1?'~'+fmtShort(r.h.to):''}　${esc(r.h.name)}</b><span>${n>=3?`連假 ${n} 天`:`放假 ${n} 天`}</span></div></li>`;
-      }else if(r.kind==='post'){
-        html+=`<li><span class="mv-dot" style="background:var(--purple)"></span><div class="mv-main"><b>發文日期：${fmtShort(r.post.date)}　主題：${esc(r.t.name)} ${r.tripDates}</b><span>宣傳期：${r.promoRange}${r.post.label?`｜${esc(r.post.label)}`:''}</span></div><button class="mv-edit" onclick="openPosts('${r.t.id}')" title="編輯發文">✎</button></li>`;
-      }else if(r.kind==='nopost'){
-        html+=`<li><span class="mv-dot" style="background:var(--star-off)"></span><div class="mv-main"><b>發文日期：<span style="color:var(--text-muted)">未排定</span>　主題：${esc(r.t.name)} ${r.tripDates}</b><span>宣傳期：${r.promoRange}</span></div><button class="mv-edit" onclick="openPosts('${r.t.id}')" title="安排發文">✎</button></li>`;
-      }else{
-        const e=r.ev;const tc=tagColor(e.color);
-        const kd=mktgKind(e.kind);const tt=e.tripId?trips.find(x=>x.id===e.tripId):null;
-        html+=`<li><span class="mv-dot" style="background:${tc.c}"></span><div class="mv-main"><b>${kd?`<span class="mv-tag" style="color:${tc.c};margin-right:6px">${kd.label}</span>`:''}${fmtShort(e.date)}${e.dateEnd?'~'+fmtShort(e.dateEnd):''}　${esc(e.title)}</b>${tt||e.note?`<span>${tt?'關聯活動：'+esc(tt.name):''}${tt&&e.note?'｜':''}${e.note?esc(e.note):''}</span>`:''}</div><button class="mv-edit" onclick="openMktgEvent('${e.id}')" title="編輯">✎</button><button class="mv-edit" onclick="delMktgEvent('${e.id}')" title="刪除">🗑</button></li>`;
-      }
-    }
-    html+='</ul></div>';
-  }
-  el.innerHTML=html;
+  el.innerHTML=mktgCalHTML()+highlightHtml;
 }
 
 // 獨立行銷時程：新增/編輯/刪除
