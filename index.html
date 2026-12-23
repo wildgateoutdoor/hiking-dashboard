@@ -1906,7 +1906,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <summary>名單與人數</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
-            <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
+            <div class="f-row"><label for="f-cap">滿團人數</label><input id="f-cap" type="number" min="1" required placeholder="例：16"></div>
           </div>
           <div id="f-participant-list"></div>
           <div class="f-pair">
@@ -2604,7 +2604,6 @@ function tryAutoFill(){
     if(ar.months<0){applyHintEl.textContent='此路線免申請';applyHintEl.classList.add('show')}
     else{const ad=calcDateBefore(tripDate,ar.months,ar.days);applyHintEl.textContent='申請截止：'+fmtDate(dateStr(ad))+'（'+applyLabel(ar)+'）';applyHintEl.classList.add('show')}
   }else{applyHintEl.classList.remove('show')}
-  if(!editId){const fa=document.getElementById('f-full-alert');if(fa)fa.checked=/富士山/.test(name)}
 }
 
 // ── Marketing priorities ──
@@ -6204,9 +6203,8 @@ async function adjReg(id,delta){
   if(t.capacity>0&&next>t.capacity)return;
   const patch={registered:next};
   if((t.applied||0)>next)patch.applied=next;
-  const fa=t.fullAlert!==false;
-  if(fa&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
-  if(fa&&t.status==='full'&&next<t.capacity)patch.status='reg';
+  if(t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function editReg(id){
@@ -6215,9 +6213,8 @@ async function editReg(id){
   const n=parseInt(v,10);if(isNaN(n)||n<0)return;
   const next=t.capacity>0?Math.min(n,t.capacity):n;
   const patch={registered:next};if((t.applied||0)>next)patch.applied=next;
-  const fa2=t.fullAlert!==false;
-  if(fa2&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
-  if(fa2&&t.status==='full'&&next<t.capacity)patch.status='reg';
+  if(t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function adjApplied(id,delta){if(!await ensureEditor())return;const t=trips.find(x=>x.id===id);if(!t)return;const max=t.registered||0;const next=Math.max(0,Math.min(max,(t.applied||0)+delta));store.upd(id,{applied:next})}
@@ -6719,7 +6716,7 @@ function toggleExpandAll(){
   render();
 }
 
-async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-ins-type').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
+async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-ins-type').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
 async function openEdit(id){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;editId=id;
@@ -6737,7 +6734,6 @@ async function openEdit(id){
   document.getElementById('f-status').value=t.status||'reg';
   document.getElementById('f-rem-trip').value=t.remindTrip||'';document.getElementById('f-rem-member').value=t.remindMember||'';
   renderParticipantList(t);
-  document.getElementById('f-full-alert').checked=t.fullAlert!==false;
   const dep=t.departure||{};document.getElementById('f-dep-location').value=dep.location||'';document.getElementById('f-dep-time').value=dep.time||'';document.getElementById('f-dep-notes').value=dep.notes||'';renderStartPoints(t);
   const cd2=t.charterDetail||{};document.getElementById('f-charter-qty').value=cd2.qty||'';
   document.getElementById('f-guide-fee').value=t.guideFee||'';
@@ -6761,8 +6757,7 @@ function saveTrip(e){
   const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,transport:document.getElementById('f-transport').checked,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),insuranceType:document.getElementById('f-ins-type').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value};
   data.private=document.getElementById('f-private').checked;
   data.name=baseTripName(data.name)+(data.private?PRIVATE_SUFFIX:'');
-  data.fullAlert=document.getElementById('f-full-alert').checked;
-  if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
+  if(data.registered>=data.capacity&&data.capacity>0&&data.status==='reg')data.status='full';
   data.startPoints=collectStartPoints();
   data.remindTrip=document.getElementById('f-rem-trip').value.trim();
   data.remindMember=document.getElementById('f-rem-member').value.trim();
