@@ -6198,7 +6198,7 @@ async function adjReg(id,delta){
   if(t.capacity>0&&next>t.capacity)return;
   const patch={registered:next};
   if((t.applied||0)>next)patch.applied=next;
-  const fa=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
+  const fa=t.fullAlert!==false;
   if(fa&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
   if(fa&&t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
@@ -6209,7 +6209,7 @@ async function editReg(id){
   const n=parseInt(v,10);if(isNaN(n)||n<0)return;
   const next=t.capacity>0?Math.min(n,t.capacity):n;
   const patch={registered:next};if((t.applied||0)>next)patch.applied=next;
-  const fa2=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
+  const fa2=t.fullAlert!==false;
   if(fa2&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
   if(fa2&&t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
@@ -6731,7 +6731,7 @@ async function openEdit(id){
   document.getElementById('f-status').value=t.status||'reg';
   document.getElementById('f-rem-trip').value=t.remindTrip||'';document.getElementById('f-rem-member').value=t.remindMember||'';
   renderParticipantList(t);
-  document.getElementById('f-full-alert').checked=t.fullAlert===undefined?/富士山/.test(t.name):!!t.fullAlert;
+  document.getElementById('f-full-alert').checked=t.fullAlert!==false;
   const dep=t.departure||{};document.getElementById('f-dep-location').value=dep.location||'';document.getElementById('f-dep-time').value=dep.time||'';document.getElementById('f-dep-notes').value=dep.notes||'';renderStartPoints(t);
   const cd2=t.charterDetail||{};document.getElementById('f-charter-qty').value=cd2.qty||'';
   document.getElementById('f-guide-fee').value=t.guideFee||'';
