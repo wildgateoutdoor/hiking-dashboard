@@ -15,7 +15,7 @@
 //   - 包團報名表在後台找不到梯次 → 自動新增一梯，名稱後面加「（包團）」、private: true（第一天是交通日的路線會沿用 transport 設定）
 //
 // 另一種呼叫：{ form: { title, options } }（Apps Script 讀 Google 表單「行程日期」選項送來）
-//   → 後台沒有的梯次自動新增（狀態報名中、滿團 8 人、報名截止照規則）；
+//   → 後台沒有的梯次自動新增（狀態報名中、滿團 8 人（富士山 24 人）、報名截止照規則）；
 //     回傳每個選項對到的梯次，該下架的選項 remove: true，Apps Script 會把它從表單移除：
 //       要抽籤的路線（「申請規則」有規則、不是免申請）：抽籤日（＝申請截止日）的隔天
 //       不用抽籤的路線：活動當天 0:00（台灣時間）
@@ -242,13 +242,18 @@ function lotteryOf(name: string, date: string, applyRules: Rule[]): string | nul
   return dateBefore(date, r);
 }
 
+// 新梯次的預設滿團人數：富士山 24 人，其他路線 8 人
+function capacityOf(name: string): number {
+  return name.includes("富士山") ? 24 : 8;
+}
+
 // 新梯次的預設內容（和後台「新增活動」、form_dates.ts 相同的欄位）
 function newTripData(name: string, start: string, end: string, rules: any[], status: string, transport: boolean) {
   const nights = Math.max(0, daysBetween(start, end));
   const id = "sy" + start.replace(/-/g, "") + Math.random().toString(36).slice(2, 8);
   return {
     id, name, date: start, dateEnd: end, deadline: deadlineOf(name, start, rules), status, transport,
-    capacity: 8, registered: 0, applied: 0, promoted: 0, guide: "", notes: "", notesHtml: "",
+    capacity: capacityOf(name), registered: 0, applied: 0, promoted: 0, guide: "", notes: "", notesHtml: "",
     meal: { pay: "no", book: "no" }, porter: { weight: 0, totalCost: 0 },
     lodging: Array.from({ length: nights }, () => ({ pay: "no", beds: "", book: "no", cost: 0, hutName: "", lodgeDate: "" })),
     tripFee: 0, tripFees: [], guideFee: 0, mealCost: 0, createdAt: Date.now(),
