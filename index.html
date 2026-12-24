@@ -1893,7 +1893,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <summary>名單與人數</summary>
           <div class="f-pair">
             <div class="f-row"><label for="f-reg">目前報名人數</label><input id="f-reg" type="number" min="0" value="0" required></div>
-            <div class="f-row"><label for="f-cap">滿團人數</label><div style="display:flex;align-items:center;gap:8px;flex:1"><input id="f-cap" type="number" min="1" required placeholder="例：16" style="flex:1"><label style="font-size:12px;white-space:nowrap;cursor:pointer;display:flex;align-items:center;gap:4px"><input type="checkbox" id="f-full-alert"> 滿團提醒</label></div></div>
+            <div class="f-row"><label for="f-cap">滿團人數</label><input id="f-cap" type="number" min="1" required placeholder="例：16"></div>
           </div>
           <div id="f-participant-list"></div>
           <div class="f-pair">
@@ -2036,6 +2036,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <button class="stab" data-tab="meal" onclick="switchTab('meal')">餐食預定</button>
           <button class="stab" data-tab="driver" onclick="switchTab('driver')">司機資訊</button>
           <button class="stab" data-tab="taskrem" onclick="switchTab('taskrem')">團務提醒</button>
+          <button class="stab" data-tab="line" onclick="switchTab('line')">LINE 提醒</button>
         </div>
         <div class="stab-group inactive" data-group="mktg">
           <button class="stab" data-tab="mktg" onclick="switchTab('mktg')">行銷宣傳</button>
@@ -2125,6 +2126,11 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
           <div class="f-row"><label>活動日前幾天提醒</label><input id="tr-days" type="text" placeholder="例：14 或 7,3,1" style="font-variant-numeric:tabular-nums"></div>
         </div>
         <div class="f-actions"><button type="button" class="btn btn-p" onclick="addTaskReminder()">新增</button></div>
+      </div>
+
+      <div class="stab-panel" id="tab-line">
+        <p style="font-size:13px;color:var(--text-muted);margin-bottom:16px">每天 07:00 把還沒完成的事（已逾期、今天、明天）傳到開啟的 LINE 群組；都沒有的日子不傳。在群組裡打「待辦」隨時查詢、打「全部待辦」看 14 天內清單。為了避免客人把官方帳號拉進自己的群組，新加入的群組預設不提醒，確認是團務群組後再按「開啟」；客人的一對一私訊不會收到任何團務資料。設定方式見 LINE_REMIND_SETUP.md。</p>
+        <div id="line-panel"><div class="rule-empty">讀取中…</div></div>
       </div>
 
       <div class="stab-panel" id="tab-mingroup">
@@ -2341,7 +2347,7 @@ const DEF_TASK_REMINDERS=[
   {id:'tr1',name:'訂包車時間',daysBefore:[14]},
   {id:'tr2',name:'保險處理',daysBefore:[2]},
   {id:'tr3',name:'天氣提醒',daysBefore:[7,3,1]},
-  {id:'tr4',name:'行前手冊發放',daysBefore:[14]},
+  {id:'tr4',name:'行前手冊發放',daysBefore:[7]},
 ];
 let memberTiers=[];
 let trips=[],deadlineRules=[],applyRules=[],lodgeRules=[],mealRules=[],driverList=[],mktgRules=[],minGroupRules=[],mktgEvents=[],taskReminders=[],equipPricing=[],porterPricing=[];
@@ -2600,7 +2606,6 @@ function tryAutoFill(){
     if(ar.months<0){applyHintEl.textContent='此路線免申請';applyHintEl.classList.add('show')}
     else{const ad=calcDateBefore(tripDate,ar.months,ar.days);applyHintEl.textContent='申請截止：'+fmtDate(dateStr(ad))+'（'+applyLabel(ar)+'）';applyHintEl.classList.add('show')}
   }else{applyHintEl.classList.remove('show')}
-  if(!editId){const fa=document.getElementById('f-full-alert');if(fa)fa.checked=/富士山/.test(name)}
 }
 
 // ── Marketing priorities ──
@@ -5242,11 +5247,54 @@ function openSettings(){setView('settings')}
 function closeSettings(){setView('list')}
 function switchTab(tab){
   document.querySelectorAll('.stab').forEach(b=>b.classList.toggle('on',b.dataset.tab===tab));
-  ['deadline','apply','lodge','meal','driver','taskrem','mingroup','mktg','equip','porter'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('on',t===tab));
+  ['deadline','apply','lodge','meal','driver','taskrem','line','mingroup','mktg','equip','porter'].forEach(t=>document.getElementById('tab-'+t).classList.toggle('on',t===tab));
   const activeBtn=document.querySelector(`.stab[data-tab="${tab}"]`);
   if(activeBtn){const ag=activeBtn.closest('.stab-group');document.querySelectorAll('.stab-group').forEach(g=>{g.classList.toggle('active',g===ag);g.classList.toggle('inactive',g!==ag)})}
   if(tab==='taskrem')renderTaskReminderList();
+  if(tab==='line')loadLinePanel();
 }
+
+// ── LINE 群組提醒（supabase/functions/line-remind） ──
+const LINE_API=SB_URL+'/functions/v1/line-remind';
+async function lineApi(action,body={}){
+  const res=await fetch(LINE_API,{method:'POST',headers:{'Content-Type':'application/json',apikey:SB_KEY,Authorization:'Bearer '+SB_KEY,'x-admin-pw':adminPw()},body:JSON.stringify({action,...body})});
+  const j=await res.json().catch(()=>({}));
+  if(!res.ok)throw new Error(j.error||'連線失敗（'+res.status+'）');
+  return j;
+}
+async function loadLinePanel(){
+  const el=document.getElementById('line-panel');
+  let st;
+  try{st=await lineApi('admin:status')}
+  catch(e){el.innerHTML=`<div class="rule-empty">讀取失敗：${esc(e.message)}</div>`;return}
+  const KIND={group:'群組',room:'聊天室',user:'個人'};
+  let h='';
+  if(!st.configured)h+=`<div class="rule-empty" style="margin-bottom:12px">⚠️ 還沒設定 LINE 金鑰（LINE_CHANNEL_ACCESS_TOKEN／LINE_CHANNEL_SECRET）</div>`;
+  h+=`<h3 style="font-size:14px;font-weight:600;margin-bottom:8px">接收提醒的群組</h3><div class="tr-list">`;
+  if(!st.targets.length)h+=`<div class="rule-empty">尚未有群組：把 LINE 官方帳號邀進團務群組後，重新整理這頁，再按「開啟」</div>`;
+  for(const t of st.targets){
+    h+=`<div class="tr-item"><div class="tr-item-info"><div class="tr-item-name">${esc(t.name||'（未命名）')}</div><div class="tr-item-days">${KIND[t.kind]||t.kind}｜${t.enabled?'✅ 每日提醒中':'⏸ 已暫停'}</div></div><div class="rule-acts"><button class="btn btn-g" onclick="lineToggle('${escAttr(t.id)}',${!t.enabled})">${t.enabled?'暫停':'開啟'}</button><button class="act-btn del" onclick="lineRemove('${escAttr(t.id)}')" title="移除">${delSvg}</button></div></div>`;
+  }
+  h+=`</div>`;
+  const lr=st.lastRun;
+  if(lr){
+    const at=new Date(lr.at).toLocaleString('zh-TW',{hour12:false});
+    const fail=(lr.targets||[]).filter(x=>!x.ok);
+    h+=`<p style="font-size:13px;color:var(--text-muted);margin-bottom:12px">上次執行：${esc(at)}｜${lr.sent?`已傳送 ${(lr.targets||[]).length-fail.length} 個群組`:'沒有待辦，未傳送'}${fail.length?`｜❌ 失敗：${esc(fail.map(x=>(x.name||x.id)+' '+x.error).join('；'))}`:''}</p>`;
+  }
+  h+=`<h3 style="font-size:14px;font-weight:600;margin-bottom:8px">今天的提醒內容預覽</h3>`;
+  h+=`<pre style="white-space:pre-wrap;font:13px/1.6 var(--font);background:var(--bg);border:1px solid var(--border-sub);border-radius:var(--r);padding:12px;max-height:320px;overflow:auto">${esc(st.preview||'沒有逾期、今天或明天到期的事項，今天不會傳送')}</pre>`;
+  h+=`<div class="f-actions"><button type="button" class="btn btn-p" onclick="lineSendNow()"${st.configured&&st.preview?'':' disabled'}>立即傳送到群組</button></div>`;
+  el.innerHTML=h;
+}
+async function lineSendNow(){
+  if(!confirm('現在把待辦事項傳到所有開啟提醒的群組？'))return;
+  try{const r=await lineApi('admin:send');const fail=(r.targets||[]).filter(x=>!x.ok);toast(fail.length?`有 ${fail.length} 個群組傳送失敗`:`已傳送到 ${(r.targets||[]).length} 個群組`)}
+  catch(e){toast('傳送失敗：'+e.message)}
+  loadLinePanel();
+}
+async function lineToggle(id,enabled){try{await lineApi('admin:toggle',{id,enabled});toast(enabled?'已開啟':'已暫停')}catch(e){toast(e.message)}loadLinePanel()}
+async function lineRemove(id){if(!confirm('移除這個群組？（機器人還在群組裡的話，打「綁定提醒」可重新加入）'))return;try{await lineApi('admin:remove',{id});toast('已移除')}catch(e){toast(e.message)}loadLinePanel()}
 
 const delSvg='<svg viewBox="0 0 24 24"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>';
 const editSvg='<svg viewBox="0 0 24 24"><path d="M11 4H4a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 013 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>';
@@ -6156,9 +6204,8 @@ async function adjReg(id,delta){
   if(t.capacity>0&&next>t.capacity)return;
   const patch={registered:next};
   if((t.applied||0)>next)patch.applied=next;
-  const fa=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
-  if(fa&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
-  if(fa&&t.status==='full'&&next<t.capacity)patch.status='reg';
+  if(t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function editReg(id){
@@ -6167,9 +6214,8 @@ async function editReg(id){
   const n=parseInt(v,10);if(isNaN(n)||n<0)return;
   const next=t.capacity>0?Math.min(n,t.capacity):n;
   const patch={registered:next};if((t.applied||0)>next)patch.applied=next;
-  const fa2=t.fullAlert===undefined?/富士山/.test(t.name):t.fullAlert;
-  if(fa2&&t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
-  if(fa2&&t.status==='full'&&next<t.capacity)patch.status='reg';
+  if(t.capacity>0&&next>=t.capacity&&t.status==='reg')patch.status='full';
+  if(t.status==='full'&&next<t.capacity)patch.status='reg';
   store.upd(id,patch);
 }
 async function adjApplied(id,delta){if(!await ensureEditor())return;const t=trips.find(x=>x.id===id);if(!t)return;const max=t.registered||0;const next=Math.max(0,Math.min(max,(t.applied||0)+delta));store.upd(id,{applied:next})}
@@ -6671,7 +6717,7 @@ function toggleExpandAll(){
   render();
 }
 
-async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-ins-type').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});document.getElementById('f-full-alert').checked=false;showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
+async function openAdd(){if(!await ensureEditor())return;editId=null;renderStartPoints({});document.getElementById('m-title').textContent='新增活動';document.getElementById('trip-form').reset();document.getElementById('f-reg').value='0';document.getElementById('f-status').value='reg';document.getElementById('deadline-hint').classList.remove('show');document.getElementById('apply-hint').classList.remove('show');document.getElementById('f-dep-location').value='';document.getElementById('f-dep-time').value='';document.getElementById('f-dep-notes').value='';document.getElementById('f-charter-qty').value='';document.getElementById('f-guide-fee').value='';document.getElementById('f-trip-fees').innerHTML='';document.getElementById('f-meal-cost').value='';document.getElementById('f-charter-cost').value='';document.getElementById('f-ins-cost').value='';document.getElementById('f-ins-type').value='';document.getElementById('f-shuttle-cost').value='';document.getElementById('f-shuttle-qty').value='';document.getElementById('f-lodge-details').innerHTML='';document.getElementById('f-meal-details').innerHTML='';document.getElementById('f-charter-contacts').innerHTML='';document.getElementById('f-shuttle-contacts').innerHTML='';document.getElementById('f-equip-renters').innerHTML='';document.getElementById('f-porter-buyers').innerHTML='';document.getElementById('f-notes').innerHTML='';renderParticipantList({});showOv('ov-trip');setTimeout(()=>{const mb=document.querySelector('#ov-trip .modal-body');if(mb)mb.scrollTop=0},0)}
 async function openEdit(id){
   if(!await ensureEditor())return;
   const t=trips.find(x=>x.id===id);if(!t)return;editId=id;
@@ -6689,7 +6735,6 @@ async function openEdit(id){
   document.getElementById('f-status').value=t.status||'reg';
   document.getElementById('f-rem-trip').value=t.remindTrip||'';document.getElementById('f-rem-member').value=t.remindMember||'';
   renderParticipantList(t);
-  document.getElementById('f-full-alert').checked=t.fullAlert===undefined?/富士山/.test(t.name):!!t.fullAlert;
   const dep=t.departure||{};document.getElementById('f-dep-location').value=dep.location||'';document.getElementById('f-dep-time').value=dep.time||'';document.getElementById('f-dep-notes').value=dep.notes||'';renderStartPoints(t);
   const cd2=t.charterDetail||{};document.getElementById('f-charter-qty').value=cd2.qty||'';
   document.getElementById('f-guide-fee').value=t.guideFee||'';
@@ -6713,8 +6758,7 @@ function saveTrip(e){
   const data={name:document.getElementById('f-name').value.trim(),date:document.getElementById('f-date').value,dateEnd:document.getElementById('f-date-end').value,transport:document.getElementById('f-transport').checked,deadline:document.getElementById('f-dead').value,registered:parseInt(document.getElementById('f-reg').value)||0,capacity:parseInt(document.getElementById('f-cap').value)||1,notes:_notesTxt,notesHtml:_notesTxt?_notesHtml:'',lodgeNotes:document.getElementById('f-lodge-notes').value.trim(),mealNotes:document.getElementById('f-meal-notes').value.trim(),insuranceNotes:document.getElementById('f-insurance-notes').value.trim(),insuranceType:document.getElementById('f-ins-type').value.trim(),applyStatus:document.getElementById('f-apply-status').value,applyStatusNotes:document.getElementById('f-apply-status-notes').value.trim(),guide:document.getElementById('f-guide').value.trim(),excelLink:document.getElementById('f-excel').value.trim(),status:document.getElementById('f-status').value};
   data.private=document.getElementById('f-private').checked;
   data.name=baseTripName(data.name)+(data.private?PRIVATE_SUFFIX:'');
-  data.fullAlert=document.getElementById('f-full-alert').checked;
-  if(data.fullAlert&&data.registered>=data.capacity&&data.status==='reg')data.status='full';
+  if(data.registered>=data.capacity&&data.capacity>0&&data.status==='reg')data.status='full';
   data.startPoints=collectStartPoints();
   data.remindTrip=document.getElementById('f-rem-trip').value.trim();
   data.remindMember=document.getElementById('f-rem-member').value.trim();
