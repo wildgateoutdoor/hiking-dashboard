@@ -14,12 +14,12 @@ const src = fs.readFileSync(path.join(here, "../../../../supabase/functions/trip
 const mod = src
   .replace(/^import \{ createClient \}.*$/m, "")
   .replace(/const db = createClient\([\s\S]*?\);/, "let db: any;")
-  .replace(/^function (rowRange|findTrip|resolveRoute|titleRoute)\b/gm, "export function $1")
+  .replace(/^function (rowRange|findTrip|resolveRoute|titleRoute|capacityOf)\b/gm, "export function $1")
   .replace(/^const titleRoute/m, "export const titleRoute")
   .replace(/^Deno\.serve\([\s\S]*$/m, "");
 const tmp = path.join(path.dirname(path.resolve(outF)), "_form-dates-local.ts");
 fs.writeFileSync(tmp, "const Deno: any = { env: { get: () => '' } };\n" + mod);
-const { rowRange, findTrip, resolveRoute, titleRoute } = await import(url.pathToFileURL(tmp).href);
+const { rowRange, findTrip, resolveRoute, titleRoute, capacityOf } = await import(url.pathToFileURL(tmp).href);
 fs.unlinkSync(tmp);
 
 const forms = JSON.parse(fs.readFileSync(formsF, "utf8"));
@@ -62,7 +62,9 @@ for (const f of forms) {
       start = cand > r.start ? `${y - 1}-${pad(+tx[1])}-${pad(+tx[2])}` : cand;
     }
     const name = resolveRoute(names, prefix, titleRoute(f.title)) || prefix || titleRoute(f.title);
-    const routeTrips = trips.filter((t: any) => String(t.name).trim() === name && t.status !== "private");
+    // 包團（名稱有「（包團）」、private: true，或舊資料狀態 private）不算
+    const isPriv = (t: any) => t.private === true || t.status === "private" || /[（(]包團[)）]\s*$/.test(String(t.name));
+    const routeTrips = trips.filter((t: any) => String(t.name).trim() === name && !isPriv(t));
     const hit = findTrip(routeTrips, r.start, r.end) || findTrip(routeTrips, start, r.end);
     if (hit) continue;
     if (r.end < today) continue;   // 已經過去的選項不補
@@ -72,10 +74,10 @@ for (const f of forms) {
     console.log(`   ＋ 後台沒有：${name} ${start}～${r.end}（報名截止 ${t.deadline || "無規則"}）  ← ${opt}`);
   }
 }
-const vals = created.map((t, i) => `('ff${t.date.replace(/-/g, "")}${i}${Math.random().toString(36).slice(2, 6)}','${t.name.replace(/'/g, "''")}','${t.date}','${t.dateEnd}','${t.deadline}',${t.nights},${t.transport})`).join(",\n");
-const sql = created.length ? `with v(id,name,d,de,dl,nights,tx) as (values\n${vals})
+const vals = created.map((t, i) => `('ff${t.date.replace(/-/g, "")}${i}${Math.random().toString(36).slice(2, 6)}','${t.name.replace(/'/g, "''")}','${t.date}','${t.dateEnd}','${t.deadline}',${t.nights},${t.transport},${capacityOf(t.name)})`).join(",\n");
+const sql = created.length ? `with v(id,name,d,de,dl,nights,tx,cap) as (values\n${vals})
 insert into trips (id, data)
-select id, jsonb_build_object('id',id,'name',name,'date',d,'dateEnd',de,'deadline',dl,'transport',tx,'status','reg','capacity',8,'registered',0,'applied',0,'promoted',0,
+select id, jsonb_build_object('id',id,'name',name,'date',d,'dateEnd',de,'deadline',dl,'transport',tx,'status','reg','capacity',cap,'registered',0,'applied',0,'promoted',0,
 'meal',jsonb_build_object('pay','no','book','no'),'guide','','notes','','notesHtml','','porter',jsonb_build_object('weight',0,'totalCost',0),
 'lodging',coalesce((select jsonb_agg(jsonb_build_object('pay','no','beds','','book','no','cost',0,'hutName','','lodgeDate','')) from generate_series(1,nights)),'[]'::jsonb),
 'tripFee',0,'tripFees','[]'::jsonb,'guideFee',0,'mealCost',0,'createdAt',(extract(epoch from now())*1000)::bigint,

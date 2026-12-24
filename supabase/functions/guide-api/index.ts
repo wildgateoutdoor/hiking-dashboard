@@ -248,7 +248,7 @@ async function weeklyRemind() {
 
 // 徵嚮導中的團：團務列表按了「找嚮導」、還沒排到嚮導、還沒出發
 function isRecruiting(t: any, today: string) {
-  return t.needGuide === true && !String(t.guide || "").trim() && !!t.date && t.date >= today && !["collapsed", "done"].includes(t.status);
+  return t.needGuide === true && !String(t.guide || "").trim() && !!t.date && t.date >= today && !["collapsed", "weather", "lottery", "done"].includes(t.status);
 }
 function tripDays(t: Trip) {
   const out: string[] = [];
@@ -354,7 +354,7 @@ async function me(b: Record<string, any>) {
   // 報帳可選的團：自己有排班的 ＋ 前後一段時間內的活動（倒團除外）
   const lo = addDays(today, -120), hi = addDays(today, 30);
   const pick = new Map<string, Trip>();
-  for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && t.status !== "collapsed") pick.set(t.id, t);
+  for (const t of allTrips) if (t.date && t.date >= lo && t.date <= hi && !["collapsed", "weather", "lottery"].includes(t.status)) pick.set(t.id, t);
   for (const id of myTripIds) { const t = tripMap.get(id); if (t) pick.set(id, t); }
   const tripsOut = g.pending ? [] : [...pick.values()].map(tripBrief).sort((a, c) => String(c.date).localeCompare(String(a.date)));
 
@@ -369,7 +369,7 @@ async function me(b: Record<string, any>) {
   for (const k of PUBLIC_GUIDE_FIELDS.split(",")) pub[k] = g[k];
   return {
     today, guide: pub, pending: !!g.pending, certs, plans, recruit, shifts: shiftOut, availability: avail, trips: tripsOut, urls, categories: CLAIM_CATEGORIES,
-    claims: claims.map(({ guide_id: _g, ...c }) => c),
+    claims: claims.map(({ guide_id: _g, ...c }) => ({ ...c, trip_end: (c.trip_id && tripMap.get(c.trip_id)?.dateEnd) || null })),
   };
 }
 
@@ -526,8 +526,9 @@ async function saveClaim(g: any, b: Record<string, any>) {
     if (!r) throw new HttpError(400, "找不到這個活動，請重新整理");
     trip_name = str(r.data?.name, 100) || null; trip_date = r.data?.date || null;
   }
-  const bk = bank(b);
-  if (!bk.bank_code || !bk.bank_account || !bk.account_name) throw new HttpError(400, "請填寫匯款帳戶（銀行代碼、帳號、戶名）");
+  // 匯款帳戶一律用「我的資料」裡的帳戶
+  const bk = bank(g);
+  if (!bk.bank_code || !bk.bank_account || !bk.account_name) throw new HttpError(400, "請先到「我的資料」填好匯款帳戶（銀行代碼、帳號、戶名）");
   const head = {
     trip_id: tid, trip_name, trip_date, total, note: strOrNull(b.note, 500), ...bk,
     status: "pending", reject_reason: null, updated_at: new Date().toISOString(),
@@ -553,8 +554,6 @@ async function saveClaim(g: any, b: Record<string, any>) {
   must(await db.from("guide_claim_items").insert(items.map((x: any) => ({ ...x, claim_id: claimId }))));
   const kept = new Set(items.flatMap((x: any) => x.receipts));
   await removeFiles(oldReceipts.filter((p) => !kept.has(p)));
-
-  if (b.save_bank) must(await db.from("guides").update({ ...bk, updated_at: new Date().toISOString() }).eq("id", g.id));
 
   if (!b.id || resubmit) {
     await sendMail(`【嚮導報帳】${g.name} ${fmtMoney(total)}${trip_name ? "・" + trip_name : ""}`, [
@@ -659,6 +658,9 @@ async function checkAdmin(req: Request) {
   if (!pw || !sameStr(await sha256hex(pw), want)) throw new HttpError(401, "後台密碼錯誤");
 }
 
+// 嚮導費率的項目（和後台 index.html 的 GUIDE_RATE_ITEMS 一致）
+const PAY_RATE_KEYS = ["d0", "hill_full", "hill_half", "high", "high_carry"];
+
 // 報帳單狀態可以怎麼改
 const NEXT: Record<string, string[]> = {
   pending: ["approved", "rejected"],
@@ -703,6 +705,20 @@ async function admin(action: string, b: Record<string, any>) {
         if (r.error?.code === "23505") throw new HttpError(409, "這個 Email 已經在嚮導名單裡");
         return { ok: true, id: must(r).id };
       }
+      return { ok: true };
+    }
+    case "admin:savePayRates": {
+      // 嚮導費率：null＝跟著預設；否則每一項都要是 0 以上的整數
+      let rates: Record<string, number> | null = null;
+      if (b.pay_rates && typeof b.pay_rates === "object") {
+        rates = {};
+        for (const k of PAY_RATE_KEYS) {
+          const s = String(b.pay_rates[k] ?? "").replace(/[,\s$元]/g, "");
+          if (!/^[0-9]{1,7}$/.test(s)) throw new HttpError(400, "嚮導費請填 0 以上的整數");
+          rates[k] = Number(s);
+        }
+      }
+      must(await db.from("guides").update({ pay_rates: rates }).eq("id", uuid(b.id)));
       return { ok: true };
     }
     case "admin:approveGuide":
@@ -804,6 +820,12 @@ async function admin(action: string, b: Record<string, any>) {
       const ok = await sendMail("【嚮導報帳】測試信", [["時間", new Date().toISOString()]], "這是一封測試信，收到代表嚮導報帳的通知設定成功。");
       if (!ok) throw new HttpError(500, "寄送失敗，請到 Supabase 的 Edge Function 紀錄查看原因");
       return { ok: true };
+    }
+
+    // 收支總覽用：每一團的嚮導報帳金額（退回的不算）
+    case "admin:claimTotals": {
+      const rows: any[] = must(await db.from("guide_claims").select("trip_id,status,total").not("trip_id", "is", null).neq("status", "rejected"));
+      return { claims: rows };
     }
 
     case "admin:weeklyRemind":
