@@ -1521,7 +1521,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 #view-mktgview .mc-hint{font-size:12.5px;color:var(--text-muted)}
 #view-mktgview .mc-day{min-height:112px}
 #view-mktgview .mc-day.holiday:not(.today){background:color-mix(in srgb,#fc8181 8%,transparent)}
-#view-mktgview .mc-day .cal-num{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-mktgview .mc-day .cal-holiday-tag{max-width:100%;box-sizing:border-box;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #view-mktgview .mc-ev,#view-mktgview .mc-sp{height:21px;line-height:21px;margin-bottom:3px}
 #view-mktgview .mc-ev{background:var(--eb);color:var(--ec);font-size:11.5px;font-weight:600;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;margin-left:-9px;margin-right:-10px;border-left:3px solid transparent}
 #view-mktgview .mc-ev.rl{margin-left:0;border-top-left-radius:6px;border-bottom-left-radius:6px;border-left-color:var(--ec)}
@@ -1531,6 +1531,19 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 #view-mktgview .mc-pre{font-weight:700;margin-right:4px;opacity:.85}
 #view-mktgview .mc-more{font-size:11px;color:var(--text-muted);padding:0 4px;cursor:pointer}
 #view-mktgview .mc-more:hover{color:var(--accent)}
+#view-mktgview .mc-day{position:relative}
+#view-mktgview .mc-wk{display:flex;gap:4px;height:21px;line-height:19px;margin-bottom:3px;padding:0 6px;border:1px solid #BEE3F8;border-radius:6px;background:#EBF8FF;color:#2B6CB0;font-size:11.5px;cursor:pointer;overflow:hidden}
+#view-mktgview .mc-wk-l{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#view-mktgview .mc-wk-add{position:absolute;top:6px;right:6px;padding:1px 6px;border:none;border-radius:6px;background:#EBF8FF;color:#2B6CB0;font:600 11px var(--font);cursor:pointer;opacity:0}
+#view-mktgview .mc-day:hover .mc-wk-add,#view-mktgview .mc-wk-add:focus-visible{opacity:1}
+@media(hover:none){#view-mktgview .mc-wk-add{opacity:1}}
+.wk-card{margin:16px 0;padding:14px 18px}
+.wk-card h4{font-size:16px;font-weight:700;margin-bottom:8px}
+.wk-row{display:flex;flex-wrap:wrap;gap:4px 20px;padding:5px 0;font-size:14px;color:var(--text-2)}
+.wk-row b{font-size:17px;color:var(--text);font-variant-numeric:tabular-nums}
+.wk-row strong{min-width:64px;color:var(--text)}
+.wk-none{font-size:13px;color:var(--text-muted)}
+.wk-sum{font-size:14px;font-weight:600;color:var(--accent);margin-bottom:16px}
 .mc-pop{min-width:220px;max-width:300px}
 .mc-pop-h{font-size:13px;font-weight:700;padding:6px 12px 4px;color:var(--text)}
 .mc-pop button{display:flex;align-items:center;gap:8px;padding:7px 12px}
@@ -1541,7 +1554,7 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
 .me-kinds{display:flex;flex-wrap:wrap;gap:8px}
 .me-kind{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border);background:var(--surface);color:var(--text-2);font:600 13px var(--font);cursor:pointer}
 .me-kind.on{border-color:var(--kc);background:color-mix(in srgb,var(--kc) 12%,var(--surface));color:var(--kc)}
-#ov-mktgevent .f-actions .me-del{margin-right:auto;color:var(--red)}
+#ov-mktgevent .f-actions .me-del,#ov-work .f-actions .me-del{margin-right:auto;color:var(--red)}
 @media(max-width:700px){
   #view-mktgview .cal-head{gap:10px;padding:12px}
   #view-mktgview .cal-nav{width:100%;flex-wrap:wrap}
@@ -1554,6 +1567,8 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
   #view-mktgview .mc-ev,#view-mktgview .mc-sp{height:16px;line-height:16px;margin-bottom:2px}
   #view-mktgview .mc-ev{font-size:9.5px;padding:0 3px;margin-left:-3px;margin-right:-4px;border-left-width:2px}
   #view-mktgview .mc-pre{display:none}
+  #view-mktgview .mc-wk{height:16px;line-height:14px;font-size:9.5px;padding:0 3px;justify-content:center}
+  #view-mktgview .mc-wk-l,#view-mktgview .mc-wk-add{display:none}
 }
 
 /* 團務列表：欄寬由 tlFit() 計算 */
@@ -2222,6 +2237,31 @@ button.gd-cal-num:hover{color:var(--accent);text-decoration:underline}
   </div>
 </div>
 
+<!-- 上班時間 -->
+<div class="overlay" id="ov-work">
+  <div class="modal">
+    <div class="modal-h"><h2 id="wk-title">記錄上班時間</h2><button class="close-btn" onclick="hideOv('ov-work')">&times;</button></div>
+    <div class="modal-body" oninput="wkPreview()">
+      <div class="f-pair">
+        <div class="f-row"><label for="wk-date">日期</label><input id="wk-date" type="date"></div>
+        <div class="f-row"><label for="wk-name">姓名（可不填）</label><input id="wk-name" type="text" list="wk-names" autocomplete="off"><datalist id="wk-names"></datalist></div>
+      </div>
+      <div class="f-pair">
+        <div class="f-row"><label for="wk-start">上班時間</label><input id="wk-start" type="time"></div>
+        <div class="f-row"><label for="wk-end">下班時間</label><input id="wk-end" type="time"></div>
+      </div>
+      <div class="f-row"><label for="wk-rest">休息時間（分鐘，會從時數扣除）</label><input id="wk-rest" type="number" min="0" step="5" inputmode="numeric"></div>
+      <div class="f-row"><label for="wk-note">備註（可不填）</label><input id="wk-note" type="text"></div>
+      <div class="wk-sum" id="wk-sum"></div>
+      <div class="f-actions">
+        <button type="button" class="btn btn-g me-del" id="wk-del" onclick="delWork()">刪除</button>
+        <button type="button" class="btn btn-g" onclick="hideOv('ov-work')">取消</button>
+        <button type="button" class="btn btn-p" onclick="saveWork()">儲存</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- Member detail modal -->
 <div class="overlay" id="ov-member">
   <div class="modal lg">
@@ -2350,7 +2390,7 @@ const DEF_TASK_REMINDERS=[
   {id:'tr4',name:'行前手冊發放',daysBefore:[7]},
 ];
 let memberTiers=[];
-let trips=[],deadlineRules=[],applyRules=[],lodgeRules=[],mealRules=[],driverList=[],mktgRules=[],minGroupRules=[],mktgEvents=[],taskReminders=[],equipPricing=[],porterPricing=[];
+let trips=[],deadlineRules=[],applyRules=[],lodgeRules=[],mealRules=[],driverList=[],mktgRules=[],minGroupRules=[],mktgEvents=[],workLogs=[],taskReminders=[],equipPricing=[],porterPricing=[];
 let sb=null,dlCap=null,store=null,rulesReady=false;
 // 標籤顏色選項
 const TAG_COLORS=[
@@ -2481,7 +2521,7 @@ const DEF_MINGROUP=[
 const DEF_LODGE=[];
 const DEF_MEMBER_TIERS=['一般會員','銀卡會員','金卡會員'];
 const DEF_MEAL=[];
-const LS_TO_SETTINGS={'hk-rules':'deadlineRules','hk-apply':'applyRules','hk-lodge':'lodgeRules','hk-meal':'mealRules','hk-driver-list':'driverList','hk-mktg':'mktgRules','hk-mingroup':'minGroupRules','hk-mktgevents':'mktgEvents','hk-task-reminders':'taskReminders','hk-equip-pricing':'equipPricing','hk-porter-pricing':'porterPricing','hk-member-tiers':'memberTiers','hk-quotes':'quoteSheets','hk-guide-rates':'guideRateDefaults'};
+const LS_TO_SETTINGS={'hk-rules':'deadlineRules','hk-apply':'applyRules','hk-lodge':'lodgeRules','hk-meal':'mealRules','hk-driver-list':'driverList','hk-mktg':'mktgRules','hk-mingroup':'minGroupRules','hk-mktgevents':'mktgEvents','hk-task-reminders':'taskReminders','hk-equip-pricing':'equipPricing','hk-porter-pricing':'porterPricing','hk-member-tiers':'memberTiers','hk-quotes':'quoteSheets','hk-guide-rates':'guideRateDefaults','hk-worklogs':'workLogs'};
 function localGet(key,def){try{const s=localStorage.getItem(key);if(s)return JSON.parse(s)}catch{}return JSON.parse(JSON.stringify(def))}
 function saveToLS(key,data){
   try{localStorage.setItem(key,JSON.stringify(data))}catch{}
@@ -2502,6 +2542,7 @@ async function loadAllRules(){
   mktgRules=m.mktgRules||localGet('hk-mktg',DEF_MKTG);
   minGroupRules=m.minGroupRules||localGet('hk-mingroup',DEF_MINGROUP);
   mktgEvents=m.mktgEvents||localGet('hk-mktgevents',[]);
+  workLogs=m.workLogs||localGet('hk-worklogs',[]);
   taskReminders=m.taskReminders||localGet('hk-task-reminders',null);
   if(!taskReminders)taskReminders=JSON.parse(JSON.stringify(DEF_TASK_REMINDERS));
   equipPricing=m.equipPricing||localGet('hk-equip-pricing',[]);
@@ -3064,7 +3105,7 @@ function mcPrev(){mcMonth--;if(mcMonth<0){mcMonth=11;mcYear--}renderMktgView()}
 function mcNext(){mcMonth++;if(mcMonth>11){mcMonth=0;mcYear++}renderMktgView()}
 function mcToday(){const n=today();mcYear=n.getFullYear();mcMonth=n.getMonth();renderMktgView()}
 function mcDayClick(evt,ds){
-  if(evt.target.closest('.mc-ev,.mc-more'))return;
+  if(evt.target.closest('.mc-ev,.mc-more,.mc-wk,.mc-wk-add'))return;
   if(window.innerWidth<=700){mcDayPopup(evt,ds);return}
   openMktgEvent(null,ds);
 }
@@ -3075,7 +3116,9 @@ function mcDayPopup(evt,ds){
   const pop=document.createElement('div');pop.className='cal-add-popup mc-pop';
   pop.innerHTML=`<div class="mc-pop-h">${d.getMonth()+1}/${d.getDate()}（${DAYS[d.getDay()]}）${isHoliday(ds)?`<span class="cal-holiday-tag">${esc(getHolidayName(ds))}</span>`:''}</div>`
     +(items.length?items.map(x=>`<button onclick="closeCalPopup();${x.click}"><i style="background:${x.c}"></i><span>${x.pre?`<b>${esc(x.pre)}</b> `:''}${esc(x.label)}</span></button>`).join(''):'<div class="mc-pop-empty">這天還沒有安排</div>')
-    +`<button class="mc-pop-add" onclick="closeCalPopup();openMktgEvent(null,'${ds}')">＋ 在這天新增行銷</button>`;
+    +wkOfDay(ds).map(w=>`<button onclick="closeCalPopup();openWork('${w.id}')"><i style="background:#2B6CB0"></i><span><b>上班</b> ${esc(wkLabel(w))}</span></button>`).join('')
+    +`<button class="mc-pop-add" onclick="closeCalPopup();openMktgEvent(null,'${ds}')">＋ 在這天新增行銷</button>`
+    +`<button class="mc-pop-add" onclick="closeCalPopup();openWork(null,'${ds}')">＋ 記錄上班時間</button>`;
   pop.addEventListener('click',e=>e.stopPropagation());
   document.body.appendChild(pop);
   const r=evt.currentTarget.getBoundingClientRect();
@@ -3124,6 +3167,8 @@ function mktgCalHTML(){
       }
       const hidden=segs.filter(g=>g.lane>=MAXL&&col>=g.s&&col<=g.e).length;
       if(hidden)h+=`<div class="mc-more" onclick="mcDayPopup(event,'${ds}')">+${hidden} 更多</div>`;
+      h+=wkOfDay(ds).map(w=>`<div class="mc-wk" onclick="openWork('${w.id}')" title="${escAttr(wkLabel(w))}"><span class="mc-wk-l">${esc((w.name?w.name+' ':'')+w.start+'–'+w.end)}</span><b>${wkHrs(wkMin(w))}h</b></div>`).join('');
+      h+=`<button type="button" class="mc-wk-add" onclick="openWork(null,'${ds}')">＋上班</button>`;
       grid+=`<div class="cal-day mc-day${other?' other':''}${isT?' today':''}${hol?' holiday':''}" onclick="mcDayClick(event,'${ds}')"><div class="cal-num">${isT?`<span class="cal-today-num">${dn}</span>`:dn}${hol?`<span class="cal-holiday-tag" title="${escAttr(hol)}">${esc(hol)}</span>`:''}</div>${h}</div>`;
     });
   }
@@ -3133,6 +3178,7 @@ function mktgCalHTML(){
     +`<button type="button" class="qt-icon" onclick="mcNext()" title="下個月"><svg viewBox="0 0 24 24"><polyline points="9 18 15 12 9 6"/></svg></button>`
     +`<button type="button" class="qt-btn sm" onclick="mcToday()">今天</button><span class="qt-pill ok">本月 ${monthN} 則</span></div>`
     +`<span class="mc-hint">點日期即可新增，點項目可編輯</span><span class="qt-sp"></span>`
+    +`<button type="button" class="qt-btn sm" onclick="openWork(null,dateStr(today()))">記錄上班</button>`
     +`<button type="button" class="qt-btn sm pri" onclick="openMktgEvent()"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>新增行銷</button></div>`
     +`<div class="cal-grid">${grid}</div></div>`;
 }
@@ -3172,7 +3218,81 @@ function renderMktgView(){
   highlightHtml+=`<div class="mktg" style="margin-bottom:16px"><div class="mktg-header"><h2>本週行銷重點</h2></div>${mktgHighlightCards(weekItems)}</div>`;
   highlightHtml+=`<div class="mktg" style="margin-bottom:16px"><div class="mktg-header"><h2>本月行銷重點</h2></div>${mktgHighlightCards(monthItems)}</div>`;
 
-  el.innerHTML=mktgCalHTML()+highlightHtml;
+  el.innerHTML=mktgCalHTML()+workStatsHTML()+highlightHtml;
+}
+
+// ── 上班時數：每筆 {id,date,start,end,rest(分鐘),name,note}，下班早於上班視為跨日 ──
+const wkT=s=>{const[h,m]=s.split(':').map(Number);return h*60+m};
+function wkSpan(w){const a=wkT(w.start);let b=wkT(w.end);if(b<=a)b+=1440;return[a,b]}
+function wkMin(w){const[a,b]=wkSpan(w);return Math.max(0,b-a-(w.rest||0))}
+const wkHrs=min=>String(Math.round(min/60*100)/100);
+const wkOfDay=ds=>workLogs.filter(w=>w.date===ds).sort((a,b)=>a.start<b.start?-1:1);
+const wkLabel=w=>`${w.name?w.name+' ':''}${w.start}–${wkT(w.end)<wkT(w.start)?'隔日 ':''}${w.end}（${wkHrs(wkMin(w))} 小時）`;
+function workStatsHTML(){
+  const ym=`${mcYear}-${String(mcMonth+1).padStart(2,'0')}`;
+  const list=workLogs.filter(w=>w.date.startsWith(ym));
+  const sum=a=>a.reduce((n,w)=>n+wkMin(w),0),days=a=>new Set(a.map(w=>w.date)).size;
+  const cells=a=>`<span>上班 <b>${days(a)}</b> 天</span><span>共 <b>${wkHrs(sum(a))}</b> 小時</span><span>平均每天 <b>${wkHrs(sum(a)/days(a))}</b> 小時</span>`;
+  const names=[...new Set(list.map(w=>w.name||''))].sort();
+  let body;
+  if(!list.length)body='<div class="wk-none">這個月還沒有上班紀錄</div>';
+  else if(names.length===1)body=`<div class="wk-row">${names[0]?`<strong>${esc(names[0])}</strong>`:''}${cells(list)}</div>`;
+  else body=names.map(n=>`<div class="wk-row"><strong>${esc(n||'未填姓名')}</strong>${cells(list.filter(w=>(w.name||'')===n))}</div>`).join('')
+    +`<div class="wk-row"><strong>合計</strong><span>共 <b>${wkHrs(sum(list))}</b> 小時</span></div>`;
+  return `<div class="qt-card wk-card"><h4>${mcMonth+1}月上班時數</h4>${body}</div>`;
+}
+let editWorkId=null;
+function openWork(id,ds){
+  const w=id?workLogs.find(x=>x.id===id):null;if(id&&!w)return;
+  editWorkId=id||null;
+  const last=localGet('hk-work-last',{}),v=w||{date:ds||dateStr(today()),start:last.start||'09:00',end:last.end||'18:00',rest:last.rest||0,name:last.name||'',note:''};
+  document.getElementById('wk-title').textContent=id?'編輯上班時間':'記錄上班時間';
+  for(const k of ['date','start','end','rest','name','note'])document.getElementById('wk-'+k).value=v[k]??'';
+  document.getElementById('wk-names').innerHTML=[...new Set(workLogs.map(x=>x.name).filter(Boolean))].map(n=>`<option value="${escAttr(n)}">`).join('');
+  document.getElementById('wk-del').style.display=id?'':'none';
+  wkPreview();showOv('ov-work');
+}
+function wkRead(){
+  const g=k=>document.getElementById('wk-'+k).value.trim();
+  return{date:g('date'),start:g('start').slice(0,5),end:g('end').slice(0,5),rest:Math.max(0,Math.round(+g('rest')||0)),name:g('name'),note:g('note')};
+}
+function wkPreview(){
+  const d=wkRead(),el=document.getElementById('wk-sum');
+  el.textContent=d.start&&d.end&&d.start!==d.end?`上班時數：${wkHrs(wkMin(d))} 小時${d.end<d.start?'（跨日，隔天下班）':''}`:'請填上班與下班時間';
+}
+// 先抓雲端最新紀錄再套用這次修改，避免多台裝置互相覆蓋；失敗時不變更畫面資料
+let wkBusy=false;
+async function wkCommit(change,msg){
+  if(wkBusy)return;wkBusy=true;
+  try{
+    let list=workLogs;
+    if(sb){const row=(await tripsApi('settings:load')).settings.find(r=>r.key==='workLogs');list=row?row.data:[]}
+    list=change(list.slice());
+    if(sb)await tripsApi('settings:upsert',{key:'workLogs',data:list});
+    workLogs=list;try{localStorage.setItem('hk-worklogs',JSON.stringify(list))}catch{}
+    hideOv('ov-work');renderMktgView();toast(msg);
+  }catch(e){console.error('work save',e);toast(e&&e.wk?e.message:'儲存失敗，請檢查網路後再試一次')}
+  finally{wkBusy=false}
+}
+function saveWork(){
+  const d=wkRead(),id=editWorkId;
+  if(!d.date){toast('請選擇日期');return}
+  if(!d.start||!d.end){toast('請填上班與下班時間');return}
+  if(d.start===d.end){toast('上班與下班時間不能相同');return}
+  const[a,b]=wkSpan(d);
+  if(d.rest>=b-a){toast('休息時間不能超過上班時間');return}
+  return wkCommit(list=>{
+    if(list.some(w=>{if(w.id===id||w.date!==d.date||(w.name||'')!==d.name)return false;const[x,y]=wkSpan(w);return a<y&&x<b}))
+      throw Object.assign(new Error('和同一天已有的上班時間重疊'),{wk:true});
+    const i=id?list.findIndex(w=>w.id===id):-1;
+    if(i>=0)list[i]={...list[i],...d};else list.push({id:id||genId(),...d});
+    try{localStorage.setItem('hk-work-last',JSON.stringify({start:d.start,end:d.end,rest:d.rest,name:d.name}))}catch{}
+    return list;
+  },'已儲存');
+}
+function delWork(){
+  const id=editWorkId;if(!id||!confirm('確定刪除這筆上班紀錄嗎？'))return;
+  return wkCommit(list=>list.filter(w=>w.id!==id),'已刪除');
 }
 
 // 獨立行銷時程：新增/編輯/刪除
