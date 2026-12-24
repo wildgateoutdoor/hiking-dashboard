@@ -356,7 +356,7 @@ async function signupMessage(): Promise<string> {
       : `${s.getUTCMonth() + 1}/${s.getUTCDate()}-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
   };
   const lines = list.map((t) => {
-    const name = t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
+    const name = (t.status === "private" || (t as any).private === true) && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
     return `${range(t)} ${name} ${Number(t.registered)}位`;
   });
   const total = list.reduce((a, t) => a + (Number(t.registered) || 0), 0);
@@ -390,7 +390,7 @@ const tripLabel = (t: Trip) => {
     r += e.getUTCMonth() === s.getUTCMonth() ? `-${e.getUTCDate()}` : `-${e.getUTCMonth() + 1}/${e.getUTCDate()}`;
   }
   const yr = s.getUTCFullYear() !== parseD(todayStr()).getUTCFullYear() ? `${s.getUTCFullYear()}/` : "";
-  const nm = t.status === "private" && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
+  const nm = (t.status === "private" || (t as any).private === true) && !String(t.name).includes("包團") ? `${t.name}包團` : t.name;
   return `${yr}${r} ${nm}`;
 };
 // 相同行程一起算：去掉「包團」，＆／& 視為相同；幾天幾夜不同算不同行程
@@ -398,7 +398,7 @@ const tripLabel = (t: Trip) => {
 const CN_NUM: Record<string, number> = { 一: 1, 二: 2, 兩: 2, 两: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9, 十: 10 };
 const toNum = (x: string) => /^\d+$/.test(x) ? +x : (CN_NUM[x] ?? NaN);
 const routeOf = (t: Trip) => {
-  let base = String(t.name).replace(/包團/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
+  let base = String(t.name).replace(/[（(]?包團[)）]?/g, "").replace(/[&＆]/g, "＆").replace(/\s+/g, "").trim() || String(t.name);
   const m = base.match(/([0-9一二兩两三四五六七八九十]+)天([0-9一二兩两三四五六七八九十]+)夜/);
   if (m && !isNaN(toNum(m[1])) && !isNaN(toNum(m[2]))) return base.replace(m[0], "") + `${toNum(m[1])}天${toNum(m[2])}夜`;
   if (t.dateEnd && t.dateEnd > t.date) {
