@@ -4,7 +4,7 @@
  * 到 https://script.google.com 建一個新專案，貼上這整份，設定步驟見 TRIP_SYNC_SETUP.md。
  *
  * 每 10 分鐘自動檢查：有新報名或被修改過的回覆試算表才重新同步（幾乎即時，沒變動的不讀）；
- * 另外每天 06:30、07:50（台灣時間）全部重新同步一次（有變動＝雲端硬碟修改時間或第一頁列數改變；表單新回覆不會更新修改時間，所以也比列數）。
+ * 另外每天 06:50（台灣時間）全部重新同步一次（有變動＝雲端硬碟修改時間或第一頁列數改變；表單新回覆不會更新修改時間，所以也比列數）。
  *   1. 找出報名資料夾裡所有「(回覆)」試算表（沒有回覆試算表的表單＝還沒有人報名，略過）
  *   2. 讀每份試算表的第一頁「表單回覆」，每一列依「出團日期」（有填的話）或「行程日期」分到後台對應的梯次
  *   3. 整列（或姓名）被刪除線槓掉的人＝取消，從該梯移除
@@ -384,14 +384,13 @@ function processPending_() {
 }
 
 /** 執行一次就好：之後每 10 分鐘同步有變動的試算表＋補寫團務列表的變更，
- *  每天 06:30、07:50（台灣時間）全部重新同步（06:30 那次確保 07:00 LINE 推播的「昨日新增報名」完整） */
+ *  每天 06:50（台灣時間）全部重新同步一次（在 07:00 LINE 推播前，確保「昨日新增報名」完整） */
 function installTriggers() {
   syncKey_();
   ScriptApp.getProjectTriggers().forEach(function (t) {
     if (['runSync', 'processPending', 'tick'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
-  ScriptApp.newTrigger('runSync').timeBased().everyDays(1).atHour(6).nearMinute(30).inTimezone('Asia/Taipei').create();
-  ScriptApp.newTrigger('runSync').timeBased().everyDays(1).atHour(7).nearMinute(50).inTimezone('Asia/Taipei').create();
+  ScriptApp.newTrigger('runSync').timeBased().everyDays(1).atHour(6).nearMinute(50).inTimezone('Asia/Taipei').create();
   ScriptApp.newTrigger('tick').timeBased().everyMinutes(10).create();
   runSync();
 }
