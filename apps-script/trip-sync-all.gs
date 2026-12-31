@@ -60,7 +60,7 @@ const WRITEBACK_API = 'https://dygxochowbhmdftstgoz.supabase.co/functions/v1/she
 const COLUMNS = {
   ts:      ['時間戳記'],
   tripDate:['出團日期'],   // 有填就以出團日期為準（換梯），沒有才看行程日期
-  date:    ['行程日期'],
+  date:    ['行程日期', '參與活動'],   // 熊野古道這類表單用「參與活動」選梯次
   name:    ['姓名'],
   equip:   ['租借'],
   porter:  ['代背', '代揹'],
@@ -109,7 +109,7 @@ function readResponses(ss) {
   });
   // 行程日期可能有好幾欄（例：富士山 2天／3天／5天各一欄），取第一個有填的
   const dateCols = [];
-  values[h].forEach(function (cell, j) { if (String(cell).indexOf('行程日期') >= 0) dateCols.push(j); });
+  values[h].forEach(function (cell, j) { if (COLUMNS.date.some(function (kw) { return String(cell).indexOf(kw) >= 0; })) dateCols.push(j); });
   const rows = [];
   for (let i = h + 1; i < values.length; i++) {
     const r = values[i];

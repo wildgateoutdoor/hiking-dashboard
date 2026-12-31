@@ -13,7 +13,7 @@ import openpyxl
 COLS = {
     'ts': ['時間戳記'],
     'tripDate': ['出團日期'],          # 有填就以出團日期為準（換梯）
-    'date': ['行程日期'],
+    'date': ['行程日期', '參與活動'],
     'name': ['姓名'],
     'equip': ['租借'],
     'porter': ['代背', '代揹'],
@@ -42,7 +42,7 @@ def read(path):
         return []
     hdr = [str(c.value or '') for c in rows[h]]
     col = {k: next((i for i, x in enumerate(hdr) if any(kw in x for kw in v)), -1) for k, v in COLS.items()}
-    date_cols = [i for i, x in enumerate(hdr) if '行程日期' in x]
+    date_cols = [i for i, x in enumerate(hdr) if '行程日期' in x or '參與活動' in x]
     id_col = next((i for kws in ID_COLS for i, x in enumerate(hdr) if any(k in x for k in kws)), -1)   # 富士山這類有好幾欄行程日期
     out = []
     for r in rows[h + 1:]:

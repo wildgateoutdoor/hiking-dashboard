@@ -1,6 +1,6 @@
 // 報名表 → 團務自動同步（Supabase Edge Function）
 //
-// 集中版 Apps Script（apps-script/trip-sync-all.gs）每天 07:50、18:00 讀取報名資料夾裡每份回覆試算表的
+// 集中版 Apps Script（apps-script/trip-sync-all.gs）每 10 分鐘（有新報名的試算表）與每天 06:50 讀取報名資料夾裡每份回覆試算表的
 // 第一頁「表單回覆」，把每一列（含選的行程日期、是否被刪除線槓掉）POST 到這裡，這裡依行程日期分到各梯，更新後台 trips：
 //   - 報名人數 registered
 //   - 裝備租借 equipRenters / equipment（依後台「裝備費用」設定比對品項與單價）
@@ -14,6 +14,8 @@
 //   - 報名時間 signupDates（每人第一次填表的時間「YYYY-MM-DD HH:MM」，沒有姓名；LINE 每天 07:00 的報名統計用）
 //   - 成員備註 memberNotes（報名表「備註」欄有寫東西的人；出團表 Word 的「成員備註」會帶入）
 //   - 包團報名表在後台找不到梯次 → 自動新增一梯，名稱後面加「（包團）」、private: true（第一天是交通日的路線會沿用 transport 設定）
+//
+// 沒有「行程日期」的表單：讀「參與活動」，選項裡寫了後台路線名稱就對那條路線；「兩個活動都參加」算進 formSource＝這份報名表的每一梯
 //
 // 另一種呼叫：{ form: { title, options } }（Apps Script 讀 Google 表單「行程日期」選項送來）
 //   → 後台沒有的梯次自動新增（狀態報名中、滿團 8 人（富士山 24 人）、報名截止照規則）；
@@ -126,6 +128,14 @@ function tsStamp(ts: unknown): string | null {
   if (am && h === 12) h = 0;
   return h < 24 ? `${day} ${pad(h)}:${m[2]}` : day;
 }
+
+// 選項文字裡直接寫了後台路線名稱（例：「只參加2027.06.18-23 熊野古道（Qualifying Journey）$49,000」）→ 取最長的那個
+function nameInText(names: string[], text: string): string {
+  const n = norm(text);
+  return names.filter((x) => norm(x) && n.includes(norm(x))).sort((a, b) => norm(b).length - norm(a).length)[0] || "";
+}
+// 「兩個活動都參加」這類沒有日期的選項：算進這份報名表的每一梯（梯次的 formSource＝報名表標題）
+const ALL_TRIPS = /(兩|两|二|全部|所有)?(個|个)?(活動|行程)?\s*(都|全部)參加|都參加/;
 
 // 「合歡群峰｜2026/12/12-13 (六日)」「富士山5天4夜｜【開山梯】6/30（三）」「6/20-21」→ 出發日
 // 沒寫年份：用填表時間推算（出發日不會早於填表日）
@@ -535,7 +545,15 @@ Deno.serve(async (req) => {
     if (!clean(r.name)) continue;
     const text = clean(r.date);
     const prefix = text.includes("｜") || text.includes("|") ? text.split(/[｜|]/)[0] : "";
-    const name = resolveRoute(names, prefix, route);
+    const name = resolveRoute(names, prefix || nameInText(names, text), route);
+    // 沒寫日期的「都參加」→ 這份報名表的每一梯都算
+    if (!rowRange(text, r.ts || "") && !rowRange(clean(r.tripDate), r.ts || "") && ALL_TRIPS.test(text)) {
+      const mine = all.filter((t) => !isPrivate(t) && (t.dateEnd || t.date) >= today &&
+        source && (clean(t.formSource) === source || clean(t.sheetSync?.source) === source));
+      if (mine.length) mine.forEach((t) => group(t).rows.push(r));
+      else if (!r.struck) unmatched.push(`${text}（後台沒有標記這份報名表的梯次）`);
+      continue;
+    }
     // 出團日期優先；空白或看不出日期（例：0）才用行程日期。
     // 出團日期對不到梯次（多半是打錯，例：2027/12/31 應為 2026）→ 退回行程日期，並列進「需要確認」
     // 名稱比對忽略「&」「＆」等（例：「司馬庫斯&鎮西堡」＝「司馬庫斯＆鎮西堡」）
@@ -568,7 +586,7 @@ Deno.serve(async (req) => {
   // 之前從這份報名表同步過、這次沒人選的梯次（例：全部換梯或被槓掉）→ 歸零
   for (const t of all) {
     if (groups.has(t.id) || (t.dateEnd || t.date) < today || isPrivate(t)) continue;
-    if (source && clean(t.sheetSync?.source) === source) group(t);
+    if (source && (clean(t.sheetSync?.source) === source || clean(t.formSource) === source)) group(t);
   }
 
   const results: any[] = [];
