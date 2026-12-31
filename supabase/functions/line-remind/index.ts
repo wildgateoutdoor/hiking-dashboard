@@ -723,6 +723,18 @@ Deno.serve(async (req) => {
           if (error) throw new Error(error.message);
           return json({ ok: true });
         }
+        case "admin:notify": {
+          if (!LINE_TOKEN) return json({ error: "還沒設定 LINE_CHANNEL_ACCESS_TOKEN" }, 400);
+          const text = String(b.text || "").slice(0, 4900);
+          if (!text) return json({ error: "text is required" }, 400);
+          const { data: targets } = await db.from("line_targets").select("id,name").eq("enabled", true).eq("kind", "group");
+          const results: { id: string; name: string; ok: boolean; error?: string }[] = [];
+          for (const t of targets || []) {
+            try { await push(t.id, text); results.push({ id: t.id, name: t.name, ok: true }); }
+            catch (e) { results.push({ id: t.id, name: t.name, ok: false, error: String((e as Error).message || e) }); }
+          }
+          return json({ ok: true, targets: results });
+        }
       }
     }
     return json({ error: "unknown action" }, 400);
